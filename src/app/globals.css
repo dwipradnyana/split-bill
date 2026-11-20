@@ -1,0 +1,48 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens. Light and dark follow the system (NFR-5).
+ * Contrast pairs are chosen to meet WCAG 2.1 AA (NFR-14).
+ */
+:root {
+  --background: #f7f7f5;
+  --surface: #ffffff;
+  --foreground: #1a1a1a;
+  --muted: #5c5c5c;
+  --border: #e2e2de;
+  --accent: #0f7a55;
+  --accent-foreground: #ffffff;
+  --danger: #b42318;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #111312;
+    --surface: #1b1e1d;
+    --foreground: #ededea;
+    --muted: #a3a3a0;
+    --border: #2e3230;
+    --accent: #3ccf91;
+    --accent-foreground: #0b2a1e;
+    --danger: #f97066;
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-danger: var(--danger);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans), system-ui, sans-serif;
+}
