@@ -1,48 +1,65 @@
 @import "tailwindcss";
 
 /*
- * Design tokens. Light and dark follow the system (NFR-5).
- * Contrast pairs are chosen to meet WCAG 2.1 AA (NFR-14).
+ * Version 2 "Bento" tokens. The inline theme script in the layout overwrites
+ * these on <html> with the owner's accent and appearance before first paint.
+ * The values below are the lime defaults, used if scripts are off.
+ * Every text pair meets WCAG 2.1 AA (NFR-14, see src/lib/theme.test.ts).
  */
 :root {
-  --background: #f7f7f5;
-  --surface: #ffffff;
-  --foreground: #1a1a1a;
-  --muted: #5c5c5c;
-  --border: #e2e2de;
-  --accent: #0f7a55;
-  --accent-foreground: #ffffff;
-  --danger: #b42318;
+  --bg: #f2f1ec;
+  --card: #ffffff;
+  --card2: #e7e6e0;
+  --fg: #111114;
+  --muted: #5c5c66;
+  --line: #d9d8d1;
+  --warn: #8a5300;
+  --accent: #c6f432;
+  --on-accent: #0b0b0f;
+  --soft: rgba(198, 244, 50, 0.22);
+  --ink: #5f741f;
+  color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
-    --background: #111312;
-    --surface: #1b1e1d;
-    --foreground: #ededea;
-    --muted: #a3a3a0;
-    --border: #2e3230;
-    --accent: #3ccf91;
-    --accent-foreground: #0b2a1e;
-    --danger: #f97066;
+  :root:not([data-theme]) {
+    --bg: #0b0b0f;
+    --card: #18181e;
+    --card2: #26262e;
+    --fg: #f5f5f7;
+    --muted: #a3a3ae;
+    --line: #33333d;
+    --warn: #ffb547;
+    --soft: rgba(198, 244, 50, 0.18);
+    --ink: #c6f432;
+    color-scheme: dark;
   }
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-surface: var(--surface);
-  --color-foreground: var(--foreground);
+  --color-bg: var(--bg);
+  --color-card: var(--card);
+  --color-card2: var(--card2);
+  --color-fg: var(--fg);
   --color-muted: var(--muted);
-  --color-border: var(--border);
+  --color-line: var(--line);
+  --color-warn: var(--warn);
   --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-danger: var(--danger);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-on-accent: var(--on-accent);
+  --color-soft: var(--soft);
+  --color-ink: var(--ink);
+  --font-sans: var(--font-inter);
+  --font-display: var(--font-bricolage);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-sans), system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-inter), system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Native dialogs as bottom sheets (see components/ui/Sheet.tsx). */
+dialog::backdrop {
+  background: rgb(0 0 0 / 0.55);
 }

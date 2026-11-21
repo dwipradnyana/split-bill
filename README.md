@@ -11,7 +11,7 @@ A mobile-first web app for splitting a bill: one person enters the items, assign
 
 - [x] **Phase 0: Foundation**
 - [x] **Phase 1: Calculation engine**
-- [ ] Phase 2: Bill editor (local) ← next
+- [ ] Phase 2: Bill editor (local) ← in progress (2a: home, setup, friends, theme)
 - [ ] Phase 3: Bill image & sharing
 - [ ] Phase 4: Publishing & view link
 - [ ] Phase 5: Hardening & MVP launch
@@ -49,10 +49,12 @@ First time running e2e: `npx playwright install chromium webkit`.
 ```
 src/
   app/          routes (App Router)
-  components/   shared UI (Button, StickyActionBar)
+  components/   screens and shared UI (ui/, bill/, home/, theme/)
   i18n/en.ts    all UI text
   lib/calc/     split engine: calculateBill, allocation, settlement
   lib/money/    currencies, parse/format amounts (integer minor units)
+  lib/bill/     saved-bill model, people, saved friends
+  lib/storage/  IndexedDB on the device
 e2e/            Playwright tests
 docs/           requirements and plan
 ```

@@ -1,0 +1,119 @@
+"use client";
+
+import Link from "next/link";
+import {
+  createContext,
+  use,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { en } from "@/i18n/en";
+import type { StoredBill } from "@/lib/bill";
+import { getBill, getSetting, putBill } from "@/lib/storage/db";
+import { clearPending, flushPending, savePending } from "@/lib/storage/pending";
+
+interface BillContextValue {
+  bill: StoredBill;
+  /** Applies a change and saves it on the device right away (FR-35). */
+  update: (change: (bill: StoredBill) => StoredBill) => void;
+  saveError: boolean;
+}
+
+const BillContext = createContext<BillContextValue | null>(null);
+
+type State =
+  | { status: "loading" }
+  | { status: "missing" }
+  | { status: "ready"; bill: StoredBill };
+
+/**
+ * Loads the bill the owner has open (its id is saved on the device) and keeps
+ * it in memory across the editor steps. Every change is written to
+ * IndexedDB in order, so a refresh or closed tab loses nothing.
+ */
+export function BillProvider({ children }: { children: ReactNode }) {
+  const [state, setState] = useState<State>({ status: "loading" });
+  const [saveError, setSaveError] = useState(false);
+  const writes = useRef<Promise<void>>(Promise.resolve());
+  /** Latest bill, so updates never apply to a stale copy. */
+  const latest = useRef<StoredBill | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    flushPending()
+      .catch(() => undefined)
+      .then(() => getSetting("currentBillId"))
+      .then((id) => (id ? getBill(id) : undefined))
+      .then(
+        (bill) => {
+          if (cancelled) return;
+          latest.current = bill ?? null;
+          setState(bill ? { status: "ready", bill } : { status: "missing" });
+        },
+        () => {
+          if (!cancelled) setState({ status: "missing" });
+        },
+      );
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const update = useCallback((change: (bill: StoredBill) => StoredBill) => {
+    const prev = latest.current;
+    if (!prev) return;
+    const next = { ...change(prev), updatedAt: Date.now() };
+    latest.current = next;
+    setState({ status: "ready", bill: next });
+    // Synchronous copy first, so a reload right now can't lose this change.
+    savePending(next);
+    writes.current = writes.current
+      .then(() => putBill(next))
+      .then(
+        () => {
+          clearPending(next);
+          setSaveError(false);
+        },
+        () => setSaveError(true),
+      );
+  }, []);
+
+  if (state.status === "loading") {
+    return <p className="text-muted p-6">{en.common.loading}</p>;
+  }
+  if (state.status === "missing") {
+    return (
+      <div className="flex flex-col items-start gap-4 p-6">
+        <p>{en.editor.noBill}</p>
+        <Link
+          href="/"
+          className="bg-accent text-on-accent rounded-full px-5 py-3 font-bold"
+        >
+          {en.editor.goHome}
+        </Link>
+      </div>
+    );
+  }
+  return (
+    <BillContext value={{ bill: state.bill, update, saveError }}>
+      {saveError && (
+        <p
+          role="alert"
+          className="bg-warn text-bg px-4 py-2 text-sm font-semibold"
+        >
+          {en.errors.storage}
+        </p>
+      )}
+      {children}
+    </BillContext>
+  );
+}
+
+export function useBill(): BillContextValue {
+  const ctx = use(BillContext);
+  if (!ctx) throw new Error("useBill must be used inside <BillProvider>");
+  return ctx;
+}

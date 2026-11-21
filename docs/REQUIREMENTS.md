@@ -45,10 +45,9 @@ Friends don't need an account or the app to see what they owe. The app does not 
 
 1. **New bill**: enter a title (optional), pick the currency, add people (tap saved friends or type new names).
 2. **Items**: type items in, then tap people to assign each item.
-3. **Charges**: tax, service, discounts, optional receipt-total check.
-4. **Payer**: who paid (default: the owner paid everything).
-5. **Summary**: check the per-person breakdown.
-6. **Share**: generate the image and view link, preview, and share to WhatsApp.
+3. **Extras & who paid**: tax, service, discounts, optional receipt-total check, and who paid (default: the first person on the bill paid everything).
+4. **Summary**: check the per-person breakdown.
+5. **Share**: generate the image and view link, preview, and share to WhatsApp.
 
 ## 5. Functional Requirements
 
@@ -86,7 +85,7 @@ Friends don't need an account or the app to see what they owe. The app does not 
 
 ### 5.6 Payers & settlement
 
-- FR-17: Record who paid and how much. There can be several payers. The default is one payer who paid the full total.
+- FR-17: Record who paid and how much. There can be several payers. The default is one payer, the first person on the bill, who paid the full total.
 - FR-18: Paid amounts must add up to the bill total, or a warning is shown.
 - FR-19: For each person, balance = paid − owed.
 - FR-20: The app produces a settlement list with as few transfers as possible, e.g. "C → A: 40.425".
@@ -142,7 +141,7 @@ Friends don't need an account or the app to see what they owe. The app does not 
 - NFR-2: Tap targets at least 44×44 px. The main action is a sticky button at the bottom of the screen.
 - NFR-3: Price inputs open the numeric keypad (`inputmode="decimal"`).
 - NFR-4: Supports recent iOS Safari and Android Chrome. Installable as a PWA. Once loaded, editing needs no connection (all data is local); publishing the link needs a connection. Opening the app fully offline (service-worker caching) is v1.1.
-- NFR-5: Light and dark mode follow the system. The generated image always uses a light theme, so it reads well in chat.
+- NFR-5: Light and dark mode follow the system by default; the owner can pick Light, Dark or System and one of 8 accent colors, saved on the device. The generated image always uses a light theme, so it reads well in chat.
 - NFR-6: The view page loads fast in WhatsApp's in-app browser and shows a link preview (title and total) using Open Graph tags.
 
 ### 6.2 Performance
@@ -170,11 +169,11 @@ Friends don't need an account or the app to see what they owe. The app does not 
 1. **Home**: "New bill" button and recent bills.
 2. **Setup**: title, currency, people (saved friend chips and a name input).
 3. **Items**: list with an add button; tap an item to assign people; unassigned items flagged.
-4. **Charges**: tax, service, discounts, receipt-total check.
-5. **Payer**: who paid how much.
-6. **Summary**: per-person cards and the settlement list.
-7. **Share**: image preview, with Share / Save image / Copy link / Copy text buttons.
-8. **Friends**: manage saved names.
+4. **Extras & who paid**: tax, service, discounts, receipt-total check, and who paid how much.
+5. **Summary**: per-person cards and the settlement list.
+6. **Share**: image preview, with Share / Save image / Copy link / Copy text buttons.
+7. **Friends**: manage saved names.
+8. **Theme**: accent color and Light / Dark / System.
 9. **View page (public)**: the read-only bill friends open from the link.
 
 ## 8. Worked Example
@@ -228,6 +227,10 @@ Settlement shown on the image and view page: B → A 34.650 · C → A 40.425 ·
 | 13  | An equally split fixed discount covers only people with items, capped at each person's item subtotal; any excess is spread proportionally across the others. |
 | 14  | Hosting on Vercel; published bills in Upstash Redis with a 90-day TTL (no cleanup cron).                                                                     |
 | 15  | Link slugs are 10 random base62 characters; the owner token is 32 random bytes, stored only as a SHA-256 hash.                                               |
+| 16  | UI follows design Version 2 (Bento): bold display type, rounded cards, one accent color.                                                                     |
+| 17  | In-app theme picker (8 accents; Light / Dark / System), defaulting to System.                                                                                |
+| 18  | No owner name or profile. The default payer is the first person on the bill.                                                                                 |
+| 19  | Charges and payer share one screen, so the owner flow has 5 steps.                                                                                           |
 
 ## 11. Release Plan
 
