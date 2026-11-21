@@ -24,7 +24,8 @@ import {
   type StoredBill,
 } from "@/lib/bill";
 import { newId } from "@/lib/id";
-import { listFriends, putFriend, setSetting } from "@/lib/storage/db";
+import { listFriends, setSetting } from "@/lib/storage/db";
+import { saveFriend } from "@/lib/storage/pending";
 import { useBill } from "./BillProvider";
 import { CurrencySheet, currencyLabel } from "./CurrencySheet";
 
@@ -56,7 +57,7 @@ export function SetupScreen() {
     const friend = recordFriend(friends, raw, Date.now(), newId);
     if (!friend) return;
     setFriends((fs) => [...fs.filter((f) => f.id !== friend.id), friend]);
-    await putFriend(friend).catch(() => undefined);
+    await saveFriend(friend).catch(() => undefined);
   }
 
   function add(raw: string) {

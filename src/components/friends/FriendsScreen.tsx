@@ -8,7 +8,8 @@ import { BackLink } from "@/components/ui/StepHeader";
 import { en } from "@/i18n/en";
 import { fill } from "@/i18n/fill";
 import { renameFriend, sortFriends, type Friend } from "@/lib/bill";
-import { deleteFriend, listFriends, putFriend } from "@/lib/storage/db";
+import { listFriends } from "@/lib/storage/db";
+import { flushPending, removeFriend, saveFriend } from "@/lib/storage/pending";
 
 /** Friends (screen 8): rename or delete saved names (FR-6). */
 export function FriendsScreen() {
@@ -18,15 +19,18 @@ export function FriendsScreen() {
   const [deleting, setDeleting] = useState<Friend | null>(null);
 
   useEffect(() => {
-    listFriends().then(
-      (f) => setFriends(sortFriends(f)),
-      () => setError(true),
-    );
+    flushPending()
+      .catch(() => undefined)
+      .then(listFriends)
+      .then(
+        (f) => setFriends(sortFriends(f)),
+        () => setError(true),
+      );
   }, []);
 
   async function save(friend: Friend) {
     try {
-      await putFriend(friend);
+      await saveFriend(friend);
       setFriends((fs) =>
         sortFriends((fs ?? []).map((f) => (f.id === friend.id ? friend : f))),
       );
@@ -38,7 +42,7 @@ export function FriendsScreen() {
   async function remove(friend: Friend) {
     setDeleting(null);
     try {
-      await deleteFriend(friend.id);
+      await removeFriend(friend.id);
       setFriends((fs) => (fs ?? []).filter((f) => f.id !== friend.id));
     } catch {
       setError(true);
