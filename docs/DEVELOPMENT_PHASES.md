@@ -183,3 +183,19 @@ These are also added to the Decisions Log in [REQUIREMENTS.md](./REQUIREMENTS.md
 7. **Link and token format:** slugs are 10 random base62 characters (about 59 bits). The owner token is 32 random bytes; the server stores only its SHA-256 hash.
 
 Phase 4 changes because of decision 6: the "scheduled job" task is replaced by Redis TTL, and the storage is one key per bill (`bill:<slug>` → JSON snapshot + token hash + timestamps).
+
+## Calculation engine conventions (Phase 1, 2026-11-21)
+
+Choices made while building `src/lib/calc` and `src/lib/money`. They don't change any requirement, but they fix details the requirements leave open.
+
+1. **Percentages are integer basis points** (1000 = 10%, 750 = 7.5%), so rates like 7.5% or 11% work without floats.
+2. **Each bill-level charge is rounded once, half up**, to a whole minor unit (e.g. tax 14.700). It is then split between people with largest-remainder rounding, so person totals add up exactly (FR-40). Ties go to the person listed first.
+3. **Several taxes don't compound.** Each one is a percentage of the same base.
+4. **Service is split by each person's discounted subtotal; tax by discounted subtotal + service share** (or the discounted subtotal only, with the toggle). If everything is discounted to 0 and a fixed charge remains, it is split by item subtotals instead.
+5. **Discounts are applied in list order and capped at the subtotal.** Any excess is reported as an issue instead of making totals negative.
+6. **Shared items** split with leftover units going to the person listed first: 10.00 / 3 → 3.34, 3.33, 3.33.
+7. **Quantities are whole numbers ≥ 1.**
+8. **IDR uses 0 decimals** (ISO 4217 says 2; FR-2 fixes it at 0). Every other currency follows ISO 4217.
+9. **Amount input** accepts both "1.234,56" and "1,234.56". For 0-decimal currencies every "." and "," is a thousands separator ("50.000" → 50000).
+10. **Settlement** is greedy (largest debtor pays largest creditor), at most n − 1 transfers, listed by payer in people order. It is held back while payments don't add up to the total or items are unassigned.
+11. **Malformed bills throw** (unknown person ids, non-integer money). Problems a person can fix (unassigned items, payer or receipt mismatch, too much discount) come back as `issues`.

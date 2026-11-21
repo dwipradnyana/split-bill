@@ -12,6 +12,15 @@ export default defineConfig({
       provider: "v8",
       include: ["src/lib/**/*.ts"],
       exclude: ["src/**/*.test.ts"],
+      // The split math must stay fully tested (NFR-9).
+      thresholds: {
+        "src/lib/{calc,money}/**": {
+          statements: 100,
+          branches: 100,
+          functions: 100,
+          lines: 100,
+        },
+      },
     },
   },
 });
