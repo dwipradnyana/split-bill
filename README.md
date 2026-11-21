@@ -10,8 +10,8 @@ A mobile-first web app for splitting a bill: one person enters the items, assign
 ## Status
 
 - [x] **Phase 0: Foundation**
-- [ ] Phase 1: Calculation engine ← next
-- [ ] Phase 2: Bill editor (local)
+- [x] **Phase 1: Calculation engine**
+- [ ] Phase 2: Bill editor (local) ← next
 - [ ] Phase 3: Bill image & sharing
 - [ ] Phase 4: Publishing & view link
 - [ ] Phase 5: Hardening & MVP launch
@@ -51,7 +51,8 @@ src/
   app/          routes (App Router)
   components/   shared UI (Button, StickyActionBar)
   i18n/en.ts    all UI text
-  lib/          calc engine, money, storage (from Phase 1)
+  lib/calc/     split engine: calculateBill, allocation, settlement
+  lib/money/    currencies, parse/format amounts (integer minor units)
 e2e/            Playwright tests
 docs/           requirements and plan
 ```
