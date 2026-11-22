@@ -11,8 +11,8 @@ A mobile-first web app for splitting a bill: one person enters the items, assign
 
 - [x] **Phase 0: Foundation**
 - [x] **Phase 1: Calculation engine**
-- [ ] Phase 2: Bill editor (local) ← in progress (2a: home, setup, friends, theme)
-- [ ] Phase 3: Bill image & sharing
+- [x] **Phase 2: Bill editor (local)** (2a: home, setup, friends, theme · 2b: items, extras & who paid, summary)
+- [ ] Phase 3: Bill image & sharing ← built; still needs the real-phone check (iPhone Safari, Android Chrome → WhatsApp)
 - [ ] Phase 4: Publishing & view link
 - [ ] Phase 5: Hardening & MVP launch
 

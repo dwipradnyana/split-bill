@@ -46,7 +46,7 @@ export function CurrencySheet({
       }}
       title={en.currency.title}
     >
-      <label className="border-line flex h-13 items-center gap-2 rounded-full border-[1.5px] px-4">
+      <label className="border-line flex h-12 items-center gap-2 rounded-full border-[1.5px] px-4">
         <Icon name="search" size={20} className="text-muted" />
         <span className="sr-only">{en.currency.search}</span>
         <input

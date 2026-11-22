@@ -3,11 +3,11 @@ import type { ReactNode } from "react";
 import { Icon } from "./Icon";
 
 const pill =
-  "flex h-16 items-center justify-between rounded-full pr-2 pl-6 text-[17px] font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg";
+  "group flex h-14 items-center justify-between rounded-full pr-2 pl-5 text-base font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg";
 
 function Arrow() {
   return (
-    <span className="bg-on-accent text-accent grid size-12 place-items-center rounded-full">
+    <span className="bg-on-accent text-accent grid size-10 place-items-center rounded-full transition-transform duration-200 group-hover:translate-x-0.5 group-active:translate-x-1">
       <Icon name="next" strokeWidth={2.4} />
     </span>
   );
@@ -45,7 +45,7 @@ export function PrimaryAction({
         <button
           type="button"
           disabled
-          className="bg-card2 text-muted flex h-16 items-center justify-center rounded-full text-[17px] font-bold"
+          className="bg-card2 text-muted flex h-14 items-center justify-center rounded-full text-[17px] font-bold"
         >
           {children}
         </button>

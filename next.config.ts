@@ -7,6 +7,9 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   outputFileTracingRoot: root,
+  // Dev only: lets a phone on the home Wi-Fi or a Cloudflare quick tunnel
+  // load the dev server (e.g. to test sharing over HTTPS).
+  allowedDevOrigins: ["192.168.1.4", "*.trycloudflare.com"],
   turbopack: {
     root,
     rules: {

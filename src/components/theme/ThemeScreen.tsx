@@ -27,13 +27,13 @@ export function ThemeScreen() {
         </span>
       </header>
 
-      <h1 className="font-display mx-1 mt-2.5 text-4xl leading-tight font-extrabold tracking-[-0.03em]">
+      <h1 className="font-display mx-1 mt-2.5 text-3xl leading-tight font-extrabold tracking-[-0.03em]">
         {en.theme.title}
       </h1>
 
       <section
         aria-label={en.theme.preview}
-        className="bg-card grid grid-cols-2 gap-2.5 rounded-[32px] p-3.5"
+        className="bg-card grid grid-cols-2 gap-2.5 rounded-[28px] p-3.5"
       >
         <div className="bg-accent text-on-accent col-span-2 flex h-26 items-end justify-between rounded-3xl p-[18px]">
           <span className="font-display text-[28px] font-extrabold tracking-[-0.03em]">
@@ -45,7 +45,7 @@ export function ThemeScreen() {
         </div>
         <div className="bg-card2 flex flex-col gap-1.5 rounded-[20px] p-3.5">
           <span className="text-muted text-xs">{en.theme.previewOwes}</span>
-          <span className="font-display text-[22px] font-extrabold tabular-nums">
+          <span className="font-display text-xl font-extrabold tabular-nums">
             40.425
           </span>
         </div>
@@ -61,7 +61,7 @@ export function ThemeScreen() {
         </div>
       </section>
 
-      <section className="bg-card flex flex-col gap-3 rounded-[28px] p-[18px]">
+      <section className="bg-card flex flex-col gap-3 rounded-3xl p-[18px]">
         <div className="flex items-baseline justify-between">
           <h2 className="text-[15px] font-bold">{en.theme.accent}</h2>
           <span className="text-muted text-[13px] font-semibold">
@@ -103,7 +103,7 @@ export function ThemeScreen() {
         </div>
       </section>
 
-      <section className="bg-card flex flex-col gap-3 rounded-[28px] p-[18px]">
+      <section className="bg-card flex flex-col gap-3 rounded-3xl p-[18px]">
         <h2 className="text-[15px] font-bold">{en.theme.appearance}</h2>
         <div
           role="radiogroup"
@@ -130,7 +130,7 @@ export function ThemeScreen() {
 
       <Link
         href="/"
-        className="bg-accent text-on-accent mt-auto flex h-16 items-center justify-center rounded-full text-[17px] font-bold"
+        className="bg-accent text-on-accent mt-auto flex h-14 items-center justify-center rounded-full text-[17px] font-bold"
       >
         {en.common.done}
       </Link>
