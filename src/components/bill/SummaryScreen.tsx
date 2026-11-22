@@ -124,7 +124,13 @@ export function SummaryScreen() {
       </section>
 
       <StickyActionBar>
-        <PrimaryAction href="/">{en.summary.done}</PrimaryAction>
+        <PrimaryAction
+          href="/bill/share"
+          disabled={unassigned}
+          disabledReason={en.summary.needReady}
+        >
+          {en.summary.share}
+        </PrimaryAction>
       </StickyActionBar>
     </main>
   );

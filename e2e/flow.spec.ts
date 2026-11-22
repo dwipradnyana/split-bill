@@ -88,6 +88,25 @@ test("build a bill, reload, and see the right split", async ({ page }) => {
     page.getByRole("listitem").filter({ hasText: /Citra → Ayu/ }),
   ).toContainText(/72[.,]600/);
 
+  // Share: the PNG is made on the device, 1080 px wide (FR-21, FR-24).
+  await page.getByRole("link", { name: "Next: share" }).click();
+  await expect(page).toHaveURL(/\/bill\/share$/);
+  const preview = page.getByRole("img", { name: "Bill image preview" });
+  await expect(preview).toBeVisible({ timeout: 15_000 });
+  const size = await preview.evaluate((el: HTMLImageElement) => ({
+    w: el.naturalWidth,
+    h: el.naturalHeight,
+  }));
+  expect(size.w).toBe(1080);
+  expect(size.h).toBeGreaterThan(1080);
+  await expect(page.getByRole("link", { name: "Save image" })).toHaveAttribute(
+    "download",
+    /\.png$/,
+  );
+  await expect(
+    page.getByRole("link", { name: "Send text on WhatsApp" }),
+  ).toHaveAttribute("href", /^https:\/\/wa\.me\/\?text=/);
+
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth > window.innerWidth,
   );
