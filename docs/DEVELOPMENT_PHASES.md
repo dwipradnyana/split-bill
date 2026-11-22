@@ -156,7 +156,13 @@ Tasks
 
 ## Phase 6: v1.1
 
-- **Receipt scan (OCR):** photo → parsed items → review screen where the owner fixes names/prices before assigning.
+- **Receipt scan:** photo → parsed items → review screen where the owner fixes names/prices before assigning. Design (agreed 2026-11-22):
+  - **Recognition:** a vision LLM (Claude API) returns structured JSON, not on-device OCR. Output: `items[{name, qty, unitPrice}]`, tax, service charge, discount, total, currency. Prices are converted to integer minor units.
+  - **Capture:** "Scan receipt" button on the Items screen using `<input type="file" accept="image/*" capture="environment">`; the image is resized to about 1600 px in the browser before upload.
+  - **Server:** `POST /api/scan` route handler keeps the API key server-side, validates payload size and type, rate limits per IP (`@upstash/ratelimit`), and never stores the image.
+  - **Review before use:** parsed rows are editable; the app compares items + extras with the printed total and flags a mismatch (reuses the FR-16 receipt-total check).
+  - **Privacy:** the photo is sent to the server and the model provider. Show a one-line notice on the scan button. Manual entry always stays available as the fallback.
+  - **Build order:** Items (Phase 2b) is built so scanned rows fill the same editable list; the scan itself needs the server work from Phase 4, so it can be pulled forward once the API route and rate limiting exist.
 - **Offline support:** service worker caches the app shell so editing works fully offline; publishing waits until a connection is back.
 
 ## Phase 7: v1.2

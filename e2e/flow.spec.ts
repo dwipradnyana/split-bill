@@ -1,0 +1,95 @@
+import { expect, test, type Page } from "@playwright/test";
+
+async function addItem(page: Page, name: string, price: string) {
+  await page.getByRole("button", { name: "Add item" }).click();
+  const sheet = page.getByRole("dialog", { name: "Add item" });
+  await sheet.getByLabel("Item name").fill(name);
+  await sheet.getByLabel(/Price each/).fill(price);
+  await sheet.getByRole("button", { name: "Save" }).click();
+  await expect(sheet).toBeHidden();
+}
+
+/** Full editor flow at phone width: setup → items → extras → summary (Phase 2 done-when). */
+test("build a bill, reload, and see the right split", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /New bill/ }).click();
+
+  // Setup
+  for (const name of ["Ayu", "Budi", "Citra"]) {
+    await page.getByPlaceholder("Add a name").fill(name);
+    await page.getByRole("button", { name: "Add person" }).click();
+  }
+  await page.getByRole("link", { name: "Next: items" }).click();
+  await expect(page).toHaveURL(/\/bill\/items$/);
+
+  // Items: next is blocked until everything is assigned (FR-12).
+  await expect(
+    page.getByRole("button", { name: "Next: extras" }),
+  ).toBeDisabled();
+  await addItem(page, "Nasi Goreng", "40.000");
+  await addItem(page, "Es Teh", "10.000");
+  await addItem(page, "Sate", "50.000");
+  await addItem(page, "Appetizer", "30.000");
+  await expect(page.getByText("4 item(s) need someone assigned")).toBeVisible();
+
+  await page.getByRole("button", { name: "Ayu had Nasi Goreng" }).click();
+  await page.getByRole("button", { name: "Budi had Es Teh" }).click();
+  await page.getByRole("button", { name: "Citra had Sate" }).click();
+  await page
+    .getByRole("listitem")
+    .filter({ hasText: "Appetizer" })
+    .getByRole("button", { name: "Everyone" })
+    .click();
+  await expect(page.getByText(/need someone assigned/)).toBeHidden();
+
+  // Nothing is lost on reload (FR-35).
+  await page.reload();
+  await expect(
+    page.getByRole("button", { name: "Citra had Sate" }),
+  ).toHaveAttribute("aria-pressed", "true");
+
+  await page.getByRole("link", { name: "Next: extras" }).click();
+  await expect(page).toHaveURL(/\/bill\/extras$/);
+
+  // Extras: 10% service, then 10% tax on subtotal + service (FR-14).
+  for (const type of ["Service", "Tax"]) {
+    await page.getByRole("button", { name: "Add tax or service" }).click();
+    const sheet = page.getByRole("dialog", { name: "Add tax or service" });
+    await sheet.getByRole("button", { name: type, exact: true }).click();
+    await sheet.getByLabel("Percent (%)").fill("10");
+    await sheet.getByRole("button", { name: "Save" }).click();
+    await expect(sheet).toBeHidden();
+  }
+  // 130.000 + 13.000 service + 14.300 tax = 157.300
+  await expect(page.getByText(/IDR 157[.,]300/).first()).toBeVisible();
+
+  // Receipt check (FR-16).
+  await page.getByLabel(/Total on receipt/).fill("160.000");
+  await expect(page.getByText(/lower than the receipt/)).toBeVisible();
+  await page.getByLabel(/Total on receipt/).fill("157.300");
+  await expect(page.getByText("Matches the receipt.")).toBeVisible();
+
+  // Several payers must add up to the total (FR-18).
+  await page.getByRole("button", { name: "Several people paid" }).click();
+  await page.getByLabel("Budi paid").fill("50.000");
+  await expect(page.getByText(/still missing|more was paid/)).toBeVisible();
+  await page.getByLabel("Budi paid").fill("");
+  await expect(page.getByText("Payments add up to the total.")).toBeVisible();
+
+  await page.getByRole("link", { name: "Next: summary" }).click();
+  await expect(page).toHaveURL(/\/bill\/summary$/);
+
+  // Summary: Ayu paid everything, so Budi and Citra pay her back.
+  await expect(page.getByText(/Budi → Ayu/)).toBeVisible();
+  await expect(
+    page.getByRole("listitem").filter({ hasText: /Budi → Ayu/ }),
+  ).toContainText(/24[.,]200/);
+  await expect(
+    page.getByRole("listitem").filter({ hasText: /Citra → Ayu/ }),
+  ).toContainText(/72[.,]600/);
+
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth > window.innerWidth,
+  );
+  expect(overflow).toBe(false);
+});
