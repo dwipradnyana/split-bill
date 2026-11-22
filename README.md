@@ -13,7 +13,7 @@ A mobile-first web app for splitting a bill: one person enters the items, assign
 - [x] **Phase 1: Calculation engine**
 - [x] **Phase 2: Bill editor (local)** (2a: home, setup, friends, theme · 2b: items, extras & who paid, summary)
 - [ ] Phase 3: Bill image & sharing ← built; still needs the real-phone check (iPhone Safari, Android Chrome → WhatsApp)
-- [ ] Phase 4: Publishing & view link
+- [ ] Phase 4: Publishing & view link ← built and tested with an in-memory store; still needs a real Upstash database and a phone check
 - [ ] Phase 5: Hardening & MVP launch
 
 ## Stack
@@ -26,9 +26,15 @@ Requires Node.js 22+.
 
 ```bash
 npm install
-cp .env.example .env.local   # only needed from Phase 4
+cp .env.example .env.local   # Upstash keys: only needed to store links for real
 npm run dev                  # http://localhost:3000
 ```
+
+## Publishing (view links)
+
+Published bills are stored in Upstash Redis with a 90-day TTL. Set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` (see `.env.example`).
+
+Without them, `npm run dev` keeps published bills in memory (lost on restart), which is fine for trying it out. A production build without Upstash has no store, so "Create view link" says sharing isn't set up. The browser tests set `ALLOW_MEMORY_STORE=1` to run against the in-memory store.
 
 ## Scripts
 
@@ -55,6 +61,9 @@ src/
   lib/money/    currencies, parse/format amounts (integer minor units)
   lib/bill/     saved-bill model, people, saved friends
   lib/storage/  IndexedDB on the device
+  lib/publish/  view links: snapshot checks, tokens, Upstash/in-memory store, API handlers
+  app/api/bills/  publish, update, unpublish endpoints
+  app/b/[slug]/   public read-only bill page
 e2e/            Playwright tests
 docs/           requirements and plan
 ```

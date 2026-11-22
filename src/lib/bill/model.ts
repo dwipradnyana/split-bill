@@ -1,5 +1,6 @@
 import type { Bill, Payer } from "../calc";
 import { minorDigits } from "../money";
+import type { PublishedInfo } from "../publish/types";
 import { nameKey, normalizeName } from "./names";
 
 /**
@@ -13,6 +14,8 @@ export type Payment =
 /** A bill as saved on the device (FR-35, FR-37). */
 export interface StoredBill extends Omit<Bill, "payers"> {
   payment: Payment;
+  /** Set once the bill has a view link (FR-36, FR-38). Never copied to the server. */
+  published?: PublishedInfo;
   createdAt: number;
   updatedAt: number;
 }
@@ -72,8 +75,11 @@ export function duplicateBill(
   id: string,
   now: number,
 ): StoredBill {
+  const copy = structuredClone(bill);
+  // A copy is a new bill: it doesn't own the original's link.
+  delete copy.published;
   return {
-    ...structuredClone(bill),
+    ...copy,
     id,
     title: `${displayTitle(bill)} (copy)`,
     createdAt: now,

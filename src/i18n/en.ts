@@ -166,6 +166,46 @@ export const en = {
       "Discount is bigger than the items. It's capped at the subtotal.",
     next: "Next: summary",
   },
+  publish: {
+    title: "View link",
+    intro:
+      "Friends can open a read-only page with this bill. It sends names, items and amounts to our server. Never payment details.",
+    create: "Create view link",
+    creating: "Creating…",
+    linkLabel: "Link",
+    copyLink: "Copy link",
+    linkCopied: "Link copied.",
+    changed: "You changed the bill since the link was updated.",
+    upToDate: "The link shows the latest version.",
+    update: "Update link",
+    updating: "Updating…",
+    updated: "Link updated.",
+    until: "Available until {date}",
+    expiresSoon:
+      "This link expires soon ({date}). Extend it to keep it for another 90 days.",
+    extend: "Extend 90 days",
+    unpublish: "Unpublish",
+    unpublishConfirm:
+      "Stop sharing this bill? The link will show “no longer available”. Your copy on this phone stays.",
+    unpublished: "Link removed.",
+    offline: "No connection. Try again when you're online.",
+    rateLimited: "Too many tries. Wait a minute and try again.",
+    unavailable: "Sharing links isn't set up on this server yet.",
+    gone: "That link no longer exists. Create a new one.",
+    forbidden: "This phone can't change that link.",
+    failed: "Something went wrong. Try again.",
+  },
+  view: {
+    lastUpdated: "Last updated {date}",
+    availableUntil: "Available until {date}",
+    unavailableTitle: "This bill is no longer available",
+    unavailableBody:
+      "The link may have expired or the owner removed it. Ask them to share it again.",
+    ogDescription: "Total {amount} · {n}",
+    readOnly: "Read-only view",
+    notFinal:
+      "Who pays whom isn't final yet. The payments recorded don't add up to the total.",
+  },
   card: {
     subtotal: "Subtotal",
     discount: "Discount",
@@ -176,6 +216,7 @@ export const en = {
     billTotals: "Bill totals",
     settle: "Settle up",
     nobodyPays: "Nobody needs to pay anyone.",
+    notFinal: "Who pays whom isn't final yet.",
     footer: "Made with Split Bill",
   },
   share: {

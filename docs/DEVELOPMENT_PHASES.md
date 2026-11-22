@@ -221,3 +221,14 @@ Implementation choices:
 6. **Autosave safety net:** every change is written to IndexedDB and, synchronously, to a localStorage copy. The next page load finishes any write the browser aborted on reload (seen in WebKit), so a refresh never loses the last change (FR-35).
 7. **Theme without a flash:** the choice lives in localStorage and a small inline script applies it before first paint.
 8. **Phase 2 ships as two PRs:** 2a (theme, storage, Home, Setup, Friends, Theme) and 2b (Items, Extras & who paid, Summary, full-flow test).
+
+## Phase 4 decisions (2026-11-22)
+
+1. **Publishing is explicit.** "Create view link" on the Share screen sends the bill; nothing is uploaded until the owner taps it. The screen says what is sent (names, items, amounts) and that payment details never are.
+2. **The snapshot is checked, not trusted.** The server copies only known fields, caps sizes (50 people, 300 items, 20 charges or discounts, 100 characters per text, 100 000 characters per request), and runs the calc engine on it before storing.
+3. **Owner token** goes in an `Authorization: Bearer` header and is stored on the device inside the saved bill. A duplicated bill never inherits it. Wrong or missing token: 403 / 401; slug unknown or expired: 404.
+4. **Rate limits:** 10 publishes and 60 updates or unpublishes per caller per hour (`@upstash/ratelimit` with Upstash, in memory without). The caller is the first address in `X-Forwarded-For`.
+5. **No store, no silent loss:** without Upstash credentials, development and browser tests use an in-memory store. A production build without credentials answers 503 and the app says sharing isn't set up (`ALLOW_MEMORY_STORE=1` is for tests only).
+6. **"Update" and "Extend" are the same call.** Both replace the snapshot and restart the 90-day timer. The app compares a hash of the current bill with the one last sent to show "You changed the bill since the link was updated".
+7. **Deleting a bill on the phone does not unpublish it.** The link stays until it expires or the owner unpublishes it first. Worth a confirmation hint in Phase 5.
+8. **Link base:** links use the address the app is open on (`window.location.origin`), so they are right on any deploy or tunnel. `NEXT_PUBLIC_SITE_URL` only sets the base for link-preview tags.
