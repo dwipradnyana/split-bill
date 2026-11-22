@@ -285,7 +285,7 @@ export function HomeScreen() {
           confirmDelete
             ? fill(en.home.deleteConfirm, {
                 title: displayTitle(confirmDelete),
-              })
+              }) + (confirmDelete.published ? en.home.deletePublished : "")
             : ""
         }
         confirmLabel={en.common.delete}

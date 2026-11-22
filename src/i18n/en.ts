@@ -8,6 +8,14 @@ export const en = {
     name: "Split Bill",
     tagline: "Split the bill, share it in a chat.",
   },
+  fault: {
+    title: "Something went wrong",
+    body: "The app hit an unexpected problem. Your bills are saved on this phone.",
+    retry: "Try again",
+    home: "Go to home",
+    notFoundTitle: "Page not found",
+    notFoundBody: "That page doesn't exist.",
+  },
   common: {
     back: "Back",
     backHome: "Back to home",
@@ -38,7 +46,7 @@ export const en = {
     changeTheme: "Change theme color",
     recentBills: "Recent",
     onThisPhone: "On this phone",
-    noBills: "No bills yet. Start one and it will show up here.",
+    noBills: "No bills yet.",
     draftBadge: "Draft",
     sharedBadge: "Shared",
     billActions: "Actions for {title}",
@@ -46,6 +54,8 @@ export const en = {
     duplicate: "Duplicate",
     deleteBill: "Delete bill",
     deleteConfirm: "Delete “{title}”? This can't be undone.",
+    deletePublished:
+      " Its view link stays active until it expires. To remove the link, unpublish it from the Share screen first.",
   },
   setup: {
     titleLabel: "What's the bill?",

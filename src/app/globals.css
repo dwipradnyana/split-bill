@@ -66,7 +66,7 @@ dialog::backdrop {
 
 /*
  * Interaction: buttons and links give instant feedback when pressed, colors
- * ease between states, screens and new list rows rise in, and sheets slide
+ * ease between states, screens and new list rows slide in, and sheets slide
  * up. All of it is switched off for people who ask for reduced motion.
  */
 button,
@@ -95,9 +95,9 @@ summary:active {
   }
 }
 
+/* Slide only: content must never start invisible, or first paint is delayed. */
 @keyframes rise {
   from {
-    opacity: 0;
     transform: translateY(10px);
   }
 }

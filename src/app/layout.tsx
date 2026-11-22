@@ -18,6 +18,11 @@ const bricolage = Bricolage_Grotesque({
 export const metadata: Metadata = {
   title: en.app.name,
   description: en.app.tagline,
+  icons: {
+    icon: [{ url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }],
+    apple: "/icons/apple-touch-icon.png",
+  },
+  appleWebApp: { capable: true, title: en.app.name, statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {

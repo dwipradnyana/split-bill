@@ -74,12 +74,16 @@ export function FriendsScreen() {
             <button
               type="button"
               onClick={() => setEditing(f)}
-              aria-label={fill(en.friends.edit, { name: f.name })}
               className="bg-card flex w-full items-center gap-3 rounded-3xl p-3 pr-4 text-left"
             >
               <Avatar name={f.name} size={44} />
+              <span className="sr-only">
+                {fill(en.friends.edit, { name: f.name })}.
+              </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate font-bold">{f.name}</span>
+                <span aria-hidden="true" className="block truncate font-bold">
+                  {f.name}
+                </span>
                 <span className="text-muted text-[13px]">
                   {fill(en.friends.used, { n: f.uses })}
                 </span>
