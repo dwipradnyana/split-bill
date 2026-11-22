@@ -199,3 +199,19 @@ Choices made while building `src/lib/calc` and `src/lib/money`. They don't chang
 9. **Amount input** accepts both "1.234,56" and "1,234.56". For 0-decimal currencies every "." and "," is a thousands separator ("50.000" → 50000).
 10. **Settlement** is greedy (largest debtor pays largest creditor), at most n − 1 transfers, listed by payer in people order. It is held back while payments don't add up to the total or items are unassigned.
 11. **Malformed bills throw** (unknown person ids, non-integer money). Problems a person can fix (unassigned items, payer or receipt mismatch, too much discount) come back as `issues`.
+
+## Phase 2 decisions (2026-11-21)
+
+Agreed with the owner before building the editor (also in the requirements' Decisions Log, #16–19):
+
+1. **Design:** Version 2 "Bento" from the design canvas.
+2. **Theme picker:** 8 accents and Light / Dark / System, defaulting to System (NFR-5). Text on the accent and on accent chips is derived so it always meets AA contrast (tested for every accent in both modes).
+3. **No owner name.** The default payer is the first person on the bill.
+4. **5-step flow:** Setup → Items → Extras & who paid → Summary → Share.
+
+Implementation choices:
+
+5. **Static editor routes** (`/bill/setup`, `/bill/items`, `/bill/extras`, `/bill/summary`) instead of `/bill/[id]/…`. The open bill's id is saved on the device. Bills never leave the phone, so the id doesn't need to be in the URL, and static pages need no Suspense boundaries under Cache Components and suit the v1.1 offline work.
+6. **Autosave safety net:** every change is written to IndexedDB and, synchronously, to a localStorage copy. The next page load finishes any write the browser aborted on reload (seen in WebKit), so a refresh never loses the last change (FR-35).
+7. **Theme without a flash:** the choice lives in localStorage and a small inline script applies it before first paint.
+8. **Phase 2 ships as two PRs:** 2a (theme, storage, Home, Setup, Friends, Theme) and 2b (Items, Extras & who paid, Summary, full-flow test).
