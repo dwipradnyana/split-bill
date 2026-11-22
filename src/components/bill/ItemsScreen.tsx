@@ -52,14 +52,14 @@ export function ItemsScreen() {
       <StepHeader step={2} backHref="/bill/setup" />
 
       <div className="px-1 pt-[22px] pb-4">
-        <h1 className="font-display text-[32px] leading-tight font-extrabold tracking-[-0.03em]">
+        <h1 className="font-display text-[26px] leading-tight font-extrabold tracking-[-0.03em]">
           {en.items.title}
         </h1>
         <p className="mt-2 flex items-baseline gap-2" aria-live="polite">
           <span className="text-muted text-[13px] font-semibold">
             {en.items.subtotal}
           </span>
-          <span className="font-display text-2xl font-extrabold tabular-nums">
+          <span className="font-display text-xl font-extrabold tabular-nums">
             {bill.currency} {money(itemsSubtotal(bill))}
           </span>
         </p>
@@ -163,7 +163,7 @@ function ItemCard({
     }`;
   return (
     <div
-      className={`bg-card rounded-[28px] p-4 ${
+      className={`bg-card rounded-3xl p-4 ${
         item.assignedTo.length === 0 ? "ring-warn ring-2" : ""
       }`}
     >
@@ -256,7 +256,7 @@ function ItemSheet({
   }
 
   const field =
-    "bg-card h-13 w-full rounded-full px-[18px] text-base outline-none";
+    "bg-card h-12 w-full rounded-full px-[18px] text-base outline-none";
   const label = "text-muted px-2 text-[13px] font-semibold";
   return (
     <Sheet open onClose={onClose} title={item ? en.items.edit : en.items.add}>
@@ -327,14 +327,14 @@ function ItemSheet({
             <button
               type="button"
               onClick={onDelete}
-              className="bg-card text-warn h-13 rounded-full font-bold"
+              className="bg-card text-warn h-12 rounded-full font-bold"
             >
               {en.items.deleteItem}
             </button>
           )}
           <button
             type="submit"
-            className="bg-fg text-bg h-13 rounded-full font-bold"
+            className="bg-fg text-bg h-12 rounded-full font-bold"
           >
             {en.common.save}
           </button>

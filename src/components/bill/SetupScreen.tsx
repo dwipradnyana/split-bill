@@ -101,7 +101,7 @@ export function SetupScreen() {
           onChange={(e) => update((b) => ({ ...b, title: e.target.value }))}
           placeholder={displayTitle({ title: "", date: bill.date })}
           enterKeyHint="done"
-          className="font-display placeholder:text-muted mt-1 block w-full bg-transparent text-[34px] font-extrabold tracking-[-0.03em] outline-none"
+          className="font-display placeholder:text-muted mt-1 block w-full bg-transparent text-[28px] font-extrabold tracking-[-0.03em] outline-none"
         />
         <div className="mt-3.5 flex flex-wrap gap-2">
           <label className="bg-card relative flex h-10 items-center rounded-full px-3.5 text-sm font-semibold">
@@ -131,9 +131,9 @@ export function SetupScreen() {
         </div>
       </div>
 
-      <section className="bg-card flex flex-col gap-4 rounded-[32px] p-5">
+      <section className="bg-card flex flex-col gap-4 rounded-[28px] p-4">
         <div className="flex items-baseline justify-between">
-          <h2 className="font-display text-[22px] font-bold tracking-[-0.02em]">
+          <h2 className="font-display text-xl font-bold tracking-[-0.02em]">
             {en.setup.whoIsIn}
           </h2>
           <span className="text-muted text-[13px]">
@@ -179,12 +179,12 @@ export function SetupScreen() {
             enterKeyHint="enter"
             aria-invalid={error ? true : undefined}
             aria-describedby={error ? ids.error : undefined}
-            className="border-line placeholder:text-muted h-13 min-w-0 flex-1 rounded-full border-[1.5px] bg-transparent px-[18px] text-base outline-none focus:border-current"
+            className="border-line placeholder:text-muted h-12 min-w-0 flex-1 rounded-full border-[1.5px] bg-transparent px-[18px] text-base outline-none focus:border-current"
           />
           <button
             type="submit"
             aria-label={en.setup.addPerson}
-            className="bg-fg text-bg grid size-13 shrink-0 place-items-center rounded-full"
+            className="bg-fg text-bg grid size-12 shrink-0 place-items-center rounded-full"
           >
             <Icon name="plus" strokeWidth={2.4} />
           </button>
@@ -330,7 +330,7 @@ function PersonSheet({
           }}
           autoComplete="off"
           aria-invalid={error ? true : undefined}
-          className="bg-card h-13 rounded-full px-[18px] text-base outline-none"
+          className="bg-card h-12 rounded-full px-[18px] text-base outline-none"
         />
         {error && (
           <p role="alert" className="text-warn px-2 text-[13px] font-semibold">
@@ -341,13 +341,13 @@ function PersonSheet({
           <button
             type="button"
             onClick={() => setConfirming(true)}
-            className="bg-card text-warn h-13 rounded-full font-bold"
+            className="bg-card text-warn h-12 rounded-full font-bold"
           >
             {en.setup.removePerson}
           </button>
           <button
             type="submit"
-            className="bg-fg text-bg h-13 rounded-full font-bold"
+            className="bg-fg text-bg h-12 rounded-full font-bold"
           >
             {en.common.save}
           </button>

@@ -43,7 +43,7 @@ export function Sheet({
         <div className="flex items-center justify-between gap-3 pl-2">
           <h2
             id={titleId}
-            className="font-display text-[22px] font-bold tracking-tight"
+            className="font-display text-xl font-bold tracking-tight"
           >
             {title}
           </h2>
@@ -85,14 +85,14 @@ export function ConfirmSheet({
         <button
           type="button"
           onClick={onClose}
-          className="bg-card h-13 rounded-full font-bold"
+          className="bg-card h-12 rounded-full font-bold"
         >
           {en.common.cancel}
         </button>
         <button
           type="button"
           onClick={onConfirm}
-          className="bg-fg text-bg h-13 rounded-full font-bold"
+          className="bg-fg text-bg h-12 rounded-full font-bold"
         >
           {confirmLabel}
         </button>

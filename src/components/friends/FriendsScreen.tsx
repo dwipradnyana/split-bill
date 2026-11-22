@@ -54,7 +54,7 @@ export function FriendsScreen() {
       <header className="flex items-center justify-between">
         <BackLink href="/" label={en.common.backHome} />
       </header>
-      <h1 className="font-display mx-1 mt-2.5 text-4xl leading-tight font-extrabold tracking-[-0.03em]">
+      <h1 className="font-display mx-1 mt-2.5 text-3xl leading-tight font-extrabold tracking-[-0.03em]">
         {en.friends.title}
       </h1>
       <p className="text-muted mx-1 text-sm">{en.friends.intro}</p>
@@ -175,7 +175,7 @@ function EditFriendSheet({
           }}
           autoComplete="off"
           aria-invalid={error ? true : undefined}
-          className="bg-card h-13 rounded-full px-[18px] text-base outline-none"
+          className="bg-card h-12 rounded-full px-[18px] text-base outline-none"
         />
         <p className="text-muted px-2 text-[13px]">{en.friends.renameNote}</p>
         {error && (
@@ -187,13 +187,13 @@ function EditFriendSheet({
           <button
             type="button"
             onClick={onDelete}
-            className="bg-card text-warn h-13 rounded-full font-bold"
+            className="bg-card text-warn h-12 rounded-full font-bold"
           >
             {en.common.delete}
           </button>
           <button
             type="submit"
-            className="bg-fg text-bg h-13 rounded-full font-bold"
+            className="bg-fg text-bg h-12 rounded-full font-bold"
           >
             {en.common.save}
           </button>

@@ -36,7 +36,7 @@ export function SummaryScreen() {
       <StepHeader step={4} backHref="/bill/extras" />
 
       <div className="px-1 pt-[22px] pb-1">
-        <h1 className="font-display text-[32px] leading-tight font-extrabold tracking-[-0.03em]">
+        <h1 className="font-display text-[26px] leading-tight font-extrabold tracking-[-0.03em]">
           {en.summary.title}
         </h1>
         <p className="text-muted mt-1 text-sm">{displayTitle(bill)}</p>
@@ -44,7 +44,7 @@ export function SummaryScreen() {
           <span className="text-muted text-[13px] font-semibold">
             {en.summary.billTotal}
           </span>
-          <span className="font-display text-2xl font-extrabold tabular-nums">
+          <span className="font-display text-xl font-extrabold tabular-nums">
             {bill.currency} {money(result.total)}
           </span>
         </p>
@@ -87,7 +87,7 @@ export function SummaryScreen() {
 
       <section
         aria-labelledby="settle-h"
-        className="bg-card flex flex-col gap-3 rounded-[28px] p-5"
+        className="bg-card flex flex-col gap-3 rounded-3xl p-4"
       >
         <h2
           id="settle-h"
@@ -169,7 +169,7 @@ function PersonCard({
     );
 
   return (
-    <details className="bg-card group rounded-[28px] p-4">
+    <details className="bg-card group rounded-3xl p-4">
       <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3">
         <Avatar name={name} size={48} highlight={first} />
         <span className="min-w-0 flex-1">

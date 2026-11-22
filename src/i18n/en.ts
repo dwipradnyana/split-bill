@@ -35,7 +35,6 @@ export const en = {
     newBillHint: "Receipt to WhatsApp in about 2 minutes",
     noSignUp: "No sign-up",
     savedFriends: "Saved friends",
-    yourColor: "Your color",
     changeTheme: "Change theme color",
     recentBills: "Recent",
     onThisPhone: "On this phone",

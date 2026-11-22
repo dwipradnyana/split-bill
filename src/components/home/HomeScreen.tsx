@@ -22,7 +22,6 @@ import {
 } from "@/lib/bill";
 import { newId } from "@/lib/id";
 import { formatAmount } from "@/lib/money";
-import { ACCENTS } from "@/lib/theme";
 import {
   clearSetting,
   deleteBill,
@@ -109,7 +108,7 @@ export function HomeScreen() {
       <header className="flex items-start justify-between px-1 pt-1 pb-1.5">
         <div>
           <p className="text-muted text-sm font-medium">{en.app.name}</p>
-          <h1 className="font-display mt-0.5 text-[44px] leading-none font-extrabold tracking-[-0.04em]">
+          <h1 className="font-display mt-0.5 text-[34px] leading-none font-extrabold tracking-[-0.04em]">
             {en.home.title}
           </h1>
         </div>
@@ -132,18 +131,18 @@ export function HomeScreen() {
         <button
           type="button"
           onClick={newBill}
-          className="bg-accent text-on-accent focus-visible:outline-fg col-span-2 flex h-44 flex-col justify-between rounded-[32px] p-[22px] text-left focus-visible:outline-2 focus-visible:outline-offset-2"
+          className="group bg-accent text-on-accent focus-visible:outline-fg col-span-2 flex h-36 flex-col justify-between rounded-[28px] p-[22px] text-left focus-visible:outline-2 focus-visible:outline-offset-2"
         >
           <span className="flex w-full items-start justify-between">
             <span className="rounded-full border-[1.5px] border-current px-3 py-1.5 text-[13px] font-semibold">
               {en.home.noSignUp}
             </span>
-            <span className="bg-on-accent text-accent grid size-[52px] place-items-center rounded-full">
+            <span className="bg-on-accent text-accent grid size-11 place-items-center rounded-full transition-transform duration-200 group-hover:rotate-12 group-active:rotate-45">
               <Icon name="upRight" strokeWidth={2.4} />
             </span>
           </span>
           <span>
-            <span className="font-display block text-4xl leading-none font-extrabold tracking-[-0.03em]">
+            <span className="font-display block text-3xl leading-none font-extrabold tracking-[-0.03em]">
               {en.home.newBill}
             </span>
             <span className="mt-1.5 block text-sm font-medium">
@@ -154,15 +153,17 @@ export function HomeScreen() {
 
         <Link
           href="/friends"
-          className="bg-card flex h-29 flex-col justify-between rounded-[28px] p-[18px]"
+          className="bg-card col-span-2 flex min-h-16 items-center justify-between gap-3 rounded-3xl px-[18px] py-3"
         >
-          <span className="text-muted text-[13px] font-semibold">
-            {en.home.savedFriends}
-          </span>
-          <span className="flex items-end justify-between">
-            <span className="font-display text-[40px] leading-none font-extrabold tabular-nums">
+          <span className="flex items-baseline gap-3">
+            <span className="font-display text-[32px] leading-none font-extrabold tabular-nums">
               {friends.length}
             </span>
+            <span className="text-muted text-[13px] font-semibold">
+              {en.home.savedFriends}
+            </span>
+          </span>
+          <span className="flex items-center gap-2">
             <span className="flex" aria-hidden="true">
               {friends.slice(0, 2).map((f, i) => (
                 <span
@@ -180,28 +181,10 @@ export function HomeScreen() {
             </span>
           </span>
         </Link>
-
-        <Link
-          href="/theme"
-          className="bg-card flex h-29 flex-col justify-between rounded-[28px] p-[18px]"
-        >
-          <span className="text-muted text-[13px] font-semibold">
-            {en.home.yourColor}
-          </span>
-          <span className="flex gap-1.5" aria-hidden="true">
-            {ACCENTS.slice(0, 4).map((a) => (
-              <span
-                key={a.hex}
-                className="size-[26px] rounded-full"
-                style={{ background: a.hex }}
-              />
-            ))}
-          </span>
-        </Link>
       </div>
 
       <div className="flex items-baseline justify-between px-1 pt-2">
-        <h2 className="font-display text-[22px] font-bold tracking-[-0.02em]">
+        <h2 className="font-display text-xl font-bold tracking-[-0.02em]">
           {en.home.recentBills}
         </h2>
         <span className="text-muted text-[13px]">{en.home.onThisPhone}</span>
@@ -268,14 +251,14 @@ export function HomeScreen() {
             <button
               type="button"
               onClick={() => open(menuFor)}
-              className="bg-card h-13 rounded-full font-bold"
+              className="bg-card h-12 rounded-full font-bold"
             >
               {en.home.open}
             </button>
             <button
               type="button"
               onClick={() => duplicate(menuFor)}
-              className="bg-card h-13 rounded-full font-bold"
+              className="bg-card h-12 rounded-full font-bold"
             >
               {en.home.duplicate}
             </button>
@@ -285,7 +268,7 @@ export function HomeScreen() {
                 setConfirmDelete(menuFor);
                 setMenuFor(null);
               }}
-              className="bg-card text-warn h-13 rounded-full font-bold"
+              className="bg-card text-warn h-12 rounded-full font-bold"
             >
               {en.home.deleteBill}
             </button>

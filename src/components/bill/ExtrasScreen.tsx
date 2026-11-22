@@ -56,7 +56,7 @@ export function ExtrasScreen() {
   const hasTax = bill.charges.some((c) => c.type === "tax");
   const hasService = bill.charges.some((c) => c.type === "service");
 
-  const section = "bg-card flex flex-col gap-3 rounded-[28px] p-5";
+  const section = "bg-card flex flex-col gap-3 rounded-3xl p-4";
   const h2 = "font-display text-xl font-bold tracking-[-0.02em]";
 
   return (
@@ -64,14 +64,14 @@ export function ExtrasScreen() {
       <StepHeader step={3} backHref="/bill/items" />
 
       <div className="px-1 pt-[22px] pb-1">
-        <h1 className="font-display text-[32px] leading-tight font-extrabold tracking-[-0.03em]">
+        <h1 className="font-display text-[26px] leading-tight font-extrabold tracking-[-0.03em]">
           {en.extras.title}
         </h1>
         <p className="mt-2 flex items-baseline gap-2" aria-live="polite">
           <span className="text-muted text-[13px] font-semibold">
             {en.extras.total}
           </span>
-          <span className="font-display text-2xl font-extrabold tabular-nums">
+          <span className="font-display text-xl font-extrabold tabular-nums">
             {money(result.total)}
           </span>
         </p>
@@ -288,7 +288,7 @@ function ReceiptSection({
           setInvalid(next === null);
           if (next) update((b) => setReceiptTotal(b, e.target.value) ?? b);
         }}
-        className="bg-soft h-13 rounded-full px-[18px] text-base outline-none"
+        className="bg-soft h-12 rounded-full px-[18px] text-base outline-none"
       />
       {invalid ? (
         <p role="alert" className="text-warn text-[13px] font-semibold">
@@ -520,7 +520,7 @@ function ValueFields({
         autoFocus
         aria-invalid={error || undefined}
         onChange={(e) => setValue(e.target.value)}
-        className="bg-card h-13 rounded-full px-[18px] text-base outline-none"
+        className="bg-card h-12 rounded-full px-[18px] text-base outline-none"
       />
       {error && (
         <p role="alert" className="text-warn px-2 text-[13px] font-semibold">
@@ -548,14 +548,14 @@ function Actions({ onDelete }: { onDelete?: () => void }) {
         <button
           type="button"
           onClick={onDelete}
-          className="bg-card text-warn h-13 rounded-full font-bold"
+          className="bg-card text-warn h-12 rounded-full font-bold"
         >
           {en.extras.delete}
         </button>
       )}
       <button
         type="submit"
-        className="bg-fg text-bg h-13 rounded-full font-bold"
+        className="bg-fg text-bg h-12 rounded-full font-bold"
       >
         {en.common.save}
       </button>
@@ -621,7 +621,7 @@ function ChargeSheet({
           placeholder={en.extras.labelHint}
           autoComplete="off"
           onChange={(e) => setLabel(e.target.value)}
-          className="bg-card h-13 rounded-full px-[18px] text-base outline-none"
+          className="bg-card h-12 rounded-full px-[18px] text-base outline-none"
         />
         <ValueFields
           currency={currency}
@@ -689,7 +689,7 @@ function DiscountSheet({
           placeholder={en.extras.labelHint}
           autoComplete="off"
           onChange={(e) => setLabel(e.target.value)}
-          className="bg-card h-13 rounded-full px-[18px] text-base outline-none"
+          className="bg-card h-12 rounded-full px-[18px] text-base outline-none"
         />
         <ValueFields
           currency={currency}

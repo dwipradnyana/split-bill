@@ -100,7 +100,7 @@ export function ShareScreen() {
   return (
     <main className="flex flex-1 flex-col gap-4 px-4 pt-4">
       <StepHeader step={5} backHref="/bill/summary" backLabel={en.share.back} />
-      <h1 className="font-display mx-1 mt-[22px] text-[32px] leading-tight font-extrabold tracking-[-0.03em]">
+      <h1 className="font-display mx-1 mt-[22px] text-[26px] leading-tight font-extrabold tracking-[-0.03em]">
         {en.share.title}
       </h1>
 
@@ -126,7 +126,7 @@ export function ShareScreen() {
             </div>
           </div>
 
-          <div className="bg-card min-h-48 overflow-hidden rounded-[28px] p-3">
+          <div className="bg-card min-h-48 overflow-hidden rounded-3xl p-3">
             {image.status === "working" && (
               <p role="status" className="text-muted p-4 text-sm">
                 {en.share.generating}
