@@ -217,7 +217,9 @@ export function HomeScreen() {
                       {title}
                     </span>
                     <span className="bg-card2 text-muted shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold">
-                      {en.home.draftBadge}
+                      {bill.published
+                        ? en.home.sharedBadge
+                        : en.home.draftBadge}
                     </span>
                   </span>
                   <span className="text-muted mt-1 block text-[13px]">

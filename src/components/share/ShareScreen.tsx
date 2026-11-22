@@ -15,6 +15,8 @@ import {
   whatsappUrl,
 } from "@/lib/share/text";
 import { BillCard, CARD_WIDTH } from "./BillCard";
+import { PublishPanel } from "./PublishPanel";
+import { viewLink } from "@/lib/publish/client";
 
 type Image =
   | { status: "working" }
@@ -31,8 +33,11 @@ export function ShareScreen() {
   const [attempt, setAttempt] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const text = buildShareText(bill, result);
-  const message = buildShareMessage(bill);
+  const link = bill.published
+    ? viewLink(window.location.origin, bill.published.slug)
+    : null;
+  const text = buildShareText(bill, result, { link: link ?? undefined });
+  const message = buildShareMessage(bill, link ?? undefined);
   const fileName = imageFileName(bill);
 
   useEffect(() => {
@@ -86,6 +91,16 @@ export function ShareScreen() {
     }
   }
 
+  async function copyLink() {
+    if (!link) return;
+    try {
+      await navigator.clipboard.writeText(link);
+      setNotice(en.publish.linkCopied);
+    } catch {
+      setNotice(en.share.copyFailed);
+    }
+  }
+
   const canShareFiles =
     image.status === "ready" &&
     typeof navigator !== "undefined" &&
@@ -122,7 +137,11 @@ export function ShareScreen() {
             style={{ position: "fixed", left: -99999, top: 0 }}
           >
             <div ref={cardRef}>
-              <BillCard bill={bill} result={result} />
+              <BillCard
+                bill={bill}
+                result={result}
+                footer={link ?? undefined}
+              />
             </div>
           </div>
 
@@ -155,6 +174,8 @@ export function ShareScreen() {
               />
             )}
           </div>
+
+          <PublishPanel link={link} onCopyLink={copyLink} />
 
           <div className="flex flex-col gap-2">
             {canShareFiles && (

@@ -1,0 +1,108 @@
+import { expect, test, type Page } from "@playwright/test";
+
+async function addItem(page: Page, name: string, price: string) {
+  await page.getByRole("button", { name: "Add item" }).click();
+  const sheet = page.getByRole("dialog", { name: "Add item" });
+  await sheet.getByLabel("Item name").fill(name);
+  await sheet.getByLabel(/Price each/).fill(price);
+  await sheet.getByRole("button", { name: "Save" }).click();
+  await expect(sheet).toBeHidden();
+  await page
+    .getByRole("listitem")
+    .filter({ hasText: name })
+    .getByRole("button", { name: "Everyone" })
+    .click();
+}
+
+/** Phase 4 done-when: publish → open link → edit → update → unpublish. */
+test("publish a bill, update it, then unpublish", async ({ page, context }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /New bill/ }).click();
+  await page.getByLabel("What's the bill?").fill("Dinner at Warung X");
+  for (const name of ["Ayu", "Budi"]) {
+    await page.getByPlaceholder("Add a name").fill(name);
+    await page.getByRole("button", { name: "Add person" }).click();
+  }
+  await page.getByRole("link", { name: "Next: items" }).click();
+  await addItem(page, "Nasi", "40.000");
+  await page.goto("/bill/share");
+
+  // Publish (FR-26).
+  await page.getByRole("button", { name: "Create view link" }).click();
+  const panel = page.getByRole("region", { name: "View link" });
+  const linkText = panel.getByText(/\/b\/[0-9A-Za-z]{10}$/);
+  await expect(linkText).toBeVisible();
+  const link = (await linkText.textContent())!.trim();
+  await expect(
+    page.getByText("The link shows the latest version."),
+  ).toBeVisible();
+  await expect(page.getByText(/Available until/)).toBeVisible();
+
+  // Friends open the read-only page (FR-27, FR-28, NFR-11).
+  const viewer = await context.newPage();
+  await viewer.goto(link);
+  await expect(
+    viewer.getByRole("heading", { level: 1, name: "Dinner at Warung X" }),
+  ).toBeVisible();
+  await expect(viewer.getByText("IDR 40,000").first()).toBeVisible();
+  await expect(viewer.getByText(/Last updated/)).toBeVisible();
+  await expect(viewer.getByText(/Available until/)).toBeVisible();
+  await expect(viewer.locator('meta[name="robots"]')).toHaveAttribute(
+    "content",
+    /noindex/,
+  );
+  await expect(viewer.getByRole("button")).toHaveCount(0);
+
+  // Home marks it as shared (FR-36).
+  await page.goto("/");
+  await expect(page.getByText("Shared", { exact: true })).toBeVisible();
+
+  // Edit, then update the link (FR-29).
+  await page.getByRole("button", { name: /^Dinner at Warung X/ }).click();
+  await page.goto("/bill/items");
+  await addItem(page, "Teh", "10.000");
+  await page.goto("/bill/share");
+  await expect(
+    page.getByText("You changed the bill since the link was updated."),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Update link" }).click();
+  await expect(page.getByText("Link updated.")).toBeVisible();
+  await expect(
+    page.getByText("The link shows the latest version."),
+  ).toBeVisible();
+
+  await viewer.reload();
+  await expect(viewer.getByText("IDR 50,000").first()).toBeVisible();
+
+  // Only the owner can change it (FR-38).
+  const slug = link.split("/").pop();
+  const noToken = await page.request.put(`/api/bills/${slug}`, { data: {} });
+  expect(noToken.status()).toBe(401);
+
+  // Unpublish (FR-30, FR-31b).
+  await page.getByRole("button", { name: "Unpublish" }).first().click();
+  const confirm = page.getByRole("dialog", { name: "Unpublish" });
+  await confirm.getByRole("button", { name: "Unpublish" }).click();
+  await expect(page.getByText("Link removed.")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Create view link" }),
+  ).toBeVisible();
+
+  await viewer.reload();
+  await expect(
+    viewer.getByRole("heading", { name: "This bill is no longer available" }),
+  ).toBeVisible();
+});
+
+test("a link that never existed shows the unavailable page", async ({
+  page,
+}) => {
+  await page.goto("/b/AAAAAAAAAA");
+  await expect(
+    page.getByRole("heading", { name: "This bill is no longer available" }),
+  ).toBeVisible();
+  await page.goto("/b/short");
+  await expect(
+    page.getByRole("heading", { name: "This bill is no longer available" }),
+  ).toBeVisible();
+});

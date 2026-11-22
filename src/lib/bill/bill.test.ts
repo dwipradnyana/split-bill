@@ -76,6 +76,23 @@ describe("dates and titles (FR-1)", () => {
     });
     expect(copy.people).toEqual([{ id: "ayu", name: "Ayu" }]);
   });
+
+  it("does not copy the original's view link or owner token (FR-38)", () => {
+    const shared = {
+      ...withPeople("Ayu"),
+      published: {
+        slug: "AbCdEfGhIj",
+        token: "secret",
+        publishedAt: 1,
+        updatedAt: 1,
+        expiresAt: 2,
+        contentHash: "h",
+      },
+    };
+    const copy = duplicateBill(shared, "b2", 2000);
+    expect(copy.published).toBeUndefined();
+    expect(shared.published.token).toBe("secret");
+  });
 });
 
 describe("people (FR-3)", () => {

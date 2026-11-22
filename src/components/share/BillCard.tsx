@@ -200,7 +200,9 @@ export function BillCard({
         <div style={{ fontSize: 36, fontWeight: 800 }}>{en.card.settle}</div>
         {result.settlement.length === 0 ? (
           <div style={{ fontSize: 32, color: C.muted }}>
-            {en.card.nobodyPays}
+            {result.issues.some((i) => i.type === "payerMismatch")
+              ? en.card.notFinal
+              : en.card.nobodyPays}
           </div>
         ) : (
           result.settlement.map((t, i) => (

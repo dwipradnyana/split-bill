@@ -20,6 +20,8 @@ export default defineConfig({
   webServer: {
     command: `npm run build && npm run start -- --port ${PORT}`,
     url: `http://localhost:${PORT}`,
+    // No Upstash in tests: published bills live in memory for this server run.
+    env: { ALLOW_MEMORY_STORE: "1" },
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
   },
