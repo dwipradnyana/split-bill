@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createBill, type StoredBill } from "../bill";
 import { handlePublish, handleUnpublish, handleUpdate } from "./api";
+import { publishOnServer } from "./client";
 import { createMemoryLimiter } from "./ratelimit";
 import {
   publishBill,
@@ -9,7 +10,7 @@ import {
   updateBill,
 } from "./service";
 import { LIMITS, parseSnapshot, snapshotToBill, toSnapshot } from "./snapshot";
-import { createMemoryStore } from "./store";
+import { createMemoryStore, type BillStore } from "./store";
 import {
   hashToken,
   newOwnerToken,
@@ -355,5 +356,66 @@ describe("api handlers", () => {
     expect(limited.status).toBe(429);
     expect(limited.headers.get("retry-after")).toBe("60");
     expect((await handlePublish(post({}), null, allow)).status).toBe(503);
+  });
+
+  it("answers 503 storage_error when the store or limiter throws", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const boom = async (): Promise<never> => {
+      throw new Error("WRONGPASS invalid token");
+    };
+    const broken: BillStore = {
+      get: boom,
+      create: boom,
+      put: boom,
+      delete: boom,
+    };
+    const token = "t".repeat(43);
+    const snap = toSnapshot(bill());
+    const responses = [
+      await handlePublish(post(snap), broken, allow),
+      await handlePublish(post(snap), createMemoryStore(), boom),
+      await handleUpdate(
+        authed("PUT", token, snap),
+        "AAAAAAAAAA",
+        broken,
+        allow,
+      ),
+      await handleUnpublish(
+        authed("DELETE", token),
+        "AAAAAAAAAA",
+        broken,
+        allow,
+      ),
+    ];
+    for (const res of responses) {
+      expect(res.status).toBe(503);
+      expect(await res.json()).toEqual({ error: "storage_error" });
+      expect(res.headers.get("cache-control")).toBe("no-store");
+    }
+    vi.restoreAllMocks();
+  });
+});
+
+describe("client errors", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const reply = (status: number, body: unknown) =>
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json(body, { status })),
+    );
+
+  it("tells a missing store apart from a store that is down", async () => {
+    const snap = toSnapshot(bill());
+    reply(503, { error: "storage_unavailable" });
+    expect(await publishOnServer(snap)).toEqual({
+      ok: false,
+      error: "unavailable",
+    });
+    reply(503, { error: "storage_error" });
+    expect(await publishOnServer(snap)).toEqual({ ok: false, error: "down" });
+    reply(503, "not json");
+    expect(await publishOnServer(snap)).toEqual({ ok: false, error: "down" });
+    reply(500, {});
+    expect(await publishOnServer(snap)).toEqual({ ok: false, error: "failed" });
   });
 });

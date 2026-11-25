@@ -7,12 +7,23 @@ export type PublishError =
   | "gone"
   | "forbidden"
   | "unavailable"
+  | "down"
   | "failed";
 
 export type ClientResult<T> =
   { ok: true; value: T } | { ok: false; error: PublishError };
 
 type Times = Pick<PublishedInfo, "publishedAt" | "updatedAt" | "expiresAt">;
+
+/** 503 means either "no store set up" or "store not working right now". */
+async function serviceError(res: Response): Promise<PublishError> {
+  try {
+    const body = (await res.json()) as { error?: unknown };
+    return body.error === "storage_unavailable" ? "unavailable" : "down";
+  } catch {
+    return "down";
+  }
+}
 
 async function call<T>(
   method: "POST" | "PUT" | "DELETE",
@@ -43,7 +54,7 @@ async function call<T>(
         : res.status === 403 || res.status === 401
           ? "forbidden"
           : res.status === 503
-            ? "unavailable"
+            ? await serviceError(res)
             : res.status === 400 || res.status === 413
               ? "invalid"
               : "failed";

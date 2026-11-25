@@ -23,6 +23,7 @@ const errorText: Record<PublishError, string> = {
   gone: en.publish.gone,
   forbidden: en.publish.forbidden,
   unavailable: en.publish.unavailable,
+  down: en.publish.down,
   failed: en.publish.failed,
 };
 
