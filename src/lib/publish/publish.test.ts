@@ -277,7 +277,7 @@ describe("api handlers", () => {
     expect(
       (
         await handlePublish(
-          post("x".repeat(LIMITS.bodyChars + 1)),
+          post("x".repeat(LIMITS.bodyBytes + 1)),
           store,
           allow,
         )
@@ -286,12 +286,31 @@ describe("api handlers", () => {
     expect(
       (
         await handlePublish(
-          post("{}", { "content-length": String(LIMITS.bodyChars + 1) }),
+          post("{}", { "content-length": String(LIMITS.bodyBytes + 1) }),
           store,
           allow,
         )
       ).status,
     ).toBe(413);
+  });
+  it("stops reading a streamed body that grows past the limit", async () => {
+    const chunk = new TextEncoder().encode("x".repeat(40_000));
+    let sent = 0;
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        if (sent++ < 10) controller.enqueue(chunk);
+        else controller.close();
+      },
+    });
+    const req = new Request("http://t/api/bills", {
+      method: "POST",
+      body,
+      // Node needs this to send a streamed body.
+      duplex: "half",
+    } as RequestInit);
+    const res = await handlePublish(req, createMemoryStore(), allow);
+    expect(res.status).toBe(413);
+    expect(sent).toBeLessThan(10);
   });
   it("checks the token and the slug", async () => {
     const store = createMemoryStore();

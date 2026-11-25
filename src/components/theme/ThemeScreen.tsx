@@ -50,7 +50,7 @@ export function ThemeScreen() {
           </span>
         </div>
         <div className="bg-card2 flex flex-col justify-between gap-1.5 rounded-[20px] p-3.5">
-          <span className="bg-soft text-ink self-start rounded-full px-2.5 py-1 text-xs font-bold">
+          <span className="bg-soft text-fg self-start rounded-full px-2.5 py-1 text-xs font-bold">
             {en.home.sharedBadge}
           </span>
           <span className="flex gap-1" aria-hidden="true">

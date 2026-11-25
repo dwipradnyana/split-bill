@@ -6,6 +6,7 @@ A mobile-first web app for splitting a bill: one person enters the items, assign
 
 - [Requirements](docs/REQUIREMENTS.md): full product requirements (v1.0)
 - [Development phases](docs/DEVELOPMENT_PHASES.md): the build plan, phase by phase, and decisions
+- [Launch checklist and security review](docs/LAUNCH.md): what is left to go live
 
 ## Status
 
@@ -14,7 +15,7 @@ A mobile-first web app for splitting a bill: one person enters the items, assign
 - [x] **Phase 2: Bill editor (local)** (2a: home, setup, friends, theme · 2b: items, extras & who paid, summary)
 - [ ] Phase 3: Bill image & sharing ← built; still needs the real-phone check (iPhone Safari, Android Chrome → WhatsApp)
 - [ ] Phase 4: Publishing & view link ← built and tested with an in-memory store; still needs a real Upstash database and a phone check
-- [ ] Phase 5: Hardening & MVP launch
+- [ ] Phase 5: Hardening & MVP launch ← code side done (accessibility, performance budgets, installable app, security headers); launch steps in [docs/LAUNCH.md](docs/LAUNCH.md)
 
 ## Stack
 

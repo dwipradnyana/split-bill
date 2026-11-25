@@ -10,8 +10,8 @@ export const LIMITS = {
   adjustments: 20,
   payers: 50,
   text: 100,
-  /** Largest request body we accept, in characters. */
-  bodyChars: 100_000,
+  /** Largest request body we accept, in bytes. */
+  bodyBytes: 100_000,
 } as const;
 
 /** The owner's bill as a read-only snapshot. A single payer pays the full total. */

@@ -170,11 +170,16 @@ function ItemCard({
       <button
         type="button"
         onClick={onEdit}
-        aria-label={fill(en.items.editNamed, { name: item.name })}
         className="flex min-h-11 w-full items-start justify-between gap-3 text-left"
       >
         <span className="min-w-0">
-          <span className="block truncate text-[17px] font-bold">
+          <span className="sr-only">
+            {fill(en.items.editNamed, { name: item.name })}.
+          </span>
+          <span
+            aria-hidden="true"
+            className="block truncate text-[17px] font-bold"
+          >
             {item.name}
           </span>
           {item.quantity > 1 && (

@@ -24,12 +24,32 @@ function json(
 const error = (status: number, code: string, headers?: HeadersInit) =>
   json({ error: code }, status, headers);
 
+/** Reads the body, giving up as soon as it passes the size limit (even without Content-Length). */
+async function readLimitedText(request: Request): Promise<string | null> {
+  const declared = Number(request.headers.get("content-length") ?? 0);
+  if (declared > LIMITS.bodyBytes) return null;
+  if (!request.body) return "";
+  const reader = request.body.getReader();
+  const decoder = new TextDecoder();
+  let text = "";
+  let bytes = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    bytes += value.byteLength;
+    if (bytes > LIMITS.bodyBytes) {
+      await reader.cancel();
+      return null;
+    }
+    text += decoder.decode(value, { stream: true });
+  }
+  return text + decoder.decode();
+}
+
 /** Reads and checks the JSON body: size limit first, then the bill itself. */
 async function readSnapshot(request: Request): Promise<Snapshot | Response> {
-  const declared = Number(request.headers.get("content-length") ?? 0);
-  if (declared > LIMITS.bodyChars) return error(413, "too_large");
-  const text = await request.text();
-  if (text.length > LIMITS.bodyChars) return error(413, "too_large");
+  const text = await readLimitedText(request);
+  if (text === null) return error(413, "too_large");
   let data: unknown;
   try {
     data = JSON.parse(text);

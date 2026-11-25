@@ -150,11 +150,16 @@ export function SetupScreen() {
                 <button
                   type="button"
                   onClick={() => setEditing(p.id)}
-                  aria-label={fill(en.setup.editPerson, { name: p.name })}
                   className="flex w-full flex-col items-center gap-1.5"
                 >
                   <Avatar name={p.name} highlight={i === 0} />
-                  <span className="w-full truncate text-[13px] font-semibold">
+                  <span className="sr-only">
+                    {fill(en.setup.editPerson, { name: p.name })}
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className="w-full truncate text-[13px] font-semibold"
+                  >
                     {p.name}
                   </span>
                 </button>

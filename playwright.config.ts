@@ -14,8 +14,25 @@ export default defineConfig({
   },
   // Mobile-first (NFR-1, NFR-4): test on phone-sized Chrome and Safari.
   projects: [
-    { name: "mobile-chrome", use: { ...devices["Pixel 7"] } },
-    { name: "mobile-safari", use: { ...devices["iPhone 14"] } },
+    {
+      name: "mobile-chrome",
+      use: { ...devices["Pixel 7"] },
+      testIgnore: /perf\.spec\.ts/,
+    },
+    {
+      name: "mobile-safari",
+      use: { ...devices["iPhone 14"] },
+      testIgnore: /perf\.spec\.ts/,
+    },
+    // Speed budgets are only meaningful on a quiet machine, so they run on
+    // their own, one at a time, after the other tests have finished.
+    {
+      name: "performance",
+      use: { ...devices["Pixel 7"] },
+      testMatch: /perf\.spec\.ts/,
+      fullyParallel: false,
+      dependencies: ["mobile-chrome", "mobile-safari"],
+    },
   ],
   webServer: {
     command: `npm run build && npm run start -- --port ${PORT}`,
