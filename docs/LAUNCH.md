@@ -34,6 +34,7 @@ What is done in the code, and what still needs a person with the accounts.
 - **Input:** every field is checked against a whitelist and only known fields are copied. Limits: 50 people, 300 items, 20 charges or discounts, 100 characters per text, 100 000 bytes per request. The body is read as a stream and abandoned at the limit, even without `Content-Length`. The calc engine must accept the bill before it is stored.
 - **Rate limits:** 10 publishes and 60 updates or unpublishes per caller per hour.
 - **No store, no silent loss:** a production build without Upstash answers 503 instead of keeping bills in memory.
+- **Store failures:** if Redis throws (outage, wrong credentials), the API answers `503 {"error":"storage_error"}` and logs only the error message, so the app says "not working right now" instead of failing silently. The view page shows "no longer available" in that case.
 - **Cross-site scripting:** user text is rendered by React as text. The only raw HTML is the static theme script.
 - **Privacy:** no cookies, no tracking, `noindex` on bill pages, bill links not sent as a referrer. Nothing from a bill is logged by the app.
 - **Cache:** API responses are `no-store`; bill pages are rendered per request.

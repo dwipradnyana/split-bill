@@ -201,6 +201,7 @@ export const en = {
     offline: "No connection. Try again when you're online.",
     rateLimited: "Too many tries. Wait a minute and try again.",
     unavailable: "Sharing links isn't set up on this server yet.",
+    down: "Sharing links isn't working right now. Try again in a few minutes.",
     gone: "That link no longer exists. Create a new one.",
     forbidden: "This phone can't change that link.",
     failed: "Something went wrong. Try again.",

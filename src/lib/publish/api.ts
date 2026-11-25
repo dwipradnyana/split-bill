@@ -68,6 +68,21 @@ function bearer(request: Request): string | null {
 
 const noStoreConfigured = () => error(503, "storage_unavailable");
 
+/**
+ * Turns a thrown store or limiter error (Redis down, wrong credentials) into
+ * a 503 the app can explain, instead of a bare 500. Only the error's name and
+ * message are logged, never anything from the bill.
+ */
+async function guarded(run: () => Promise<Response>): Promise<Response> {
+  try {
+    return await run();
+  } catch (e) {
+    const detail = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
+    console.error(`[api/bills] storage error: ${detail}`);
+    return error(503, "storage_error");
+  }
+}
+
 async function rateLimited(
   limiter: Limiter,
   request: Request,
@@ -84,12 +99,14 @@ export async function handlePublish(
   limiter: Limiter,
 ): Promise<Response> {
   if (!store) return noStoreConfigured();
-  const limited = await rateLimited(limiter, request);
-  if (limited) return limited;
-  const snapshot = await readSnapshot(request);
-  if (snapshot instanceof Response) return snapshot;
-  const result = await publishBill(store, snapshot);
-  return result.ok ? json(result.value, 201) : error(503, "busy");
+  return guarded(async () => {
+    const limited = await rateLimited(limiter, request);
+    if (limited) return limited;
+    const snapshot = await readSnapshot(request);
+    if (snapshot instanceof Response) return snapshot;
+    const result = await publishBill(store, snapshot);
+    return result.ok ? json(result.value, 201) : error(503, "busy");
+  });
 }
 
 const failure = (reason: "not_found" | "forbidden" | "busy") =>
@@ -107,15 +124,17 @@ export async function handleUpdate(
   limiter: Limiter,
 ): Promise<Response> {
   if (!store) return noStoreConfigured();
-  if (!SLUG_PATTERN.test(slug)) return error(404, "not_found");
-  const token = bearer(request);
-  if (!token) return error(401, "unauthorized");
-  const limited = await rateLimited(limiter, request);
-  if (limited) return limited;
-  const snapshot = await readSnapshot(request);
-  if (snapshot instanceof Response) return snapshot;
-  const result = await updateBill(store, slug, token, snapshot);
-  return result.ok ? json(result.value) : failure(result.reason);
+  return guarded(async () => {
+    if (!SLUG_PATTERN.test(slug)) return error(404, "not_found");
+    const token = bearer(request);
+    if (!token) return error(401, "unauthorized");
+    const limited = await rateLimited(limiter, request);
+    if (limited) return limited;
+    const snapshot = await readSnapshot(request);
+    if (snapshot instanceof Response) return snapshot;
+    const result = await updateBill(store, slug, token, snapshot);
+    return result.ok ? json(result.value) : failure(result.reason);
+  });
 }
 
 /** DELETE /api/bills/:slug: unpublish (FR-30). */
@@ -126,11 +145,13 @@ export async function handleUnpublish(
   limiter: Limiter,
 ): Promise<Response> {
   if (!store) return noStoreConfigured();
-  if (!SLUG_PATTERN.test(slug)) return error(404, "not_found");
-  const token = bearer(request);
-  if (!token) return error(401, "unauthorized");
-  const limited = await rateLimited(limiter, request);
-  if (limited) return limited;
-  const result = await unpublishBill(store, slug, token);
-  return result.ok ? json({ ok: true }) : failure(result.reason);
+  return guarded(async () => {
+    if (!SLUG_PATTERN.test(slug)) return error(404, "not_found");
+    const token = bearer(request);
+    if (!token) return error(401, "unauthorized");
+    const limited = await rateLimited(limiter, request);
+    if (limited) return limited;
+    const result = await unpublishBill(store, slug, token);
+    return result.ok ? json({ ok: true }) : failure(result.reason);
+  });
 }
