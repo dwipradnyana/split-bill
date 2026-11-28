@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { en } from "@/i18n/en";
 import { fill } from "@/i18n/fill";
 import { Icon } from "./Icon";
@@ -6,26 +7,37 @@ import { Icon } from "./Icon";
 /** Number of steps in the owner flow (Setup → Items → Extras → Summary → Share). */
 export const STEP_COUNT = 5;
 
-/** Round 48 px back link, used on every inner screen. */
+/** Round 48 px back link on the screen's glass, used on every inner screen. */
 export function BackLink({
   href,
   label = en.common.back,
+  icon = "back",
 }: {
   href: string;
   label?: string;
+  icon?: "back" | "close";
 }) {
   return (
     <Link
       href={href}
       aria-label={label}
-      className="bg-card focus-visible:outline-fg grid size-12 place-items-center rounded-full focus-visible:outline-2"
+      className="bg-glass text-fg focus-visible:outline-fg grid size-12 shrink-0 place-items-center rounded-full focus-visible:outline-2"
     >
-      <Icon name="back" />
+      <Icon name={icon} strokeWidth={2.4} />
     </Link>
   );
 }
 
-/** Back button, progress dots and "01/05" (Version 2 header). */
+/** Small translucent label in the middle of a screen header. */
+export function HeaderPill({ children }: { children: ReactNode }) {
+  return (
+    <span className="bg-glass text-fg inline-flex h-8 items-center rounded-full px-3.5 text-[13px] font-extrabold">
+      {children}
+    </span>
+  );
+}
+
+/** Back button, "Step n of 5" pill and a spacer (design Version 3). */
 export function StepHeader({
   step,
   backHref,
@@ -35,28 +47,13 @@ export function StepHeader({
   backHref: string;
   backLabel?: string;
 }) {
-  const pad = (n: number) => String(n).padStart(2, "0");
   return (
     <header className="flex items-center justify-between">
       <BackLink href={backHref} label={backLabel} />
-      <div
-        role="img"
-        aria-label={fill(en.common.step, { n: step, total: STEP_COUNT })}
-        className="flex gap-1.5"
-      >
-        {Array.from({ length: STEP_COUNT }, (_, i) => (
-          <span
-            key={i}
-            className={`h-2 rounded-full ${i + 1 === step ? "w-7" : "w-2"} ${i < step ? "bg-accent" : "bg-card2"}`}
-          />
-        ))}
-      </div>
-      <span
-        aria-hidden="true"
-        className="text-muted w-12 text-right text-[13px] font-semibold tabular-nums"
-      >
-        {pad(step)}/{pad(STEP_COUNT)}
-      </span>
+      <HeaderPill>
+        {fill(en.common.step, { n: step, total: STEP_COUNT })}
+      </HeaderPill>
+      <span className="w-12" aria-hidden="true" />
     </header>
   );
 }

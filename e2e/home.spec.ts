@@ -2,7 +2,9 @@ import { expect, test, type Page } from "@playwright/test";
 
 async function newBill(page: Page) {
   await page.goto("/");
-  await page.getByRole("button", { name: /New bill/ }).click();
+  await page.getByRole("link", { name: /Start a new bill/ }).click();
+  await expect(page).toHaveURL(/\/new$/);
+  await page.getByRole("button", { name: /Type it in/ }).click();
   await expect(page).toHaveURL(/\/bill\/setup$/);
 }
 
@@ -14,18 +16,36 @@ async function addPerson(page: Page, name: string) {
 test("home shows the main action and an empty list", async ({ page }) => {
   await page.goto("/");
   await expect(
-    page.getByRole("heading", { level: 1, name: "Split it." }),
+    page.getByRole("heading", { level: 1, name: /Split it\s*with Bill/ }),
   ).toBeVisible();
   await expect(page.getByText("No bills yet")).toBeVisible();
 
   const box = await page
-    .getByRole("button", { name: /New bill/ })
+    .getByRole("link", { name: /Start a new bill/ })
     .boundingBox();
   expect(box?.height).toBeGreaterThanOrEqual(44); // NFR-2
 });
 
+test("the Start screen offers typing, with scanning coming soon (decision 28)", async ({
+  page,
+}) => {
+  await page.goto("/new");
+  await expect(
+    page.getByRole("heading", {
+      level: 1,
+      name: /How do you want\s*to start\?/,
+    }),
+  ).toBeVisible();
+  const scan = page.getByRole("button", { name: /Scan the receipt/ });
+  await expect(scan).toBeDisabled();
+  await expect(scan).toHaveAccessibleName(/coming soon/i);
+  await page.getByRole("button", { name: /Type it in/ }).click();
+  await expect(page).toHaveURL(/\/bill\/setup$/);
+  await expect(page.getByText("Step 1 of 5")).toBeVisible();
+});
+
 test("no horizontal scroll at phone width", async ({ page }) => {
-  for (const path of ["/", "/friends"]) {
+  for (const path of ["/", "/new", "/friends"]) {
     await page.goto(path);
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth,
@@ -38,7 +58,7 @@ test("set up a bill, and it survives a reload (FR-1 – FR-3, FR-35)", async ({
   page,
 }) => {
   await newBill(page);
-  await expect(page.getByRole("img", { name: "Step 1 of 5" })).toBeVisible();
+  await expect(page.getByText("Step 1 of 5")).toBeVisible();
 
   // Next is blocked until someone is added.
   await expect(
@@ -77,7 +97,7 @@ test("set up a bill, and it survives a reload (FR-1 – FR-3, FR-35)", async ({
   await page.goto("/");
   await expect(
     page.getByRole("button", { name: /^Dinner at Warung X/ }),
-  ).toContainText("2 people");
+  ).toContainText("USD 0.00");
 });
 
 test("rename and remove people, with confirmation (FR-3)", async ({ page }) => {
@@ -168,7 +188,7 @@ test("duplicate and delete bills from home (FR-36)", async ({ page }) => {
     page.getByRole("button", { name: /^Team lunch \(copy\)/ }),
   ).toBeHidden();
   await expect(
-    page.getByRole("button", { name: /^Team lunch Draft/ }),
+    page.getByRole("button", { name: /^Team lunch .*Draft$/ }),
   ).toBeVisible();
 });
 

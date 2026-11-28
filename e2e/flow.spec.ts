@@ -12,7 +12,8 @@ async function addItem(page: Page, name: string, price: string) {
 /** Full editor flow at phone width: setup → items → extras → summary (Phase 2 done-when). */
 test("build a bill, reload, and see the right split", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: /New bill/ }).click();
+  await page.getByRole("link", { name: /Start a new bill/ }).click();
+  await page.getByRole("button", { name: /Type it in/ }).click();
 
   // Setup
   for (const name of ["Ayu", "Budi", "Citra"]) {

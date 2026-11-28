@@ -17,7 +17,8 @@ async function addItem(page: Page, name: string, price: string) {
 /** Phase 4 done-when: publish → open link → edit → update → unpublish. */
 test("publish a bill, update it, then unpublish", async ({ page, context }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: /New bill/ }).click();
+  await page.getByRole("link", { name: /Start a new bill/ }).click();
+  await page.getByRole("button", { name: /Type it in/ }).click();
   await page.getByLabel("What's the bill?").fill("Dinner at Warung X");
   for (const name of ["Ayu", "Budi"]) {
     await page.getByPlaceholder("Add a name").fill(name);
