@@ -237,6 +237,18 @@ test("each person gets an animal, and the owner can pick one (FR-3b)", async ({
     name: "Animal for the new person",
   });
   await expect(picker.getByRole("radio", { name: "Cat" })).toBeChecked();
+  // Every face is a full 44 px target that does not overlap its neighbour,
+  // even on the narrowest supported phone (NFR-1, NFR-2).
+  await page.setViewportSize({ width: 360, height: 780 });
+  const boxes = await picker
+    .getByRole("radio")
+    .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()));
+  for (const [i, b] of boxes.entries()) {
+    expect(b.width).toBeGreaterThanOrEqual(44);
+    const next = boxes[i + 1];
+    if (next && next.top === b.top)
+      expect(next.left).toBeGreaterThanOrEqual(b.right);
+  }
   await picker.getByRole("radio", { name: "Owl" }).click();
   await addPerson(page, "Citra");
   await expect(face("Citra")).toHaveAttribute("data-animal", "owl");

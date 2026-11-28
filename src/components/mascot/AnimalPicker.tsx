@@ -24,7 +24,7 @@ export function AnimalPicker({
     <div
       role="radiogroup"
       aria-label={label}
-      className="grid grid-cols-8 justify-items-center gap-1"
+      className="grid grid-cols-4 justify-items-center gap-2"
     >
       {ANIMALS.map((a) => (
         <label
@@ -38,7 +38,7 @@ export function AnimalPicker({
             checked={value === a.kind}
             onChange={() => onChange(a.kind)}
             aria-label={a.name}
-            className="absolute inset-0 m-0 cursor-pointer opacity-0"
+            className="absolute inset-0 m-0 cursor-pointer appearance-none opacity-0"
           />
           <Critter kind={a.kind} size={size} bg="#FFF6E9" />
         </label>

@@ -111,10 +111,16 @@ export function HomeScreen() {
       if (!bill.published) return;
       setExtending(bill.id);
       setNotice(null);
-      const r = await updateOnServer(bill.published, toSnapshot(bill));
-      setExtending(null);
+      const r = await updateOnServer(bill.published, toSnapshot(bill)).finally(
+        () => setExtending(null),
+      );
       if (!r.ok) {
         setNotice(publishErrorText[r.error]);
+        // Already gone on the server: forget the link, the copy stays (FR-31b).
+        if (r.error === "gone") {
+          await putBill({ ...bill, published: undefined });
+          await reload();
+        }
         return;
       }
       await putBill({ ...bill, published: r.value });

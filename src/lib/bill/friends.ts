@@ -58,6 +58,15 @@ export function recordFriend(
     : { id: newId(), name, uses: 1, lastUsed: now, ...extra };
 }
 
+/** The animal saved for a friend with this name, if any (FR-3b). */
+export function friendAnimal(
+  friends: readonly Friend[],
+  rawName: string,
+): AnimalKind | undefined {
+  const key = nameKey(rawName);
+  return friends.find((f) => nameKey(f.name) === key)?.animal;
+}
+
 /** Renames a saved friend; past bills keep the old name (FR-6). */
 export function renameFriend(
   friends: readonly Friend[],

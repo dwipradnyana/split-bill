@@ -103,6 +103,10 @@ export function breakdown(
       amount: money(s.amount),
     };
   });
+  lines.push({
+    label: en.card.subtotal,
+    amount: money(person.itemsSubtotal),
+  });
   if (person.discount)
     lines.push({
       label: en.summary.discount,

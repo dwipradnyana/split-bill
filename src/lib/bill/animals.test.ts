@@ -114,3 +114,16 @@ describe("animalFor", () => {
     expect(animalFor({}, 9)).toBe("bear");
   });
 });
+
+describe("friendAnimal (FR-3b)", () => {
+  it("finds a saved friend's animal by name, ignoring case and spaces", async () => {
+    const { friendAnimal } = await import(".");
+    const friends = [
+      { id: "1", name: "Ana", uses: 1, lastUsed: 1, animal: "bear" as const },
+      { id: "2", name: "Budi", uses: 1, lastUsed: 1 },
+    ];
+    expect(friendAnimal(friends, "  ana ")).toBe("bear");
+    expect(friendAnimal(friends, "Budi")).toBeUndefined();
+    expect(friendAnimal(friends, "Citra")).toBeUndefined();
+  });
+});

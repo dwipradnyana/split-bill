@@ -438,3 +438,22 @@ describe("client errors", () => {
     expect(await publishOnServer(snap)).toEqual({ ok: false, error: "failed" });
   });
 });
+
+describe("expiresSoon (FR-31a, FR-31b)", () => {
+  it("warns in the last 7 days, but not once the link has expired", async () => {
+    const { expiresSoon } = await import("./client");
+    const now = 1_000_000_000_000;
+    const day = 86_400_000;
+    const info = (expiresAt: number) => ({
+      slug: "s",
+      token: "t",
+      publishedAt: 0,
+      updatedAt: 0,
+      expiresAt,
+      contentHash: "h",
+    });
+    expect(expiresSoon(info(now + 3 * day), now)).toBe(true);
+    expect(expiresSoon(info(now + 30 * day), now)).toBe(false);
+    expect(expiresSoon(info(now - day), now)).toBe(false);
+  });
+});

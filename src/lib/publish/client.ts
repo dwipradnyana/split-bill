@@ -136,7 +136,8 @@ export function viewLink(origin: string, slug: string): string {
   return `${origin}/b/${slug}`;
 }
 
-/** True in the last 7 days before expiry (FR-31a). */
+/** True in the last 7 days before expiry, not after it (FR-31a, FR-31b). */
 export function expiresSoon(info: PublishedInfo, now: number): boolean {
-  return info.expiresAt - now <= EXPIRY_WARNING_MS;
+  const left = info.expiresAt - now;
+  return left > 0 && left <= EXPIRY_WARNING_MS;
 }

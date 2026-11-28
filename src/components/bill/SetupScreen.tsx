@@ -20,6 +20,7 @@ import {
   changeCurrency,
   displayTitle,
   formatBillDate,
+  friendAnimal,
   nextAnimal,
   recordFriend,
   removePerson,
@@ -90,7 +91,10 @@ export function SetupScreen() {
 
   function onSubmit(e: FormEvent) {
     e.preventDefault();
-    if (add(name, animal)) setName("");
+    // A typed name that matches a saved friend brings their animal,
+    // unless the owner picked a different one (FR-3b).
+    const kind = picked ?? friendAnimal(friends, name) ?? animal;
+    if (add(name, kind)) setName("");
   }
 
   const suggestions = suggestFriends(
