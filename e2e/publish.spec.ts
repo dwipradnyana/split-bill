@@ -17,26 +17,35 @@ async function addItem(page: Page, name: string, price: string) {
 /** Phase 4 done-when: publish → open link → edit → update → unpublish. */
 test("publish a bill, update it, then unpublish", async ({ page, context }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: /New bill/ }).click();
-  await page.getByLabel("What's the bill?").fill("Dinner at Warung X");
+  await page.getByRole("link", { name: /Start a new bill/ }).click();
+  await page.getByRole("button", { name: /Type it in/ }).click();
+  await page.getByLabel("Title (optional)").fill("Dinner at Warung X");
   for (const name of ["Ayu", "Budi"]) {
-    await page.getByPlaceholder("Add a name").fill(name);
+    await page.getByPlaceholder("Add someone…").fill(name);
     await page.getByRole("button", { name: "Add person" }).click();
   }
   await page.getByRole("link", { name: "Next: items" }).click();
   await addItem(page, "Nasi", "40.000");
   await page.goto("/bill/share");
+  // The preview is drawn in the browser, so once it shows the page is
+  // hydrated and its buttons respond (WebKit can lag under load).
+  await expect(
+    page.getByRole("img", { name: "Bill image preview" }),
+  ).toBeVisible();
 
-  // Publish (FR-26).
+  // Publish (FR-26): optional, with a privacy note.
+  await expect(page.getByText("Want a link too?")).toBeVisible();
+  await expect(
+    page.getByRole("img", { name: "Bill image preview" }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Create view link" }).click();
   const panel = page.getByRole("region", { name: "View link" });
   const linkText = panel.getByText(/\/b\/[0-9A-Za-z]{10}$/);
   await expect(linkText).toBeVisible();
   const link = (await linkText.textContent())!.trim();
-  await expect(
-    page.getByText("The link shows the latest version."),
-  ).toBeVisible();
-  await expect(page.getByText(/Available until/)).toBeVisible();
+  await expect(panel.getByText(/^Read-only · available until/)).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Copy link" })).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Unpublish" })).toBeVisible();
 
   // Friends open the read-only page (FR-27, FR-28, NFR-11).
   const viewer = await context.newPage();
@@ -45,6 +54,18 @@ test("publish a bill, update it, then unpublish", async ({ page, context }) => {
     viewer.getByRole("heading", { level: 1, name: "Dinner at Warung X" }),
   ).toBeVisible();
   await expect(viewer.getByText("IDR 40,000").first()).toBeVisible();
+  await expect(
+    viewer.getByText("Find your name to see what you owe and why."),
+  ).toBeVisible();
+  for (const n of ["Ayu", "Budi"])
+    await expect(
+      viewer.locator("details").filter({ hasText: n }).first(),
+    ).toBeVisible();
+  await expect(
+    viewer.getByText(
+      "Pay each other directly. Split Bill never handles money.",
+    ),
+  ).toBeVisible();
   await expect(viewer.getByText(/Last updated/)).toBeVisible();
   await expect(viewer.getByText(/Available until/)).toBeVisible();
   await expect(viewer.locator('meta[name="robots"]')).toHaveAttribute(
@@ -63,13 +84,13 @@ test("publish a bill, update it, then unpublish", async ({ page, context }) => {
   await addItem(page, "Teh", "10.000");
   await page.goto("/bill/share");
   await expect(
-    page.getByText("You changed the bill since the link was updated."),
+    page.getByText(
+      "You changed the bill after sharing. Update the link, then share the new image.",
+    ),
   ).toBeVisible();
   await page.getByRole("button", { name: "Update link" }).click();
   await expect(page.getByText("Link updated.")).toBeVisible();
-  await expect(
-    page.getByText("The link shows the latest version."),
-  ).toBeVisible();
+  await expect(page.getByText(/You changed the bill/)).toBeHidden();
 
   await viewer.reload();
   await expect(viewer.getByText("IDR 50,000").first()).toBeVisible();
@@ -101,6 +122,9 @@ test("a link that never existed shows the unavailable page", async ({
   await expect(
     page.getByRole("heading", { name: "This bill is no longer available" }),
   ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Split your own bill" }),
+  ).toHaveAttribute("href", "/");
   await page.goto("/b/short");
   await expect(
     page.getByRole("heading", { name: "This bill is no longer available" }),

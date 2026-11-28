@@ -1,24 +1,24 @@
 # Split Bill Web App: Requirements
 
-_v1.0 · 2026-11-20_
+_v1.1 · 2026-11-28 · MVP (v1.0) is live at https://split-bill-blue.vercel.app. This version records how the MVP was actually built, moves the UI to design Version 3 "Bill & friends" (animal avatars, Start screen, no theme picker) and adds the receipt scan (§5.12)._
 
 ## 1. Overview
 
 A mobile-first web app where **one person (the owner)** enters a bill, assigns each item to the people who ordered it, and shares the result with the group in WhatsApp (or any chat app) as:
 
 1. a **bill image** for the whole group, and
-2. a **view link** that friends can open to see the bill (read-only).
+2. an optional **view link** that friends can open to see the bill (read-only).
 
 Friends don't need an account or the app to see what they owe. The app does not process payments; people pay each other outside the app.
 
 ### Goals
 
-- Go from receipt to a shared image in about 2 minutes, on a phone.
+- Go from receipt to a shared image in about 2 minutes, on a phone. With the receipt scan (v1.1), under 1 minute for a typical receipt.
 - No sign-up for anyone.
 - Every friend can see what they owe and why, from the image or the link.
 - Calculations are exact. Per-person totals always add up to the bill total.
 
-### Non-goals (v1)
+### Non-goals
 
 - Friends editing or claiming items. Only the owner edits.
 - User accounts or long-term balances between friends.
@@ -33,40 +33,48 @@ Friends don't need an account or the app to see what they owe. The app does not 
 
 ## 3. Core Concepts
 
-- **Bill**: title / place, date, currency, people, items, charges, discounts, payers.
-- **Person**: display name, unique within the bill.
+- **Bill**: title, date, currency, people, items, charges, discounts, who paid, optional receipt total. (There is no separate "place" field; the owner puts the place in the title, e.g. "Dinner at Warung X".)
+- **Person**: display name, unique within the bill (trimmed, case-insensitive), and an **animal** avatar (one of 8: fox, bear, cat, frog, panda, bunny, owl, koala).
 - **Item**: name, unit price, quantity, and **one or more** assigned people.
-- **Charge**: tax or service charge, as a % or a fixed amount.
-- **Discount**: a % or a fixed amount.
-- **Payer**: a person who actually paid, and how much.
-- **Saved friend**: a name stored on the owner's device for quick reuse.
+- **Charge**: tax or service charge, as a % or a fixed amount, with an optional label (e.g. "PB1").
+- **Discount**: a % or a fixed amount, with an optional label (e.g. "voucher").
+- **Payment**: either one person paid the whole bill, or several people paid set amounts.
+- **Saved friend**: a name and its animal, stored on the owner's device for quick reuse.
+- **Scan draft** (v1.1): items and extras read from a receipt photo, which the owner reviews before they are added to the bill.
 
 ## 4. User Flow
 
-1. **New bill**: enter a title (optional), pick the currency, add people (tap saved friends or type new names).
-2. **Items**: type items in, then tap people to assign each item.
+The owner flow has 5 steps, shown as "Step n of 5" in the header.
+
+Before step 1, the **Start** screen asks how to begin: **Scan the receipt** (v1.1: photo → Bill reads it → review → the bill is pre-filled) or **Type it in**.
+
+1. **Setup**: title (optional), date, currency, and people (tap saved friends or type new names; each person gets an animal).
+2. **Items**: type items in (or check the ones the scan filled in). Then tap people to assign each item.
 3. **Extras & who paid**: tax, service, discounts, optional receipt-total check, and who paid (default: the first person on the bill paid everything).
-4. **Summary**: check the per-person breakdown.
-5. **Share**: generate the image and view link, preview, and share to WhatsApp.
+4. **Summary**: check the per-person breakdown and who pays whom.
+5. **Share**: preview the image and share it. Optionally create a view link.
 
 ## 5. Functional Requirements
 
 ### 5.1 Bill setup
 
-- FR-1: Create a bill with a title (default "Bill <date>"), a date (default today), and a currency.
-- FR-2: Currency is picked from a searchable ISO 4217 list. The last-used currency is the default. Amounts use the currency's decimal places (IDR 0, USD 2, JPY 0).
-- FR-3: Add, rename, and remove people. Names must be unique within the bill. Removing a person unassigns them from their items, with a confirmation prompt.
+- FR-1: Create a bill with a title (if left empty, shown as "Bill <date>", e.g. "Bill 20 Nov 2026"), a date (default today), and a currency.
+- FR-2: Currency is picked from a searchable ISO 4217 list in a bottom sheet. The last-used currency is the default. Amounts use the currency's decimal places (IDR 0, USD 2, JPY 0).
+- FR-3: Add, rename, and remove people. Names must be unique within the bill. Removing a person who has items asks for confirmation and says how many items they will be taken off.
+- FR-3a: At least one person is needed to continue to Items.
+- FR-3b: Each new person gets the next animal not yet used on the bill, in the order fox, bear, cat, frog, panda, bunny, owl, koala (repeating after 8). The owner can pick a different animal before adding someone, or change it later in the edit-person sheet. A saved friend brings their animal. Animals are shown on every screen, the bill image and the view page, and are published with the bill.
 
 ### 5.2 Saved friends
 
 - FR-4: Every name added to a bill is saved on the device automatically.
-- FR-5: When adding people, saved friends appear as chips, most frequently used first. Tap a chip to add that person. Typing filters the list.
-- FR-6: The owner can rename or delete saved friends in a "Friends" screen. Changing a saved name does not change past bills.
+- FR-5: When adding people, saved friends appear as "Quick add" chips, most frequently used first. Tap a chip to add that person. Typing filters the list.
+- FR-6: The owner can rename or delete saved friends on the "Saved friends" screen, which shows how often each was added. Renaming does not change past bills.
 
 ### 5.3 Items
 
-- FR-7: Add, edit, and delete items with name, unit price, and quantity (default 1). Item total = price × qty.
+- FR-7: Add, edit, and delete items with name, unit price, and quantity (whole number, default 1). Item total = price × qty. Editing happens in a bottom sheet.
 - FR-8: The running subtotal is always visible.
+- FR-8a: Items can also come from a receipt scan (§5.12). Scanned items land in the same list and are edited the same way.
 
 ### 5.4 Assigning items
 
@@ -74,57 +82,59 @@ Friends don't need an account or the app to see what they owe. The app does not 
 - FR-10: **Shared item rule:** an item assigned to several people is split **evenly among only those people**.
   - _Example:_ 4 people (A, B, C, D). "Nasi Goreng 50.000" is assigned to A and B. A pays 25.000 and B pays 25.000. C and D pay nothing for that item.
 - FR-11: An "Everyone" shortcut assigns an item to all people.
-- FR-12: Unassigned items are clearly flagged. You can't share the bill while any item is unassigned.
+- FR-12: Unassigned items are flagged ("Pick who had this") with a count of how many need someone. The owner can't continue past Items, or share, while any item is unassigned. At least one item is needed to continue.
 
 ### 5.5 Tax, service charge & discounts
 
-- FR-13: Any number of charges and discounts, each as a % or a fixed amount.
-- FR-14: Calculation order: subtotal → discounts → service charge → tax. By default, tax is calculated on subtotal + service; a toggle allows tax on subtotal only.
-- FR-15: Charges and discounts are distributed **in proportion to each person's item subtotal**. A fixed discount can optionally be split equally instead.
-- FR-16: Optional "receipt total" field. If the app's total doesn't match it, the difference is shown so the owner can fix it.
+- FR-13: Any number of charges and discounts, each as a % or a fixed amount, with an optional label.
+- FR-14: Calculation order: subtotal → discounts → service charge → tax. By default, tax is calculated on (discounted subtotal + service); a toggle "Tax on items only (not on service)" uses the discounted subtotal only.
+- FR-15: Charges and discounts are distributed **in proportion to each person's item subtotal**. A fixed discount can instead be split equally between people who have items (see decision 13).
+- FR-15a: A discount bigger than the items is capped at the subtotal, with a note.
+- FR-16: Optional "receipt total" field. The app says whether its total matches, or how much lower or higher it is, so the owner can fix it. A receipt scan fills this field in automatically (§5.12).
 
 ### 5.6 Payers & settlement
 
-- FR-17: Record who paid and how much. There can be several payers. The default is one payer, the first person on the bill, who paid the full total.
-- FR-18: Paid amounts must add up to the bill total, or a warning is shown.
-- FR-19: For each person, balance = paid − owed.
-- FR-20: The app produces a settlement list with as few transfers as possible, e.g. "C → A: 40.425".
+- FR-17: Record who paid. Default: one person (the first person on the bill) paid the whole bill, whatever the total becomes. The owner can pick a different person, or switch to "Several people paid" and enter amounts.
+- FR-18: With several payers, the screen shows "Paid so far" and whether payments add up, are short, or are over the total.
+- FR-19: For each person, balance = paid − owed, shown as "Gets back …", "Owes … more", or "All square".
+- FR-20: The app produces a settlement list with as few transfers as possible, e.g. "C → A: 40.425". If payments don't add up to the total, the settlement is held back and marked "not final yet".
 
 ### 5.7 Bill image
 
 - FR-21: The owner can generate **one image for the whole group** as a PNG, sized for phones (portrait, about 1080 px wide).
 - FR-22: The image contains:
-  - Title, place, date, currency
+  - Title, date, currency
   - **Per person:** their items (shared items marked with a portion, e.g. "Nasi Goreng ½"), item subtotal, share of tax/service/discount, and **total owed** in large text
   - Bill totals: subtotal, discount, service, tax, grand total
   - **Settlement:** who pays whom and how much
-  - Footer: the view link as short text (no QR code in v1)
+  - Footer: the view link as short text if one exists, otherwise "Made with Split Bill" (no QR code)
 - FR-23: No payment details (bank accounts, e-wallet numbers) appear on the image or the view page.
 - FR-24: A preview is shown before sharing.
 - FR-25: Long bills still produce a readable image: a taller image, never tiny text.
 
 ### 5.8 View link
 
-- FR-26: When the owner shares, the bill is published and gets a short, unguessable read-only link (e.g. `https://<domain>/b/k3x9Qm2p`).
+- FR-26: On the Share screen, the owner can **create a view link** (an explicit, optional step with a one-line privacy note). The bill is then published and gets a short, unguessable read-only link (e.g. `https://<domain>/b/k3x9Qm2p7Z`). Sharing the image works without a link.
 - FR-27: The view page shows the same information as the image, with the same mobile-first layout. Each person's section can be expanded to see the detailed breakdown.
 - FR-28: The view page has no editing controls. It needs no login and uses no tracking.
-- FR-29: If the owner edits the bill after sharing, they can **update** the published bill. The link stays the same and shows a "Last updated" time. The image has to be regenerated and shared again.
-- FR-30: The owner can unpublish a bill, after which the link shows "This bill is no longer available".
+- FR-29: If the owner edits the bill after publishing, the Share screen says the bill changed and offers **Update link**. The link stays the same and shows a "Last updated" time. The image has to be regenerated and shared again.
+- FR-30: The owner can unpublish a bill, after which the link shows "This bill is no longer available". The copy on the phone stays.
 - FR-31: Published bills expire **90 days after the last publish or update** and are then deleted from the server. Every update resets the 90-day timer.
   - _Why 90 days:_ most bills are settled within days, but trips and group events often take weeks. 90 days covers that, while still deleting old personal data instead of keeping it forever.
 - FR-31a: The view page shows the expiry date ("Available until 18 Feb 2027"). In the app, the owner sees a "Link expires soon" note in the last 7 days and can extend it with one tap (which counts as an update).
 - FR-31b: After expiry or unpublishing, the link shows "This bill is no longer available". The owner's local copy is not affected and can be published again as a new link.
+- FR-31c: Publishing errors each have a clear message: no connection, too many tries, server not set up, server not working right now, link no longer exists, or this phone can't change the link.
 
 ### 5.9 Sharing
 
-- FR-32: **Share to WhatsApp** opens the phone's share sheet (Web Share API) with the image attached and a short message that includes the view link, e.g. "Bill: Dinner at Warung X. Details: <link>".
-- FR-33: **Fallbacks:** if sharing files isn't supported, offer "Save image" and "Copy link". A `wa.me` text share with the link is the last resort.
-- FR-34: **Copy as text:** a plain-text summary formatted for WhatsApp (using `*bold*`), including the link.
+- FR-32: **Share image** opens the phone's share sheet (Web Share API) with the image attached and a short message, e.g. "Bill: Dinner at Warung X. Details: <link>" (the link part only when a view link exists).
+- FR-33: **Fallbacks:** "Save image" and "Copy link" are always offered. "Send text on WhatsApp" (a `wa.me` text share) is the last resort.
+- FR-34: **Copy as text:** a plain-text summary formatted for WhatsApp (using `*bold*`): title, date, each person's total, the grand total, who pays whom, and the link if there is one.
 
 ### 5.10 Saving & history
 
 - FR-35: The current bill is saved on the device automatically, so a refresh or closing the tab loses nothing.
-- FR-36: The home screen lists recent bills on this device (open, duplicate, delete), with a "Shared" badge on published ones.
+- FR-36: The home screen lists recent bills on this phone (open, duplicate, delete), with a "Shared" badge on published bills and a "Draft" badge on unfinished ones. Deleting a published bill warns that its link stays active until it expires or is unpublished. A duplicate is a new bill without the original's link.
 - FR-37: The editable bill lives only on the owner's device. The server stores only the published read-only copy.
 - FR-38: The owner's right to update or unpublish a bill is proven by a secret token stored on their device when the bill is first published. If the device data is lost, the owner can no longer update that link (it expires as normal).
 
@@ -133,48 +143,94 @@ Friends don't need an account or the app to see what they owe. The app does not 
 - FR-39: All math uses integer minor units (never floating point) and rounds to the currency's smallest unit.
 - FR-40: Rounding remainders are distributed so per-person totals add up **exactly** to the grand total. Leftover units go to the people with the largest fractional parts.
 
+### 5.12 Receipt scan (v1.1)
+
+The owner takes a photo of the receipt, and an AI model reads it into the bill's title, date, currency, items and extras. The owner always reviews the result before it is used. Manual entry stays available at all times.
+
+**Capture**
+
+- FR-41: The **Start** screen (opened by "Start a new bill" on Home) offers two choices: **Scan the receipt** (with a one-line privacy note under it, see FR-49) and **Type it in**. Until v1.1 ships, the scan card is shown but disabled and marked "Coming soon". Scanning opens the camera on phones (`<input type="file" accept="image/*" capture="environment">`); choosing an existing photo from the gallery also works.
+- FR-42: The photo is resized in the browser to about 1600 px on the long side and compressed to JPEG before upload (target under 1.5 MB), so scanning is fast on mobile data.
+
+**Recognition**
+
+- FR-43: The photo is sent to the app's own server (`POST /api/scan`), which asks **Google Gemini** (a Flash model on the free tier) to read it. The server asks for structured JSON:
+  - `place` (restaurant or shop name) and `date` if printed
+  - `items[]`: `name`, `quantity`, `unitPrice`
+  - `service`, `tax`: amount and, if printed, the percentage
+  - `discounts[]`: label and amount
+  - `total` printed on the receipt
+  - `currency` if visible
+    Prices are converted to integer minor units for the bill's currency (FR-39). Lines that are not items (table number, cashier, payment method, change) are ignored.
+- FR-44: While scanning, the screen shows a progress state ("Reading the receipt…", with Bill holding a receipt) that can be cancelled. A scan should finish within about 10 seconds.
+
+**Review before use**
+
+- FR-45: Results open in a **review sheet** ("Check what I read"), not straight into the bill. It shows the restaurant name (becomes the bill title), date and currency, then the item rows. Each row (name, qty, unit price) can be edited or removed, and rows can be added. Rows the model was unsure about are highlighted with a note (e.g. "Not sure about the quantity. Please check.").
+- FR-46: The review sheet lists service, tax and the printed total, and shows whether items + extras match it, using the same wording as FR-16.
+- FR-47: **Looks right, continue** creates the bill with the title, date and currency, adds the items as unassigned (so FR-12 asks the owner to assign them), adds tax, service and discounts to Extras as fixed amounts (or as % when the percentage was printed), and fills in the receipt total. It then opens Setup, which says "From your receipt: title, {n} items, tax and service are filled in." so the owner adds the people next. **Discard** goes back to Start.
+- FR-48: If the receipt's currency differs from the owner's last-used currency, the review sheet says so. The app does not convert amounts.
+
+**Privacy, limits and failure**
+
+- FR-49: Privacy note on the scan button: the photo is sent to our server and to Google to read it, and is not stored by the app. Google's free tier may use submitted content to improve its products; the note links to a short explanation.
+- FR-50: The server never stores the photo and never logs its contents or the parsed text.
+- FR-51: If the scan fails, the owner sees a short message with Bill, "Nothing was added to your bill", a retry button where it helps, and **Type it in instead**:
+  - receipt unreadable: "Bill couldn't read that one" · "Try another photo"
+  - nothing found: "No items found" · "Try another photo"
+  - no connection: "No connection" · "Try again"
+  - daily limit reached: "Scans are resting for today" (no retry)
+  - service down: "Scanning isn't working right now" · "Try again"
+
 ## 6. Non-Functional Requirements
 
 ### 6.1 Mobile-first UX
 
 - NFR-1: Designed for screens 360–430 px wide first. On desktop the app is a centered single column.
-- NFR-2: Tap targets at least 44×44 px. The main action is a sticky button at the bottom of the screen.
+- NFR-2: Tap targets at least 44×44 px. The main action is a sticky button at the bottom of the screen; when it is disabled, it says why (e.g. "Assign every item to continue").
 - NFR-3: Price inputs open the numeric keypad (`inputmode="decimal"`).
-- NFR-4: Supports recent iOS Safari and Android Chrome. Installable as a PWA. Once loaded, editing needs no connection (all data is local); publishing the link needs a connection. Opening the app fully offline (service-worker caching) is v1.1.
-- NFR-5: Light and dark mode follow the system by default; the owner can pick Light, Dark or System and one of 8 accent colors, saved on the device. The generated image always uses a light theme, so it reads well in chat.
-- NFR-6: The view page loads fast in WhatsApp's in-app browser and shows a link preview (title and total) using Open Graph tags.
+- NFR-4: Supports recent iOS Safari and Android Chrome. Installable as a PWA. Once loaded, editing needs no connection (all data is local); publishing and scanning need a connection. Opening the app fully offline (service-worker caching) is v1.1.
+- NFR-5: There is no theme picker. Each screen has its own fixed color from the jungle palette (Leaf `#138A55`, Grape `#6A3DF0`, Mango `#FFB020`, Lagoon `#0A8CA3`, Chili `#E0473B`, Berry `#C2337A`, Cobalt `#2F6FED`, Cocoa `#8A5A3C`): Home and the view page Leaf, Start and Setup Grape, Items Mango, Extras Cobalt, Summary Chili, Share Berry, Saved friends Cocoa, Scan Lagoon. In light mode the color is the screen background (darkened or lightened just enough to keep AA contrast) with cream cards; dark mode follows the system and uses a dark ground with the color on buttons. Titles and amounts use Fredoka, everything else Nunito. The generated image always uses a light theme, so it reads well in chat.
+- NFR-6: The view page loads fast in WhatsApp's in-app browser and shows a link preview (title, total and number of people) using Open Graph tags.
 
 ### 6.2 Performance
 
-- NFR-7: First load under 2.5 s on a mid-range phone over 4G. The view page loads under 1.5 s.
+- NFR-7: First load under 2.5 s on a mid-range phone over 4G. The view page loads under 1.5 s. Both are checked in end-to-end tests.
 - NFR-8: Recalculation feels instant. The image is generated in under 2 s for up to 30 people and 100 items.
+- NFR-8a: A receipt scan (resize, upload, read) finishes in about 10 s on 4G for a typical receipt.
 
 ### 6.3 Quality
 
 - NFR-9: All split math lives in one pure, unit-tested module, shared by the editor, the image, and the view page. Tests cover shared items, proportional charges and discounts, rounding, multiple payers, and settlement.
+- NFR-9a: Turning the model's reply into a scan draft (checking it, converting prices to minor units) is a pure, unit-tested function. The AI provider sits behind one small module so it can be swapped without touching the rest of the app.
 
 ### 6.4 Privacy & security
 
-- NFR-10: The server stores only what's needed to show a published bill: names, items, and amounts.
-- NFR-11: Link IDs are random and long enough that they can't be guessed. The view page is excluded from search engines (`noindex`).
-- NFR-12: Publishing is rate-limited. No tracking cookies.
+- NFR-10: The server stores only what's needed to show a published bill: names, items, and amounts. Receipt photos are never stored.
+- NFR-11: Link IDs are random and long enough that they can't be guessed. The view page is excluded from search engines (`noindex`), and bill links are not sent as a referrer.
+- NFR-12: Publishing, updating and scanning are rate-limited per caller (publish 10 per hour, update/unpublish 60 per hour, scan 10 per hour), and scanning also has an app-wide daily cap so the Gemini free tier is never exceeded. No cookies, no tracking.
+- NFR-12a: Input limits: 50 people, 300 items, 20 charges or discounts, 100 characters per text field, 100 000 bytes per publish request; scan uploads are images only, at most 4 MB.
+- NFR-12b: API keys and store credentials stay on the server. If the store or the AI service fails, the API answers `503` with a clear error, and the app says "not working right now".
 
 ### 6.5 Language & accessibility
 
 - NFR-13: The UI is in English only. Text is kept in one file so other languages can be added later.
-- NFR-14: WCAG 2.1 AA contrast and screen-reader labels.
+- NFR-14: WCAG 2.1 AA contrast and screen-reader labels, checked with axe on every screen in light and dark.
 
 ## 7. Screens (mobile)
 
-1. **Home**: "New bill" button and recent bills.
-2. **Setup**: title, currency, people (saved friend chips and a name input).
-3. **Items**: list with an add button; tap an item to assign people; unassigned items flagged.
-4. **Extras & who paid**: tax, service, discounts, receipt-total check, and who paid how much.
-5. **Summary**: per-person cards and the settlement list.
-6. **Share**: image preview, with Share / Save image / Copy link / Copy text buttons.
-7. **Friends**: manage saved names.
-8. **Theme**: accent color and Light / Dark / System.
-9. **View page (public)**: the read-only bill friends open from the link.
+The app's mascot is **Bill the toucan**, drawn in six poses: wave (Home, Saved friends, view page), think (Setup when typing, unassigned items, warnings, scan errors), receipt (Start, scanning, review, Extras), party (Summary when settled, bill image), calm (header logo, some errors) and sleep (link expiring soon, daily scan limit, bill no longer available). Each person is shown with their animal face, and person cards use the animal's color.
+
+1. **Home**: "Start a new bill" card, recent bills (animal faces of the people, Shared / Draft badges, open / duplicate / delete), a "link expires soon" row with Extend, and a link to Saved friends.
+2. **Start**: "How do you want to start?" with **Scan the receipt** (disabled, "Coming soon", until v1.1) and **Type it in**.
+   - **Scan states** (v1.1): taking a photo → "Reading the receipt…" (cancellable) → **review sheet** (title, date, currency, editable rows, unsure rows highlighted, receipt-total check, currency note, "Looks right, continue" / "Discard") → Setup. Error states per FR-51.
+3. **Setup** (step 1, "Who was there?"): title, date, currency sheet, person tiles with their animals, add row with the animal picker, Quick add chips; edit-person sheet with name and animal.
+4. **Items** (step 2, "What did we eat?"): item cards with running subtotal, **Add item**, assignment chips with animal faces and "Everyone", unassigned items flagged; item edit sheet.
+5. **Extras & who paid** (step 3): tax & service, discounts, tax-base toggle, receipt-total check, who paid (one person or several).
+6. **Summary** (step 4, "Here's the damage!"): bill total, per-person cards in their animal colors (items, discount, service, tax, owes, paid, balance) and the settlement list.
+7. **Share** (step 5, "Send it to the group"): image preview; Share image / Save image / Copy as text / Send text on WhatsApp; view link panel (create, copy, update, extend, unpublish).
+8. **Saved friends**: search, rename, change animal, or delete saved names.
+9. **View page (public)**: the read-only bill friends open from the link, or "This bill is no longer available".
 
 ## 8. Worked Example
 
@@ -199,14 +255,18 @@ Subtotal 140.000. Service 5% = 7.000. Tax 10% on (subtotal + service) = 14.700. 
 
 Settlement shown on the image and view page: B → A 34.650 · C → A 40.425 · D → A 51.975.
 
-## 9. Suggested Tech Stack
+With a scan, the owner photographs this receipt, the review sheet shows the four items, service 7.000 (5%), tax 14.700 (10%) and "Matches the receipt" against the printed total 161.700, and "Add to bill" fills Items and Extras. The owner then assigns the four items.
 
-- **App:** Next.js + React + TypeScript + Tailwind CSS, built as a PWA. The editor runs fully in the browser.
-- **Local storage:** IndexedDB / localStorage for bills and saved friends.
-- **Published bills:** a small database or key-value store (e.g. Supabase Postgres, Vercel KV, or Cloudflare KV) holding read-only snapshots with an expiry time.
-- **API:** three endpoints: publish, update, unpublish (the last two need the owner's secret token).
-- **Image generation:** render a hidden "bill card" component to PNG (e.g. `html-to-image`), then share it with `navigator.share({ files })`.
-- **Hosting:** Vercel or Cloudflare Pages, with a scheduled job that deletes expired bills.
+## 9. Tech Stack (as built)
+
+- **App:** Next.js 16 (App Router) + React 19 + TypeScript (strict) + Tailwind CSS 4. The editor runs fully in the browser. Installable via a web app manifest (no service worker yet).
+- **Local storage:** IndexedDB for bills and saved friends; theme choice in local storage.
+- **Published bills:** Upstash Redis, read-only snapshots with a 90-day TTL (expired bills delete themselves; no cron).
+- **API:** `POST /api/bills` (publish), `PUT /api/bills/:slug` (update), `DELETE /api/bills/:slug` (unpublish; update and unpublish need the owner's token). v1.1 adds `POST /api/scan`.
+- **Receipt scan:** Google Gemini API (Flash model, free tier), called only from the server. Environment variables `GEMINI_API_KEY` and `GEMINI_MODEL`. Rate limits with `@upstash/ratelimit`.
+- **Image generation:** a hidden "bill card" component rendered to PNG with `html-to-image`, shared with `navigator.share({ files })`.
+- **Testing:** Vitest (unit), Playwright (end-to-end at phone sizes, accessibility with axe, performance budgets).
+- **Hosting:** Vercel.
 
 ## 10. Decisions Log
 
@@ -215,7 +275,7 @@ Settlement shown on the image and view page: B → A 34.650 · C → A 40.425 ·
 | 1   | Only the owner edits. Friends get the image and a read-only link.                                                                                            |
 | 2   | Shared items are split evenly among the people assigned.                                                                                                     |
 | 3   | No payment details on the image or the view page.                                                                                                            |
-| 4   | One image for the whole group (no per-person images in v1).                                                                                                  |
+| 4   | One image for the whole group (no per-person images).                                                                                                        |
 | 5   | UI language is English only.                                                                                                                                 |
 | 6   | Receipt scan is moved to v1.1.                                                                                                                               |
 | 7   | Saved friends are in the MVP.                                                                                                                                |
@@ -227,13 +287,25 @@ Settlement shown on the image and view page: B → A 34.650 · C → A 40.425 ·
 | 13  | An equally split fixed discount covers only people with items, capped at each person's item subtotal; any excess is spread proportionally across the others. |
 | 14  | Hosting on Vercel; published bills in Upstash Redis with a 90-day TTL (no cleanup cron).                                                                     |
 | 15  | Link slugs are 10 random base62 characters; the owner token is 32 random bytes, stored only as a SHA-256 hash.                                               |
-| 16  | UI follows design Version 2 (Bento): bold display type, rounded cards, one accent color.                                                                     |
-| 17  | In-app theme picker (8 accents; Light / Dark / System), defaulting to System.                                                                                |
+| 16  | ~~UI follows design Version 2 (Bento)~~ Replaced by 26.                                                                                                      |
+| 17  | ~~In-app theme picker~~ Replaced by 29.                                                                                                                      |
 | 18  | No owner name or profile. The default payer is the first person on the bill.                                                                                 |
 | 19  | Charges and payer share one screen, so the owner flow has 5 steps.                                                                                           |
+| 20  | Creating a view link is an explicit step on the Share screen, not automatic; the image can be shared without a link.                                         |
+| 21  | No separate "place" field; the place goes in the title.                                                                                                      |
+| 22  | Store or AI failures return `503` with a clear error, never a bare `500`.                                                                                    |
+| 23  | Receipt scan uses Google Gemini (Flash, free tier) through a server route, instead of the Claude API or on-device OCR, to keep the scan free.                |
+| 24  | Scan results always go through a review sheet; scanned items are added unassigned and never replace existing items.                                          |
+| 25  | Receipt photos are never stored or logged; the privacy note says Google's free tier may use them to improve its products.                                    |
+| 26  | UI follows design Version 3 "Bill & friends" (Bill the toucan, animal avatars, jungle palette, Fredoka + Nunito). Replaces 16.                               |
+| 27  | Each person has an animal avatar; it is saved with friends and published with the bill.                                                                      |
+| 28  | The Start screen ships before the scan, with the scan card disabled ("Coming soon") until v1.1.                                                              |
+| 29  | No theme picker: each screen has its own fixed color; dark mode follows the system. Replaces 17.                                                             |
+| 30  | The scan starts from the Start screen and fills the title, date and currency as well as items and extras, before the people are added.                       |
 
 ## 11. Release Plan
 
-- **MVP:** setup, saved friends, manual items, assignment with shared items, tax/service/discount, payers and settlement, group image, view link, WhatsApp share, local history.
-- **v1.1:** receipt scan (OCR) with a review screen, PWA offline support.
+- **MVP (v1.0, live):** setup, saved friends, manual items, assignment with shared items, tax/service/discount, payers and settlement, group image, view link, WhatsApp share, local history, installable app.
+- **v1.0.1 (design):** Version 3 "Bill & friends" look, animal avatars, Start screen with the scan card disabled, theme picker removed.
+- **v1.1:** receipt scan with Gemini and a review screen (§5.12), offline support with a service worker.
 - **v1.2:** custom portions for shared items, more languages.

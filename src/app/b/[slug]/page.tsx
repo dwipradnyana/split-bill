@@ -42,7 +42,7 @@ export async function generateMetadata({
 
 export default function Page({ params }: PageProps<"/b/[slug]">) {
   return (
-    <Suspense fallback={<p className="text-muted p-6">{en.common.loading}</p>}>
+    <Suspense fallback={<p className="p-6 font-bold">{en.common.loading}</p>}>
       <Bill params={params} />
     </Suspense>
   );

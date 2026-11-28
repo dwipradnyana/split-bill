@@ -12,11 +12,12 @@ async function addItem(page: Page, name: string, price: string) {
 /** Full editor flow at phone width: setup → items → extras → summary (Phase 2 done-when). */
 test("build a bill, reload, and see the right split", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: /New bill/ }).click();
+  await page.getByRole("link", { name: /Start a new bill/ }).click();
+  await page.getByRole("button", { name: /Type it in/ }).click();
 
   // Setup
   for (const name of ["Ayu", "Budi", "Citra"]) {
-    await page.getByPlaceholder("Add a name").fill(name);
+    await page.getByPlaceholder("Add someone…").fill(name);
     await page.getByRole("button", { name: "Add person" }).click();
   }
   await page.getByRole("link", { name: "Next: items" }).click();
@@ -24,23 +25,31 @@ test("build a bill, reload, and see the right split", async ({ page }) => {
 
   // Items: next is blocked until everything is assigned (FR-12).
   await expect(
-    page.getByRole("button", { name: "Next: extras" }),
+    page.getByRole("button", { name: "Add at least one item to continue" }),
   ).toBeDisabled();
   await addItem(page, "Nasi Goreng", "40.000");
   await addItem(page, "Es Teh", "10.000");
   await addItem(page, "Sate", "50.000");
   await addItem(page, "Appetizer", "30.000");
-  await expect(page.getByText("4 item(s) need someone assigned")).toBeVisible();
+  await expect(
+    page.getByText("4 items need someone. Tap who had them."),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Assign every item to continue" }),
+  ).toBeDisabled();
 
   await page.getByRole("button", { name: "Ayu had Nasi Goreng" }).click();
   await page.getByRole("button", { name: "Budi had Es Teh" }).click();
   await page.getByRole("button", { name: "Citra had Sate" }).click();
+  await expect(
+    page.getByText("1 item needs someone. Who had the Appetizer?"),
+  ).toBeVisible();
   await page
     .getByRole("listitem")
     .filter({ hasText: "Appetizer" })
     .getByRole("button", { name: "Everyone" })
     .click();
-  await expect(page.getByText(/need someone assigned/)).toBeHidden();
+  await expect(page.getByText(/needs? someone/)).toBeHidden();
 
   // Nothing is lost on reload (FR-35).
   await page.reload();
@@ -48,7 +57,7 @@ test("build a bill, reload, and see the right split", async ({ page }) => {
     page.getByRole("button", { name: "Citra had Sate" }),
   ).toHaveAttribute("aria-pressed", "true");
 
-  await page.getByRole("link", { name: "Next: extras" }).click();
+  await page.getByRole("link", { name: "Next: extras & who paid" }).click();
   await expect(page).toHaveURL(/\/bill\/extras$/);
 
   // Extras: 10% service, then 10% tax on subtotal + service (FR-14).
@@ -70,9 +79,20 @@ test("build a bill, reload, and see the right split", async ({ page }) => {
   await expect(page.getByText("Matches the receipt.")).toBeVisible();
 
   // Several payers must add up to the total (FR-18).
+  await expect(
+    page.getByRole("button", { name: "One person" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(
+    page.getByText("Ayu paid the whole bill, whatever the total becomes."),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Several people paid" }).click();
+  await expect(
+    page.getByRole("button", { name: "Several people paid" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  for (const n of ["Ayu", "Budi", "Citra"])
+    await expect(page.getByLabel(n + " paid")).toBeVisible();
   await page.getByLabel("Budi paid").fill("50.000");
-  await expect(page.getByText(/still missing|more was paid/)).toBeVisible();
+  await expect(page.getByText(/^Paid so far .* · .* over$/)).toBeVisible();
   await page.getByLabel("Budi paid").fill("");
   await expect(page.getByText("Payments add up to the total.")).toBeVisible();
 
@@ -80,6 +100,17 @@ test("build a bill, reload, and see the right split", async ({ page }) => {
   await expect(page).toHaveURL(/\/bill\/summary$/);
 
   // Summary: Ayu paid everything, so Budi and Citra pay her back.
+  await expect(
+    page.getByRole("heading", { level: 1, name: /Here's the\s*damage!/ }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("img", { name: "Bill the toucan celebrating" }),
+  ).toBeVisible();
+  const ayu = page.getByRole("article").filter({ hasText: "Ayu" }).first();
+  await expect(ayu).toContainText(/Paid .* · Gets back/);
+  await expect(
+    page.getByRole("region", { name: "Who pays whom" }),
+  ).toBeVisible();
   await expect(page.getByText(/Budi → Ayu/)).toBeVisible();
   await expect(
     page.getByRole("listitem").filter({ hasText: /Budi → Ayu/ }),

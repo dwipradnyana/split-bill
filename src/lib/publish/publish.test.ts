@@ -87,6 +87,25 @@ describe("snapshot", () => {
     };
     expect(toSnapshot(b).payers).toHaveLength(2);
   });
+  it("publishes a valid animal and drops an unknown one (FR-3b)", () => {
+    const b = bill();
+    b.people = [
+      { id: "a", name: "Ayu", animal: "cat" },
+      { id: "b", name: "Budi" },
+    ];
+    const s = toSnapshot(b);
+    expect(s.people[0].animal).toBe("cat");
+    expect(parseSnapshot(s)?.people[0].animal).toBe("cat");
+    for (const bad of ["dragon", 3]) {
+      const dirty = {
+        ...s,
+        people: [{ ...s.people[0], animal: bad }, s.people[1]],
+      } as unknown;
+      const parsed = parseSnapshot(dirty);
+      expect(parsed).not.toBeNull();
+      expect(parsed?.people[0]).not.toHaveProperty("animal");
+    }
+  });
   it("accepts its own output and drops extra fields", () => {
     const s = toSnapshot(bill());
     const dirty = { ...s, owner: "me", bank: "123" } as unknown;
@@ -417,5 +436,24 @@ describe("client errors", () => {
     expect(await publishOnServer(snap)).toEqual({ ok: false, error: "down" });
     reply(500, {});
     expect(await publishOnServer(snap)).toEqual({ ok: false, error: "failed" });
+  });
+});
+
+describe("expiresSoon (FR-31a, FR-31b)", () => {
+  it("warns in the last 7 days, but not once the link has expired", async () => {
+    const { expiresSoon } = await import("./client");
+    const now = 1_000_000_000_000;
+    const day = 86_400_000;
+    const info = (expiresAt: number) => ({
+      slug: "s",
+      token: "t",
+      publishedAt: 0,
+      updatedAt: 0,
+      expiresAt,
+      contentHash: "h",
+    });
+    expect(expiresSoon(info(now + 3 * day), now)).toBe(true);
+    expect(expiresSoon(info(now + 30 * day), now)).toBe(false);
+    expect(expiresSoon(info(now - day), now)).toBe(false);
   });
 });

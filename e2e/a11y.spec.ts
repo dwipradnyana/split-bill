@@ -38,10 +38,12 @@ for (const scheme of ["light", "dark"] as const) {
     await page.goto("/");
     await scan(page, "home (empty)");
 
-    await page.getByRole("button", { name: /New bill/ }).click();
-    await page.getByLabel("What's the bill?").fill("Dinner");
+    await page.getByRole("link", { name: /Start a new bill/ }).click();
+    await scan(page, "start");
+    await page.getByRole("button", { name: /Type it in/ }).click();
+    await page.getByLabel("Title (optional)").fill("Dinner");
     for (const n of ["Ayu", "Budi"]) {
-      await page.getByPlaceholder("Add a name").fill(n);
+      await page.getByPlaceholder("Add someone…").fill(n);
       await page.getByRole("button", { name: "Add person" }).click();
     }
     await scan(page, "setup");
@@ -55,18 +57,16 @@ for (const scheme of ["light", "dark"] as const) {
     await scan(page, "add-item sheet");
     await page.keyboard.press("Escape");
 
-    await page.getByRole("link", { name: "Next: extras" }).click();
+    await page.getByRole("link", { name: "Next: extras & who paid" }).click();
     await page.getByRole("button", { name: "Add tax or service" }).click();
     await scan(page, "charge sheet");
     await page.keyboard.press("Escape");
     await scan(page, "extras");
 
     await page.getByRole("link", { name: "Next: summary" }).click();
-    await page
-      .getByRole("group")
-      .first()
-      .evaluate(() => undefined)
-      .catch(() => undefined);
+    await expect(
+      page.getByRole("heading", { level: 1, name: /damage!/ }),
+    ).toBeVisible();
     await scan(page, "summary");
 
     await page.getByRole("link", { name: "Next: share" }).click();
@@ -90,8 +90,6 @@ for (const scheme of ["light", "dark"] as const) {
 
     await page.goto("/friends");
     await scan(page, "friends");
-    await page.goto("/theme");
-    await scan(page, "theme");
     await page.goto("/");
     await scan(page, "home (with a bill)");
     expect(found).toEqual([]);

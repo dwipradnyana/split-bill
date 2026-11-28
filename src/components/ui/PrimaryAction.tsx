@@ -1,20 +1,12 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Icon } from "./Icon";
 
 const pill =
-  "group flex h-14 items-center justify-between rounded-full pr-2 pl-5 text-base font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg";
-
-function Arrow() {
-  return (
-    <span className="bg-on-accent text-accent grid size-10 place-items-center rounded-full transition-transform duration-200 group-hover:translate-x-0.5 group-active:translate-x-1">
-      <Icon name="next" strokeWidth={2.4} />
-    </span>
-  );
-}
+  "font-display bg-btn-bg text-btn-fg shadow-chunk-lg flex h-[60px] w-full items-center justify-center gap-2.5 rounded-full px-5 text-[19px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg";
 
 /**
- * The screen's main action: a 64 px accent pill with an arrow (Version 2).
+ * The screen's main action: a 60 px pill in the screen's button colors
+ * (design Version 3).
  * Renders a link when `href` is given, else a button. When disabled, shows a
  * muted pill and the reason above it.
  */
@@ -35,17 +27,14 @@ export function PrimaryAction({
     return (
       <div className="flex flex-col gap-2">
         {disabledReason && (
-          <p
-            role="status"
-            className="text-warn text-center text-[13px] font-semibold"
-          >
+          <p role="status" className="text-sub text-center text-sm font-bold">
             {disabledReason}
           </p>
         )}
         <button
           type="button"
           disabled
-          className="bg-card2 text-muted flex h-14 items-center justify-center rounded-full text-[17px] font-bold"
+          className="bg-glass text-fg font-display flex h-[60px] items-center justify-center rounded-full text-lg font-semibold"
         >
           {children}
         </button>
@@ -54,20 +43,14 @@ export function PrimaryAction({
   }
   if (href) {
     return (
-      <Link href={href} className={`${pill} bg-accent text-on-accent`}>
+      <Link href={href} className={pill}>
         {children}
-        <Arrow />
       </Link>
     );
   }
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`${pill} bg-accent text-on-accent w-full`}
-    >
+    <button type="button" onClick={onClick} className={pill}>
       {children}
-      <Arrow />
     </button>
   );
 }

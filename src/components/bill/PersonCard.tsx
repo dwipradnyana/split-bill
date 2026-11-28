@@ -1,10 +1,12 @@
-import { Avatar } from "@/components/ui/Avatar";
+import type { ReactNode } from "react";
+import { Critter } from "@/components/mascot/Critter";
 import { en } from "@/i18n/en";
 import { fill } from "@/i18n/fill";
-import type { Item, ItemShare, PersonResult, Transfer } from "@/lib/calc";
+import { animalStyle, type AnimalKind } from "@/lib/bill/animals";
+import type { Item, PersonResult, Transfer } from "@/lib/calc";
 
-/** "½" for two people, "⅓" style "1/n" for more (FR-22). */
-function portion(sharedBy: number): string {
+/** "½" for two people, "1/n" for more (FR-22). */
+export function portion(sharedBy: number): string {
   if (sharedBy <= 1) return "";
   return sharedBy === 2 ? "½" : `1/${sharedBy}`;
 }
@@ -13,125 +15,183 @@ function portion(sharedBy: number): string {
 export function SettleSection({
   settlement,
   name,
+  animal,
   money,
   emptyText,
+  held = false,
+  children,
 }: {
   settlement: Transfer[];
   name: (id: string) => string;
+  animal: (id: string) => AnimalKind;
   money: (n: number) => string;
   emptyText: string;
+  /** Payments don't add up yet, so the list isn't final (FR-20). */
+  held?: boolean;
+  /** Extra rows under the list (the view page adds bill totals). */
+  children?: ReactNode;
 }) {
   return (
     <section
       aria-labelledby="settle-h"
-      className="bg-card flex flex-col gap-3 rounded-3xl p-4"
+      className="bg-card text-card-fg shadow-chunk flex flex-col gap-0.5 rounded-3xl px-4 py-3.5"
     >
       <h2
         id="settle-h"
-        className="font-display text-xl font-bold tracking-[-0.02em]"
+        className="font-display mb-1 flex flex-wrap items-center gap-2 text-[19px] font-semibold"
       >
         {en.summary.settleTitle}
+        {held && (
+          <span className="bg-warn-bg text-warn-fg rounded-full px-2 py-0.5 font-sans text-xs font-extrabold">
+            {en.summary.notFinalBadge}
+          </span>
+        )}
       </h2>
       {settlement.length > 0 ? (
-        <ul className="flex flex-col gap-2">
+        <ul className="flex flex-col">
           {settlement.map((t, i) => (
             <li
               key={i}
-              className="bg-soft flex min-h-12 items-center justify-between gap-3 rounded-2xl px-4 py-2"
+              className={`flex min-h-11 items-center gap-2 ${i > 0 ? "border-line border-t-2 border-dashed" : ""}`}
             >
-              <span className="font-semibold">
+              <Critter kind={animal(t.from)} size={30} />
+              <span className="font-extrabold">
                 {fill(en.summary.settleLine, {
                   from: name(t.from),
                   to: name(t.to),
                 })}
               </span>
-              <span className="font-display font-extrabold tabular-nums">
+              <span className="font-display ml-auto text-lg font-bold">
                 {money(t.amount)}
               </span>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="text-muted text-sm">{emptyText}</p>
+        <p className="text-card-sub text-sm font-bold">{emptyText}</p>
       )}
+      {children}
     </section>
   );
 }
 
+/** "Paid … · Gets back …" (FR-19). */
+export function balanceText(
+  person: PersonResult,
+  money: (n: number) => string,
+): string {
+  const paid = money(person.paid);
+  if (person.balance > 0)
+    return fill(en.summary.paidGets, { paid, amount: money(person.balance) });
+  if (person.balance < 0)
+    return fill(en.summary.paidOwes, { paid, amount: money(-person.balance) });
+  return fill(en.summary.paidEven, { paid });
+}
+
+/** Item, discount, service and tax lines for one person (FR-22). */
+export function breakdown(
+  person: PersonResult,
+  itemById: Map<string, Item>,
+  money: (n: number) => string,
+): { label: string; amount: string }[] {
+  const lines = person.items.map((s) => {
+    const item = itemById.get(s.itemId);
+    const frac = portion(s.sharedBy);
+    const qty = item && item.quantity > 1 ? ` ×${item.quantity}` : "";
+    return {
+      label: `${item?.name ?? "?"}${qty}${frac ? ` ${frac}` : ""}`,
+      amount: money(s.amount),
+    };
+  });
+  lines.push({
+    label: en.card.subtotal,
+    amount: money(person.itemsSubtotal),
+  });
+  if (person.discount)
+    lines.push({
+      label: en.summary.discount,
+      amount: `−${money(person.discount)}`,
+    });
+  if (person.service)
+    lines.push({ label: en.summary.service, amount: money(person.service) });
+  if (person.tax)
+    lines.push({ label: en.summary.tax, amount: money(person.tax) });
+  return lines;
+}
+
+/**
+ * One person's share in their animal's color (design Version 3). On the
+ * summary it is a plain card; on the view page it expands to the breakdown.
+ */
 export function PersonCard({
   person,
   name,
-  first,
+  animal,
   itemById,
   money,
-  currency,
+  expandable = false,
+  open = false,
 }: {
   person: PersonResult;
   name: string;
-  first: boolean;
+  animal: AnimalKind;
   itemById: Map<string, Item>;
+  /** Formats an amount with its currency, e.g. "IDR 51.975". */
   money: (n: number) => string;
-  currency: string;
+  expandable?: boolean;
+  open?: boolean;
 }) {
-  const balance =
-    person.balance > 0
-      ? fill(en.summary.gets, { amount: money(person.balance) })
-      : person.balance < 0
-        ? fill(en.summary.pays, { amount: money(-person.balance) })
-        : en.summary.even;
-  const line = (label: string, amount: number, minus = false) =>
-    amount === 0 ? null : (
-      <div className="flex justify-between gap-3 text-sm">
-        <dt className="text-muted">{label}</dt>
-        <dd className="tabular-nums">
-          {minus ? "−" : ""}
-          {money(amount)}
-        </dd>
-      </div>
+  const lines = breakdown(person, itemById, money);
+  const gets = person.balance > 0;
+  const pill = (
+    <span
+      className={`self-start rounded-full px-2.5 py-1 text-xs font-extrabold ${
+        gets ? "bg-[#1C1530] text-white" : "bg-[rgba(28,21,48,0.12)]"
+      }`}
+    >
+      {balanceText(person, money)}
+    </span>
+  );
+  const header = (
+    <span className="flex items-center gap-2.5">
+      <Critter kind={animal} size={42} bg="#FFF6E9" />
+      <span className="font-display min-w-0 flex-1 truncate text-[19px] font-semibold">
+        {name}
+      </span>
+      <span className="font-display text-[26px] font-bold">
+        {money(person.total)}
+      </span>
+    </span>
+  );
+  const style = { background: animalStyle(animal).card };
+  const box = "rounded-3xl text-[#1C1530] shadow-[0_5px_0_rgba(28,21,48,0.2)]";
+
+  if (expandable) {
+    return (
+      <details open={open} style={style} className={box}>
+        <summary className="flex min-h-[62px] cursor-pointer list-none flex-col justify-center px-3.5 py-2.5 [&::-webkit-details-marker]:hidden">
+          {header}
+        </summary>
+        <div className="flex flex-col gap-1 px-4 pb-3.5 text-sm font-bold">
+          {lines.map((l, i) => (
+            <div key={i} className="flex justify-between gap-3">
+              <span className="min-w-0 truncate">{l.label}</span>
+              <span>{l.amount}</span>
+            </div>
+          ))}
+          <span className="mt-1.5">{pill}</span>
+        </div>
+      </details>
     );
+  }
 
   return (
-    <details className="bg-card group rounded-3xl p-4">
-      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3">
-        <Avatar name={name} size={48} highlight={first} />
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-[17px] font-bold">{name}</span>
-          <span className="text-muted block text-[13px]">{balance}</span>
-        </span>
-        <span className="text-right">
-          <span className="text-muted block text-[11px] font-semibold tracking-[0.08em] uppercase">
-            {en.summary.owes}
-          </span>
-          <span className="font-display text-xl font-extrabold tabular-nums">
-            {currency} {money(person.total)}
-          </span>
-        </span>
-      </summary>
-      <div className="border-line mt-3 flex flex-col gap-3 border-t pt-3">
-        <ul className="flex flex-col gap-1.5">
-          {person.items.map((s: ItemShare) => {
-            const item = itemById.get(s.itemId);
-            const frac = portion(s.sharedBy);
-            return (
-              <li key={s.itemId} className="flex justify-between gap-3 text-sm">
-                <span className="min-w-0 truncate">
-                  {item?.name ?? "?"}
-                  {item && item.quantity > 1 ? ` ×${item.quantity}` : ""}
-                  {frac && <span className="text-muted"> {frac}</span>}
-                </span>
-                <span className="tabular-nums">{money(s.amount)}</span>
-              </li>
-            );
-          })}
-        </ul>
-        <dl className="border-line flex flex-col gap-1 border-t pt-3">
-          {line(en.summary.items, person.itemsSubtotal)}
-          {line(en.summary.discount, person.discount, true)}
-          {line(en.summary.service, person.service)}
-          {line(en.summary.tax, person.tax)}
-          {line(en.summary.paid, person.paid)}
-        </dl>
-      </div>
-    </details>
+    <article style={style} className={`${box} flex flex-col gap-1.5 p-3.5`}>
+      {header}
+      <span className="text-xs font-bold">
+        {lines.map((l) => `${l.label} ${l.amount}`).join(" · ")}
+      </span>
+      {pill}
+    </article>
   );
 }

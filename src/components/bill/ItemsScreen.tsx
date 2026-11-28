@@ -2,14 +2,18 @@
 
 import { useId, useState, type FormEvent } from "react";
 import { StickyActionBar } from "@/components/StickyActionBar";
+import { BillToucan } from "@/components/mascot/BillToucan";
+import { Critter } from "@/components/mascot/Critter";
 import { Icon } from "@/components/ui/Icon";
 import { PrimaryAction } from "@/components/ui/PrimaryAction";
+import { Screen } from "@/components/ui/Screen";
 import { Sheet } from "@/components/ui/Sheet";
 import { StepHeader } from "@/components/ui/StepHeader";
 import { en } from "@/i18n/en";
 import { fill } from "@/i18n/fill";
 import {
   addItem,
+  animalFor,
   itemsSubtotal,
   parseItemDraft,
   removeItem,
@@ -31,112 +35,116 @@ const errorText: Record<ItemFieldError, string> = {
   quantity: en.items.errQuantity,
 };
 
-/** Items (step 2): add items and tap people to assign them (FR-7 – FR-12). */
+/** Items (step 2, "What did we eat?"): add items, tap who had them (FR-7 – FR-12). */
 export function ItemsScreen() {
   const { bill, update } = useBill();
   // null = closed, "new" = adding, otherwise the id being edited.
   const [editing, setEditing] = useState<string | null>(null);
   const money = (n: number) => formatAmount(n, bill.currency);
-  const missing = unassignedItems(bill).length;
+  const open = unassignedItems(bill);
   const editingItem = bill.items.find((i) => i.id === editing);
-
-  const reason =
-    bill.items.length === 0
-      ? en.items.needItems
-      : missing > 0
-        ? en.items.needAssigned
-        : undefined;
+  const count =
+    bill.items.length === 1
+      ? en.items.itemOne
+      : fill(en.items.itemOther, { n: bill.items.length });
 
   return (
-    <main className="flex flex-1 flex-col px-4 pt-4">
-      <StepHeader step={2} backHref="/bill/setup" />
+    <Screen color="items">
+      <main className="flex flex-1 flex-col gap-3 px-4 pt-[18px]">
+        <StepHeader step={2} backHref="/bill/setup" />
 
-      <div className="px-1 pt-[22px] pb-4">
-        <h1 className="font-display text-[26px] leading-tight font-extrabold tracking-[-0.03em]">
-          {en.items.title}
-        </h1>
-        <p className="mt-2 flex items-baseline gap-2" aria-live="polite">
-          <span className="text-muted text-[13px] font-semibold">
-            {en.items.subtotal}
-          </span>
-          <span className="font-display text-xl font-extrabold tabular-nums">
-            {bill.currency} {money(itemsSubtotal(bill))}
-          </span>
-        </p>
-        {missing > 0 && (
-          <p className="text-warn mt-1 text-[13px] font-semibold">
-            {fill(en.items.unassignedCount, { n: missing })}
+        <div className="px-1">
+          <h1 className="font-display text-[34px] leading-[1.05] font-bold">
+            {en.items.title}
+          </h1>
+          <p className="mt-1 flex items-baseline gap-2" aria-live="polite">
+            <span className="font-display text-[26px] font-bold">
+              {bill.currency} {money(itemsSubtotal(bill))}
+            </span>
+            <span className="text-sub text-sm font-bold">
+              {fill(en.items.subtotalLine, { n: count })}
+            </span>
           </p>
-        )}
-      </div>
+        </div>
 
-      {bill.items.length === 0 ? (
-        <p className="bg-card text-muted rounded-3xl p-4 text-sm">
-          {en.items.empty}
-        </p>
-      ) : (
-        <ul className="flex flex-col gap-3">
-          {bill.items.map((item) => (
-            <li key={item.id}>
-              <ItemCard
-                bill={bill}
-                item={item}
-                money={money}
-                onEdit={() => setEditing(item.id)}
-                onToggle={(personId) =>
-                  update((b) => toggleAssignment(b, item.id, personId))
-                }
-                onEveryone={() => update((b) => toggleEveryone(b, item.id))}
-              />
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <button
-        type="button"
-        onClick={() => setEditing("new")}
-        className="border-line mt-3 flex h-14 items-center justify-center gap-2 rounded-full border-[1.5px] border-dashed text-base font-bold"
-      >
-        <Icon name="plus" size={20} strokeWidth={2.4} />
-        {en.items.add}
-      </button>
-
-      <StickyActionBar>
-        <PrimaryAction
-          href="/bill/extras"
-          disabled={Boolean(reason)}
-          disabledReason={reason}
+        <button
+          type="button"
+          onClick={() => setEditing("new")}
+          className="bg-btn-bg text-btn-fg font-display flex h-12 items-center justify-center gap-1.5 self-end rounded-full px-[18px] text-base font-semibold"
         >
-          {en.items.next}
-        </PrimaryAction>
-      </StickyActionBar>
+          <Icon name="plus" size={20} strokeWidth={2.6} />
+          {en.items.add}
+        </button>
 
-      {editing && (
-        <ItemSheet
-          key={editing}
-          currency={bill.currency}
-          item={editingItem}
-          onClose={() => setEditing(null)}
-          onSave={(fields) => {
-            if (editingItem) {
-              update((b) => updateItem(b, editingItem.id, fields));
-            } else {
-              update((b) => addItem(b, { id: newId(), ...fields }));
+        {bill.items.length === 0 ? (
+          <p className="bg-card text-card-sub shadow-chunk rounded-[26px] p-4 font-bold">
+            {en.items.empty}
+          </p>
+        ) : (
+          <ul className="flex flex-col gap-3">
+            {bill.items.map((item) => (
+              <li key={item.id}>
+                <ItemCard
+                  bill={bill}
+                  item={item}
+                  money={money}
+                  onEdit={() => setEditing(item.id)}
+                  onToggle={(personId) =>
+                    update((b) => toggleAssignment(b, item.id, personId))
+                  }
+                  onEveryone={() => update((b) => toggleEveryone(b, item.id))}
+                />
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <StickyActionBar>
+          {open.length > 0 && (
+            <div className="bg-card text-card-fg mb-2.5 flex items-center gap-2 rounded-3xl py-1.5 pr-3.5 pl-1">
+              <BillToucan pose="think" size={64} />
+              <span role="status" className="text-sm font-extrabold">
+                {open.length === 1
+                  ? fill(en.items.blockedOne, { item: open[0].name })
+                  : fill(en.items.blockedMany, { n: open.length })}
+              </span>
+            </div>
+          )}
+          {bill.items.length === 0 ? (
+            <PrimaryAction disabled>{en.items.needItems}</PrimaryAction>
+          ) : open.length > 0 ? (
+            <PrimaryAction disabled>{en.items.needAssigned}</PrimaryAction>
+          ) : (
+            <PrimaryAction href="/bill/extras">{en.items.next}</PrimaryAction>
+          )}
+        </StickyActionBar>
+
+        {editing && (
+          <ItemSheet
+            key={editing}
+            currency={bill.currency}
+            item={editingItem}
+            onClose={() => setEditing(null)}
+            onSave={(fields) => {
+              if (editingItem) {
+                update((b) => updateItem(b, editingItem.id, fields));
+              } else {
+                update((b) => addItem(b, { id: newId(), ...fields }));
+              }
+              setEditing(null);
+            }}
+            onDelete={
+              editingItem
+                ? () => {
+                    update((b) => removeItem(b, editingItem.id));
+                    setEditing(null);
+                  }
+                : undefined
             }
-            setEditing(null);
-          }}
-          onDelete={
-            editingItem
-              ? () => {
-                  update((b) => removeItem(b, editingItem.id));
-                  setEditing(null);
-                }
-              : undefined
-          }
-        />
-      )}
-    </main>
+          />
+        )}
+      </main>
+    </Screen>
   );
 }
 
@@ -155,22 +163,40 @@ function ItemCard({
   onToggle: (personId: string) => void;
   onEveryone: () => void;
 }) {
+  const total = item.unitPrice * item.quantity;
+  const assigned = item.assignedTo;
   const everyone =
-    bill.people.length > 0 && item.assignedTo.length === bill.people.length;
+    bill.people.length > 0 && assigned.length === bill.people.length;
+  const qty =
+    item.quantity > 1 ? `${item.quantity} × ${money(item.unitPrice)} · ` : "";
+  const nameOf = (id: string) => bill.people.find((p) => p.id === id)?.name;
+  const note =
+    assigned.length === 0
+      ? en.items.unassigned
+      : assigned.length === 1
+        ? qty + (nameOf(assigned[0]) ?? "")
+        : qty +
+          fill(en.items.each, {
+            amount: money(Math.round(total / assigned.length)),
+          });
   const chip = (on: boolean) =>
-    `h-11 rounded-full px-4 text-sm font-bold ${
-      on ? "bg-accent text-on-accent" : "bg-soft text-ink"
+    `flex h-10 items-center gap-1.5 rounded-full border-2 pr-3.5 pl-1.5 text-sm font-extrabold ${
+      on
+        ? "border-card-fg bg-card-fg text-card"
+        : "border-line bg-field text-card-fg"
     }`;
   return (
-    <div
-      className={`bg-card rounded-3xl p-4 ${
-        item.assignedTo.length === 0 ? "ring-warn ring-2" : ""
+    <article
+      className={`bg-card text-card-fg shadow-chunk flex flex-col gap-3 rounded-[26px] border-[2.5px] p-4 ${
+        assigned.length === 0
+          ? "border-bad-fg border-dashed"
+          : "border-transparent"
       }`}
     >
       <button
         type="button"
         onClick={onEdit}
-        className="flex min-h-11 w-full items-start justify-between gap-3 text-left"
+        className="flex min-h-11 w-full items-start justify-between gap-2 text-left"
       >
         <span className="min-w-0">
           <span className="sr-only">
@@ -178,31 +204,25 @@ function ItemCard({
           </span>
           <span
             aria-hidden="true"
-            className="block truncate text-[17px] font-bold"
+            className="font-display block truncate text-[19px] font-semibold"
           >
             {item.name}
           </span>
-          {item.quantity > 1 && (
-            <span className="text-muted block text-[13px] tabular-nums">
-              {item.quantity} × {money(item.unitPrice)}
-            </span>
-          )}
+          <span
+            className={`block text-[13px] font-extrabold ${
+              assigned.length === 0 ? "text-bad-fg" : "text-card-sub"
+            }`}
+          >
+            {note}
+          </span>
         </span>
-        <span className="font-display shrink-0 text-lg font-extrabold tabular-nums">
-          {money(item.unitPrice * item.quantity)}
+        <span className="font-display shrink-0 text-xl font-bold">
+          {money(total)}
         </span>
       </button>
-      <div className="mt-3 flex flex-wrap gap-2">
-        <button
-          type="button"
-          aria-pressed={everyone}
-          onClick={onEveryone}
-          className={chip(everyone)}
-        >
-          {en.items.everyone}
-        </button>
-        {bill.people.map((p) => {
-          const on = item.assignedTo.includes(p.id);
+      <div className="flex flex-wrap gap-1.5">
+        {bill.people.map((p, i) => {
+          const on = assigned.includes(p.id);
           return (
             <button
               key={p.id}
@@ -215,17 +235,25 @@ function ItemCard({
               onClick={() => onToggle(p.id)}
               className={chip(on)}
             >
+              <Critter kind={animalFor(p, i)} size={28} bg="#FFF6E9" />
               {p.name}
             </button>
           );
         })}
+        <button
+          type="button"
+          aria-pressed={everyone}
+          onClick={onEveryone}
+          className={`h-10 rounded-full border-2 px-3.5 text-sm font-extrabold ${
+            everyone
+              ? "border-card-fg bg-card-fg text-card"
+              : "border-card-sub text-card-fg border-dashed"
+          }`}
+        >
+          {en.items.everyone}
+        </button>
       </div>
-      {item.assignedTo.length === 0 && (
-        <p className="text-warn mt-2 text-[13px] font-semibold">
-          {en.items.unassigned}
-        </p>
-      )}
-    </div>
+    </article>
   );
 }
 
@@ -261,8 +289,8 @@ function ItemSheet({
   }
 
   const field =
-    "bg-card h-12 w-full rounded-full px-[18px] text-base outline-none";
-  const label = "text-muted px-2 text-[13px] font-semibold";
+    "border-line bg-field h-12 w-full rounded-full border-2 px-[18px] text-base font-bold outline-none focus:border-current";
+  const label = "text-card-sub px-2 text-[13px] font-extrabold";
   return (
     <Sheet open onClose={onClose} title={item ? en.items.edit : en.items.add}>
       <form onSubmit={onSubmit} className="flex flex-col gap-3">
@@ -323,7 +351,7 @@ function ItemSheet({
         <p
           id={ids.error}
           role="alert"
-          className="text-warn px-2 text-[13px] font-semibold empty:hidden"
+          className="text-bad-fg px-2 text-[13px] font-extrabold empty:hidden"
         >
           {error && errorText[error]}
         </p>
@@ -332,14 +360,14 @@ function ItemSheet({
             <button
               type="button"
               onClick={onDelete}
-              className="bg-card text-warn h-12 rounded-full font-bold"
+              className="bg-field text-bad-fg font-display h-12 rounded-full text-[17px] font-semibold"
             >
               {en.items.deleteItem}
             </button>
           )}
           <button
             type="submit"
-            className="bg-fg text-bg h-12 rounded-full font-bold"
+            className="bg-card-fg text-card font-display h-12 rounded-full text-[17px] font-semibold"
           >
             {en.common.save}
           </button>

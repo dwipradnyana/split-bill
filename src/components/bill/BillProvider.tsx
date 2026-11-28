@@ -11,7 +11,7 @@ import {
   type ReactNode,
 } from "react";
 import { en } from "@/i18n/en";
-import type { StoredBill } from "@/lib/bill";
+import { ensureAnimals, type StoredBill } from "@/lib/bill";
 import { getBill, getSetting, putBill } from "@/lib/storage/db";
 import { clearPending, flushPending, savePending } from "@/lib/storage/pending";
 
@@ -48,8 +48,11 @@ export function BillProvider({ children }: { children: ReactNode }) {
       .then(() => getSetting("currentBillId"))
       .then((id) => (id ? getBill(id) : undefined))
       .then(
-        (bill) => {
+        (stored) => {
           if (cancelled) return;
+          // Bills saved before animals existed get them now (FR-3b).
+          const bill = stored && ensureAnimals(stored);
+          if (bill && bill !== stored) putBill(bill).catch(() => undefined);
           latest.current = bill ?? null;
           setState(bill ? { status: "ready", bill } : { status: "missing" });
         },
@@ -82,15 +85,15 @@ export function BillProvider({ children }: { children: ReactNode }) {
   }, []);
 
   if (state.status === "loading") {
-    return <p className="text-muted p-6">{en.common.loading}</p>;
+    return <p className="p-6 font-bold">{en.common.loading}</p>;
   }
   if (state.status === "missing") {
     return (
       <div className="flex flex-col items-start gap-4 p-6">
-        <p>{en.editor.noBill}</p>
+        <p className="font-bold">{en.editor.noBill}</p>
         <Link
           href="/"
-          className="bg-accent text-on-accent rounded-full px-5 py-3 font-bold"
+          className="bg-btn-bg text-btn-fg font-display rounded-full px-5 py-3 font-semibold"
         >
           {en.editor.goHome}
         </Link>
@@ -102,7 +105,7 @@ export function BillProvider({ children }: { children: ReactNode }) {
       {saveError && (
         <p
           role="alert"
-          className="bg-warn text-bg px-4 py-2 text-sm font-semibold"
+          className="bg-bad-bg text-bad-fg px-4 py-2 text-sm font-extrabold"
         >
           {en.errors.storage}
         </p>

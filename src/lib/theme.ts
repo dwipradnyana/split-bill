@@ -1,46 +1,42 @@
 /**
- * Version 2 "Bento" theme: a neutral ground plus one accent the owner picks.
- * Colors that sit on or next to the accent are derived so text always meets
- * WCAG AA 4.5:1 (NFR-14), whatever the accent and mode.
+ * Design Version 3 "Bill & friends" colors (NFR-5). There is no theme
+ * picker: every screen has its own color from the jungle palette. In light
+ * mode it fills the screen behind cream cards; in dark mode it colors the
+ * buttons. Where a raw palette color is too light or dark for its text, the
+ * background is nudged just enough to keep WCAG AA 4.5:1 (NFR-14).
  */
 
-export const ACCENTS = [
-  { name: "Lime", hex: "#C6F432" },
-  { name: "Violet", hex: "#8B5CF6" },
-  { name: "Coral", hex: "#FF6B4A" },
-  { name: "Sky", hex: "#38BDF8" },
-  { name: "Mint", hex: "#34D399" },
-  { name: "Pink", hex: "#F472B6" },
-  { name: "Amber", hex: "#FBBF24" },
-  { name: "Cobalt", hex: "#2F5BFF" },
-] as const;
-
-export type AccentHex = (typeof ACCENTS)[number]["hex"];
-export type Appearance = "system" | "light" | "dark";
-
-export const DEFAULT_ACCENT: AccentHex = "#C6F432";
-export const DEFAULT_APPEARANCE: Appearance = "system";
-
-export const GROUND = {
-  dark: {
-    bg: "#0B0B0F",
-    card: "#18181E",
-    card2: "#26262E",
-    fg: "#F5F5F7",
-    muted: "#A3A3AE",
-    line: "#33333D",
-    warn: "#FFB547",
-  },
-  light: {
-    bg: "#F2F1EC",
-    card: "#FFFFFF",
-    card2: "#E7E6E0",
-    fg: "#111114",
-    muted: "#5C5C66",
-    line: "#D9D8D1",
-    warn: "#8A5300",
-  },
+export const PALETTE = {
+  leaf: "#138A55",
+  grape: "#6A3DF0",
+  mango: "#FFB020",
+  lagoon: "#0A8CA3",
+  chili: "#E0473B",
+  berry: "#C2337A",
+  cobalt: "#2F6FED",
+  cocoa: "#8A5A3C",
 } as const;
+
+export const SCREEN_COLORS = {
+  home: PALETTE.leaf,
+  start: PALETTE.grape,
+  setup: PALETTE.grape,
+  items: PALETTE.mango,
+  extras: PALETTE.cobalt,
+  summary: PALETTE.chili,
+  share: PALETTE.berry,
+  view: PALETTE.leaf,
+  friends: PALETTE.cocoa,
+  scan: PALETTE.lagoon,
+  fallback: PALETTE.leaf,
+} as const;
+
+export type ScreenKey = keyof typeof SCREEN_COLORS;
+
+export const INK = "#1C1530";
+export const CREAM = "#FFF6E9";
+const WHITE = "#FFFFFF";
+const BLACK = "#000000";
 
 type Rgb = [number, number, number];
 
@@ -56,10 +52,13 @@ const toHex = (rgb: Rgb) =>
     .toUpperCase();
 
 /** Mixes `color` toward `target` by `weight` (0 = color, 1 = target). */
-const mix = (color: Rgb, target: Rgb, weight: number): Rgb =>
-  color.map((c, i) => c + (target[i] - c) * weight) as Rgb;
+const mix = (color: string, target: string, weight: number): string => {
+  const a = toRgb(color);
+  const b = toRgb(target);
+  return toHex(a.map((c, i) => c + (b[i] - c) * weight) as Rgb);
+};
 
-function luminance(hex: string): number {
+export function luminance(hex: string): number {
   const lin = (c: number) => {
     const s = c / 255;
     return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
@@ -74,73 +73,137 @@ export function contrast(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-const SOFT_ALPHA = { dark: 0.18, light: 0.22 };
-const BLACK = "#0B0B0F";
-const WHITE = "#FFFFFF";
+/** Ink on light colors, white on dark ones (the design's 0.25 cut). */
+const textOn = (bg: string) => (luminance(bg) > 0.25 ? INK : WHITE);
+
+/** Moves `bg` away from `text` in small steps until `text` reads at AA. */
+function fit(bg: string, text: string): string {
+  const away = text === WHITE ? BLACK : WHITE;
+  let out = bg.toUpperCase();
+  for (let w = 0.02; contrast(text, out) < 4.5 && w <= 1; w += 0.02) {
+    out = mix(bg, away, w);
+  }
+  return out;
+}
+
+/** The softest mix of `fg` toward `bg` that still reads at AA. */
+function softText(fg: string, bg: string, start: number): string {
+  for (let w = start; w > 0; w -= 0.02) {
+    const c = mix(fg, bg, w);
+    if (contrast(c, bg) >= 4.5) return c;
+  }
+  return fg;
+}
 
 export interface ThemeColors {
+  /** Screen background and the text on it. */
   bg: string;
-  card: string;
-  card2: string;
   fg: string;
-  muted: string;
+  sub: string;
+  /** Translucent pills and icon buttons on the screen. */
+  glass: string;
+  /** Cards and the text on them. */
+  card: string;
+  cardFg: string;
+  cardSub: string;
   line: string;
-  warn: string;
+  /** Inputs and inset rows inside cards. */
+  field: string;
+  /** The main button. */
+  btnBg: string;
+  btnFg: string;
+  /** The raw palette color, and text that reads on it. */
   accent: string;
-  /** Text and icons on an accent fill. */
   onAccent: string;
-  /** Translucent accent for chips and badges. */
-  soft: string;
-  /** Text on `soft`. */
-  ink: string;
+  warnBg: string;
+  warnFg: string;
+  okBg: string;
+  okFg: string;
+  badBg: string;
+  badFg: string;
 }
 
-export function themeColors(accent: string, dark: boolean): ThemeColors {
-  const ground = dark ? GROUND.dark : GROUND.light;
-  const rgb = toRgb(accent);
-  const alpha = dark ? SOFT_ALPHA.dark : SOFT_ALPHA.light;
-  // `soft` as it actually renders over a card, for the contrast check.
-  const softOnCard = toHex(mix(toRgb(ground.card), rgb, alpha));
-
-  // Ink starts at the accent and moves toward white (dark) or black (light)
-  // until it reads on the soft chip.
-  const target = toRgb(dark ? WHITE : BLACK);
-  let ink = accent.toUpperCase();
-  for (let w = 0.05; contrast(ink, softOnCard) < 4.5 && w <= 1; w += 0.05) {
-    ink = toHex(mix(rgb, target, w));
+export function themeColors(color: string, dark: boolean): ThemeColors {
+  const accent = color.toUpperCase();
+  const onAccent = textOn(accent);
+  if (dark) {
+    const bg = "#17121F";
+    const fg = CREAM;
+    return {
+      bg,
+      fg,
+      sub: softText(fg, bg, 0.22),
+      glass: "rgba(255, 255, 255, 0.12)",
+      card: "#251E33",
+      cardFg: CREAM,
+      cardSub: "#BDB4CF",
+      line: "#3A3150",
+      field: "#302842",
+      btnBg: fit(accent, onAccent),
+      btnFg: onAccent,
+      accent,
+      onAccent,
+      warnBg: "rgba(255, 176, 32, 0.14)",
+      warnFg: "#FFC965",
+      okBg: "rgba(76, 196, 107, 0.16)",
+      okFg: "#8BE3A2",
+      badBg: "rgba(255, 90, 78, 0.16)",
+      badFg: "#FF9A8F",
+    };
   }
-
+  const fg = onAccent;
+  const bg = fit(accent, fg);
+  const lightColor = fg === INK;
   return {
-    ...ground,
-    accent: accent.toUpperCase(),
-    onAccent:
-      contrast(BLACK, accent) >= contrast(WHITE, accent) ? BLACK : WHITE,
-    soft: `rgba(${rgb.join(", ")}, ${alpha})`,
-    ink,
+    bg,
+    fg,
+    sub: softText(fg, bg, 0.12),
+    // The design used translucent white under white text; a dark tint keeps
+    // that text at AA instead.
+    glass: lightColor ? "rgba(28, 21, 48, 0.10)" : "rgba(28, 21, 48, 0.18)",
+    card: CREAM,
+    cardFg: INK,
+    cardSub: "#5A5170",
+    line: "#E5DCCB",
+    field: WHITE,
+    btnBg: lightColor ? INK : WHITE,
+    btnFg: lightColor ? WHITE : INK,
+    accent,
+    onAccent,
+    warnBg: "#FFF1D6",
+    warnFg: "#7A4A00",
+    okBg: "#D9F5DF",
+    okFg: "#0B5A33",
+    badBg: "#FFE1DD",
+    badFg: "#9A1F14",
   };
 }
 
-export function isAccent(value: unknown): value is AccentHex {
-  return ACCENTS.some((a) => a.hex === value);
-}
+const kebab = (key: string) =>
+  key.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase());
 
-export function isAppearance(value: unknown): value is Appearance {
-  return value === "system" || value === "light" || value === "dark";
-}
-
-/** CSS custom properties for a theme, as set on <html>. */
+/** CSS custom properties for a theme (`cardFg` → `--card-fg`). */
 export function cssVars(c: ThemeColors): Record<string, string> {
-  return {
-    "--bg": c.bg,
-    "--card": c.card,
-    "--card2": c.card2,
-    "--fg": c.fg,
-    "--muted": c.muted,
-    "--line": c.line,
-    "--warn": c.warn,
-    "--accent": c.accent,
-    "--on-accent": c.onAccent,
-    "--soft": c.soft,
-    "--ink": c.ink,
-  };
+  return Object.fromEntries(
+    Object.entries(c).map(([k, v]) => [`--${kebab(k)}`, v]),
+  );
+}
+
+const declarations = (c: ThemeColors) =>
+  Object.entries(cssVars(c))
+    .map(([k, v]) => `${k}:${v}`)
+    .join(";");
+
+/**
+ * The light and dark rules for one screen. They sit on `:root` while that
+ * screen is shown, so the page behind the column and the bottom sheets take
+ * the screen's color too, with no script and no flash on first paint.
+ */
+export function screenCss(screen: ScreenKey): string {
+  const sel = `:root:has([data-screen="${screen}"])`;
+  const color = SCREEN_COLORS[screen];
+  return (
+    `${sel}{${declarations(themeColors(color, false))}}` +
+    `@media (prefers-color-scheme: dark){${sel}{${declarations(themeColors(color, true))}}}`
+  );
 }
