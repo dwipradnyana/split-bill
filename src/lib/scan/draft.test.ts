@@ -10,6 +10,9 @@ describe("toMinor (FR-39)", () => {
     expect(toMinor(12.5, "USD")).toBe(1250);
     expect(toMinor("12.50", "USD")).toBe(1250);
     expect(toMinor(0.1 + 0.2, "USD")).toBe(30);
+    expect(toMinor("Rp 50.000", "IDR")).toBe(50000);
+    expect(toMinor("$12.50", "USD")).toBe(1250);
+    expect(toMinor("-5.00", "USD")).toBeNull();
   });
 
   it("rounds half up at the currency's digits", () => {

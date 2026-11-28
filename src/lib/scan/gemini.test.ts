@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { parseScanReply } from "./draft";
 import { RECEIPT_PROMPT, RECEIPT_SCHEMA, createGeminiReader } from "./gemini";
 
 const image = { base64: "AAEC", mimeType: "image/jpeg" };
@@ -62,6 +63,61 @@ describe("createGeminiReader (NFR-9a)", () => {
       );
       expect(r).toEqual({ ok: false, error: "unreadable" });
     }
+  });
+
+  it("keeps amounts exactly as printed, even an unquoted 50.000 (FR-39)", async () => {
+    const { f } = fakeFetch(() =>
+      textReply(
+        '{"items":[{"name":"Nasi","quantity":1,"unitPrice":50.000}],"total":"Rp 161.700"}',
+      ),
+    );
+    const r = await createGeminiReader({ apiKey: "k", model: "m", fetch: f })(
+      image,
+    );
+    expect(r.ok).toBe(true);
+    const draft = parseScanReply(r.ok ? r.reply : null, "IDR")!;
+    expect(draft.items[0].unitPrice).toBe(50000);
+    expect(draft.total).toBe(161700);
+    // Amounts are asked for as text, so the printed digits reach parseAmount.
+    const props = RECEIPT_SCHEMA.properties;
+    expect(props.total.type).toBe("STRING");
+    expect(props.items.items.properties.unitPrice.type).toBe("STRING");
+  });
+
+  it("tells a broken key or setup apart from a bad photo, and logs only the status", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const cases: [unknown, string][] = [
+      [
+        {
+          error: {
+            status: "INVALID_ARGUMENT",
+            details: [{ reason: "API_KEY_INVALID" }],
+          },
+        },
+        "down",
+      ],
+      [{ error: { status: "FAILED_PRECONDITION" } }, "down"],
+      [
+        { error: { status: "INVALID_ARGUMENT", message: "bad image" } },
+        "unreadable",
+      ],
+    ];
+    for (const [body, error] of cases) {
+      const { f } = fakeFetch(() => reply(body, 400));
+      const r = await createGeminiReader({
+        apiKey: "secret-key",
+        model: "m",
+        fetch: f,
+      })(image);
+      expect(r).toEqual({ ok: false, error });
+    }
+    const lines = log.mock.calls.map((c) => c.join(" "));
+    expect(lines).toHaveLength(3);
+    expect(lines[0]).toContain("400");
+    expect(lines[0]).toContain("API_KEY_INVALID");
+    expect(lines.join(" ")).not.toContain("secret-key");
+    expect(lines.join(" ")).not.toContain("bad image");
+    log.mockRestore();
   });
 
   it("says quota on 429", async () => {

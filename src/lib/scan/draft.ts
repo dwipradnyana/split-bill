@@ -69,8 +69,9 @@ export function toMinor(value: unknown, currency: string): Minor | null {
     // exponent form above 1e21, which decimalToMinor then rejects.
     return decimalToMinor(value.toFixed(digits + 2), digits);
   }
-  if (typeof value !== "string") return null;
-  const s = value.trim();
+  if (typeof value !== "string" || value.includes("-")) return null;
+  // Drop currency symbols and codes ("Rp 50.000", "$12.50").
+  const s = value.replace(/[^\d.,\s']/g, "").trim();
   return parseAmount(s, currency) ?? decimalToMinor(s, digits);
 }
 

@@ -5,7 +5,7 @@ import {
   parseItemDraft,
   type StoredBill,
 } from "../bill";
-import { formatAmount, type Minor } from "../money";
+import { formatAmount, minorDigits, type Minor } from "../money";
 import type { DraftExtra, DraftItem, ScanDraft, Unsure } from "./draft";
 
 /**
@@ -120,16 +120,46 @@ export function billFromDraft(
     fromReceipt: { items: items.length },
   };
 
-  // A printed tax % can be on subtotal + service or on the subtotal only
-  // (FR-14). Pick the base that lands closer to the printed tax amount.
-  if (draft.tax?.basisPoints && draft.service) {
-    const printed = draft.tax.amount;
-    const onAll = Math.abs(computeBill(bill).tax - printed);
-    const subtotalOnly = { ...bill, taxOnSubtotalOnly: true };
-    const onSubtotal = Math.abs(computeBill(subtotalOnly).tax - printed);
-    if (onSubtotal < onAll) return subtotalOnly;
+  return checkPercents(bill, draft);
+}
+
+/**
+ * A printed % is kept only when it reproduces the printed amount (within
+ * 1% or one main unit, for receipts that round); otherwise the printed
+ * amount wins. A tax % can be on subtotal + service or on the subtotal
+ * only (FR-14): the base that lands closer is used.
+ */
+function checkPercents(bill: StoredBill, draft: ScanDraft): StoredBill {
+  const tolerance = (printed: Minor) =>
+    Math.max(10 ** minorDigits(bill.currency), Math.round(printed / 100));
+  const toFixed = (b: StoredBill, type: Charge["type"], amount: Minor) => ({
+    ...b,
+    charges: b.charges.map((c) =>
+      c.type === type ? { ...c, value: { kind: "fixed" as const, amount } } : c,
+    ),
+  });
+
+  let next = bill;
+  const { service, tax } = draft;
+  if (service?.basisPoints) {
+    const off = Math.abs(computeBill(next).service - service.amount);
+    if (off > tolerance(service.amount)) {
+      next = toFixed(next, "service", service.amount);
+    }
   }
-  return bill;
+  if (tax?.basisPoints) {
+    const onAll = Math.abs(computeBill(next).tax - tax.amount);
+    const subtotalOnly = { ...next, taxOnSubtotalOnly: true };
+    const onSubtotal = draft.service
+      ? Math.abs(computeBill(subtotalOnly).tax - tax.amount)
+      : Infinity;
+    if (Math.min(onAll, onSubtotal) > tolerance(tax.amount)) {
+      next = toFixed(next, "tax", tax.amount);
+    } else if (onSubtotal < onAll) {
+      next = subtotalOnly;
+    }
+  }
+  return next;
 }
 
 /** Items total and the FR-16 check against the printed total. */

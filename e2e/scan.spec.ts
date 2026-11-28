@@ -58,7 +58,7 @@ test("scan, review, fix and continue to Setup (FR-45 – FR-47)", async ({
   // Removing an item shows how far off the printed total is (FR-46).
   await page.getByRole("button", { name: "Remove Sate" }).click();
   await expect(
-    page.getByText(/46[.,]200 lower than the receipt/),
+    page.getByText(/40[.,]000 lower than the receipt/),
   ).toBeVisible();
 
   // A bad price blocks Continue and says why.
@@ -234,4 +234,67 @@ test("the privacy note explains where the photo goes (FR-49)", async ({
   await page.getByRole("button", { name: "How it works" }).click();
   const sheet = page.getByRole("dialog", { name: "How scanning works" });
   await expect(sheet.getByText(/Google's free tier may use/)).toBeVisible();
+});
+
+/** Width and height from a JPEG's start-of-frame marker. */
+function jpegSize(buf: Buffer): { width: number; height: number } | null {
+  if (buf[0] !== 0xff || buf[1] !== 0xd8) return null;
+  let i = 2;
+  while (i + 9 < buf.length) {
+    if (buf[i] !== 0xff) return null;
+    const marker = buf[i + 1];
+    const length = buf.readUInt16BE(i + 2);
+    if (marker >= 0xc0 && marker <= 0xc3) {
+      return {
+        height: buf.readUInt16BE(i + 5),
+        width: buf.readUInt16BE(i + 7),
+      };
+    }
+    i += 2 + length;
+  }
+  return null;
+}
+
+test("a big photo is shrunk to a small JPEG before upload (FR-42)", async ({
+  page,
+}) => {
+  const uploads: Buffer[] = [];
+  await page.route("**/api/scan", async (route) => {
+    uploads.push(route.request().postDataBuffer() ?? Buffer.alloc(0));
+    await route.fulfill({ status: 503, json: { error: "scan_error" } });
+  });
+  await openStart(page);
+  await page
+    .locator("#scan-photo")
+    .setInputFiles("e2e/fixtures/receipt-large.jpg");
+  await expect(
+    page.getByRole("heading", { name: "Scanning isn't working right now" }),
+  ).toBeVisible();
+
+  const first = uploads[0];
+  expect(first.byteLength).toBeLessThan(1.5 * 1024 * 1024);
+  expect(jpegSize(first)).toEqual({ width: 1200, height: 1600 });
+
+  // "Try again" sends exactly the same prepared photo (FR-51).
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect.poll(() => uploads.length).toBe(2);
+  expect(uploads[1].equals(first)).toBe(true);
+});
+
+test("a file the browser can't open shows 'couldn't read' (FR-51)", async ({
+  page,
+}) => {
+  let calls = 0;
+  await page.route("**/api/scan", async (route) => {
+    calls += 1;
+    await route.fulfill({ status: 200, json: { draft: WORKED_DRAFT } });
+  });
+  await openStart(page);
+  await page
+    .locator("#scan-photo")
+    .setInputFiles("e2e/fixtures/not-a-photo.jpg");
+  await expect(
+    page.getByRole("heading", { name: "Bill couldn't read that one" }),
+  ).toBeVisible();
+  expect(calls).toBe(0);
 });

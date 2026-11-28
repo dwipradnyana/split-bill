@@ -73,6 +73,20 @@ describe("billFromDraft (FR-47)", () => {
     ]);
   });
 
+  it("keeps the printed amount when the printed % can't produce it", () => {
+    const draft: ScanDraft = {
+      ...worked(),
+      service: { amount: 7000, basisPoints: 5 },
+      tax: { amount: 14700, basisPoints: 1100 },
+    };
+    const bill = billFromDraft(draft, opts());
+    expect(bill.charges.map((c) => c.value)).toEqual([
+      { kind: "fixed", amount: 7000 },
+      { kind: "fixed", amount: 14700 },
+    ]);
+    expect(computeBill(bill).total).toBe(161700);
+  });
+
   it("is never published with its receipt marker", () => {
     const s = toSnapshot(billFromDraft(worked(), opts()));
     expect(s).not.toHaveProperty("fromReceipt");
@@ -91,7 +105,7 @@ describe("draftCheck (FR-46)", () => {
   it("reports how much lower the app total is", () => {
     const d = worked();
     const without = { ...d, items: d.items.filter((i) => i.name !== "Sate") };
-    expect(draftCheck(without).difference).toBe(46200);
+    expect(draftCheck(without).difference).toBe(40000);
   });
 
   it("has no difference without a printed total", () => {
