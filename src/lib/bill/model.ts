@@ -17,6 +17,8 @@ export interface StoredBill extends Omit<Bill, "payers"> {
   payment: Payment;
   /** Set once the bill has a view link (FR-36, FR-38). Never copied to the server. */
   published?: PublishedInfo;
+  /** Set when the bill came from a receipt scan, for the Setup notice (FR-47). Never published. */
+  fromReceipt?: { items: number };
   createdAt: number;
   updatedAt: number;
 }
