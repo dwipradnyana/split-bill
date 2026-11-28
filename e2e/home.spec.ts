@@ -142,9 +142,29 @@ test("saved friends appear as quick-add chips and can be managed (FR-4 – FR-6)
   await expect(page.getByRole("button", { name: "Edit Citra" })).toBeVisible();
 
   await page.goto("/friends");
+  await expect(
+    page.getByRole("heading", { level: 1, name: /Saved\s*friends/ }),
+  ).toBeVisible();
   await expect(page.getByRole("button", { name: "Edit Citra" })).toContainText(
-    "Added 2×",
+    "Added 2 times",
   );
+
+  // Search filters the list.
+  await page.getByLabel("Search friends").fill("cit");
+  await expect(page.getByRole("button", { name: "Edit Ayu" })).toBeHidden();
+  await page.getByLabel("Search friends").fill("");
+
+  // A friend's animal can be changed (FR-3b).
+  await page.getByRole("button", { name: "Edit Citra" }).click();
+  await page
+    .getByRole("radiogroup", { name: "Animal for Citra" })
+    .getByRole("radio", { name: "Panda" })
+    .click();
+  await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+  await expect(
+    page.getByRole("button", { name: "Edit Citra" }).locator("[data-animal]"),
+  ).toHaveAttribute("data-animal", "panda");
+
   await page.getByRole("button", { name: "Edit Ayu" }).click();
   await page.getByRole("dialog").getByLabel("Name").fill("Ayu Lestari");
   await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();

@@ -1,23 +1,35 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
+import { AnimalPicker } from "@/components/mascot/AnimalPicker";
+import { BillToucan } from "@/components/mascot/BillToucan";
 import { Critter } from "@/components/mascot/Critter";
-import { animalFor } from "@/lib/bill";
 import { Icon } from "@/components/ui/Icon";
+import { Screen } from "@/components/ui/Screen";
 import { ConfirmSheet, Sheet } from "@/components/ui/Sheet";
 import { BackLink } from "@/components/ui/StepHeader";
 import { en } from "@/i18n/en";
 import { fill } from "@/i18n/fill";
-import { renameFriend, sortFriends, type Friend } from "@/lib/bill";
+import {
+  animalFor,
+  animalStyle,
+  nameKey,
+  renameFriend,
+  sortFriends,
+  type AnimalKind,
+  type Friend,
+} from "@/lib/bill";
 import { listFriends } from "@/lib/storage/db";
 import { flushPending, removeFriend, saveFriend } from "@/lib/storage/pending";
 
-/** Friends (screen 8): rename or delete saved names (FR-6). */
+/** Saved friends: search, rename, change the animal, or delete (FR-6, FR-3b). */
 export function FriendsScreen() {
   const [friends, setFriends] = useState<Friend[] | null>(null);
   const [error, setError] = useState(false);
+  const [query, setQuery] = useState("");
   const [editing, setEditing] = useState<Friend | null>(null);
   const [deleting, setDeleting] = useState<Friend | null>(null);
+  const searchId = useId();
 
   useEffect(() => {
     flushPending()
@@ -50,98 +62,162 @@ export function FriendsScreen() {
     }
   }
 
+  const all = friends ?? [];
+  // Keep each friend's position for the fallback animal, even when filtered.
+  const shown = all
+    .map((f, i) => ({ f, kind: animalFor(f, i) }))
+    .filter(({ f }) => nameKey(f.name).includes(nameKey(query)));
+
   return (
-    <main className="flex flex-1 flex-col gap-3 px-4 pt-4 pb-6">
-      <header className="flex items-center justify-between">
-        <BackLink href="/" label={en.common.backHome} />
-      </header>
-      <h1 className="font-display mx-1 mt-2.5 text-3xl leading-tight font-extrabold tracking-[-0.03em]">
-        {en.friends.title}
-      </h1>
-      <p className="text-muted mx-1 text-sm">{en.friends.intro}</p>
+    <Screen color="friends">
+      <main className="flex flex-1 flex-col gap-3 px-4 pt-[18px] pb-6">
+        <header className="flex items-center justify-between">
+          <BackLink href="/" label={en.common.backHome} />
+        </header>
 
-      {error && (
-        <p role="alert" className="text-warn mx-1 text-sm font-semibold">
-          {en.errors.storage}
-        </p>
-      )}
-      {friends?.length === 0 && (
-        <p className="bg-card text-muted rounded-3xl p-4">{en.friends.empty}</p>
-      )}
+        <div className="flex items-end justify-between">
+          <div className="pb-2.5 pl-1">
+            <h1 className="font-display text-[34px] leading-[1.02] font-bold">
+              {en.friends.titleTop}
+              <br />
+              {en.friends.titleBottom}
+            </h1>
+            <p className="text-sub mt-1 text-sm font-bold">
+              {all.length === 1
+                ? en.friends.countOne
+                : fill(en.friends.countOther, { n: all.length })}
+            </p>
+          </div>
+          <BillToucan pose="wave" size={110} />
+        </div>
 
-      <ul className="flex flex-col gap-2">
-        {friends?.map((f, i) => (
-          <li key={f.id}>
-            <button
-              type="button"
-              onClick={() => setEditing(f)}
-              className="bg-card flex w-full items-center gap-3 rounded-3xl p-3 pr-4 text-left"
-            >
-              <Critter kind={animalFor(f, i)} size={44} />
-              <span className="sr-only">
-                {fill(en.friends.edit, { name: f.name })}.
-              </span>
-              <span className="min-w-0 flex-1">
-                <span aria-hidden="true" className="block truncate font-bold">
-                  {f.name}
+        {error && (
+          <p
+            role="alert"
+            className="bg-bad-bg text-bad-fg rounded-2xl px-4 py-3 text-sm font-bold"
+          >
+            {en.errors.storage}
+          </p>
+        )}
+
+        {all.length > 0 && (
+          <div className="bg-card text-card-fg flex h-[52px] items-center gap-2 rounded-full px-[18px]">
+            <Icon name="search" size={20} className="text-card-sub" />
+            <label htmlFor={searchId} className="sr-only">
+              {en.friends.searchLabel}
+            </label>
+            <input
+              id={searchId}
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={en.friends.search}
+              autoComplete="off"
+              className="placeholder:text-card-sub h-12 min-w-0 flex-1 bg-transparent text-base font-bold outline-none"
+            />
+          </div>
+        )}
+
+        {friends?.length === 0 && (
+          <p className="bg-card text-card-sub shadow-chunk rounded-3xl p-4 font-bold">
+            {en.friends.empty}
+          </p>
+        )}
+        {all.length > 0 && shown.length === 0 && (
+          <p className="bg-card text-card-sub rounded-3xl p-4 font-bold">
+            {fill(en.friends.noMatch, { q: query.trim() })}
+          </p>
+        )}
+
+        <ul className="flex flex-col gap-2">
+          {shown.map(({ f, kind }) => (
+            <li key={f.id}>
+              <button
+                type="button"
+                onClick={() => setEditing(f)}
+                className="bg-card text-card-fg flex w-full items-center gap-2.5 rounded-[22px] py-2 pr-4 pl-2 text-left shadow-[0_4px_0_rgba(28,21,48,0.16)]"
+              >
+                <Critter kind={kind} size={44} bg={animalStyle(kind).tint} />
+                <span className="sr-only">
+                  {fill(en.friends.edit, { name: f.name })}.
                 </span>
-                <span className="text-muted text-[13px]">
-                  {fill(en.friends.used, { n: f.uses })}
+                <span className="min-w-0 flex-1">
+                  <span
+                    aria-hidden="true"
+                    className="font-display block truncate text-[17px] font-semibold"
+                  >
+                    {f.name}
+                  </span>
+                  <span className="text-card-sub text-xs font-bold">
+                    {f.uses === 1
+                      ? en.friends.usedOne
+                      : fill(en.friends.used, { n: f.uses })}
+                  </span>
                 </span>
-              </span>
-              <Icon name="more" className="text-muted" />
-            </button>
-          </li>
-        ))}
-      </ul>
+                <Icon name="chevronRight" className="text-card-sub" />
+              </button>
+            </li>
+          ))}
+        </ul>
 
-      {editing && friends && (
-        <EditFriendSheet
-          key={editing.id}
-          friend={editing}
-          friends={friends}
-          onClose={() => setEditing(null)}
-          onSave={(f) => {
-            setEditing(null);
-            void save(f);
-          }}
-          onDelete={() => {
-            setDeleting(editing);
-            setEditing(null);
-          }}
+        {all.length > 0 && (
+          <p className="text-sub mx-1 mt-auto text-[13px] leading-[1.45] font-bold">
+            {en.friends.footer}
+          </p>
+        )}
+
+        {editing && friends && (
+          <EditFriendSheet
+            key={editing.id}
+            friend={editing}
+            friends={friends}
+            animal={animalFor(editing, friends.indexOf(editing))}
+            onClose={() => setEditing(null)}
+            onSave={(f) => {
+              setEditing(null);
+              void save(f);
+            }}
+            onDelete={() => {
+              setDeleting(editing);
+              setEditing(null);
+            }}
+          />
+        )}
+
+        <ConfirmSheet
+          open={deleting !== null}
+          title={en.common.delete}
+          message={
+            deleting
+              ? fill(en.friends.deleteConfirm, { name: deleting.name })
+              : ""
+          }
+          confirmLabel={en.common.delete}
+          onConfirm={() => deleting && remove(deleting)}
+          onClose={() => setDeleting(null)}
         />
-      )}
-
-      <ConfirmSheet
-        open={deleting !== null}
-        title={en.common.delete}
-        message={
-          deleting
-            ? fill(en.friends.deleteConfirm, { name: deleting.name })
-            : ""
-        }
-        confirmLabel={en.common.delete}
-        onConfirm={() => deleting && remove(deleting)}
-        onClose={() => setDeleting(null)}
-      />
-    </main>
+      </main>
+    </Screen>
   );
 }
 
 function EditFriendSheet({
   friend,
   friends,
+  animal: startAnimal,
   onClose,
   onSave,
   onDelete,
 }: {
   friend: Friend;
   friends: Friend[];
+  animal: AnimalKind;
   onClose: () => void;
   onSave: (f: Friend) => void;
   onDelete: () => void;
 }) {
   const [name, setName] = useState(friend.name);
+  const [animal, setAnimal] = useState<AnimalKind>(startAnimal);
   const [error, setError] = useState<string | null>(null);
   const inputId = useId();
 
@@ -155,7 +231,7 @@ function EditFriendSheet({
         onSubmit={(e) => {
           e.preventDefault();
           const r = renameFriend(friends, friend.id, name);
-          if (r.ok) onSave(r.friend);
+          if (r.ok) onSave({ ...r.friend, animal });
           else
             setError(
               r.reason === "empty"
@@ -167,7 +243,7 @@ function EditFriendSheet({
       >
         <label
           htmlFor={inputId}
-          className="text-muted px-2 text-[13px] font-semibold"
+          className="text-card-sub px-2 text-[13px] font-extrabold"
         >
           {en.friends.rename}
         </label>
@@ -180,25 +256,35 @@ function EditFriendSheet({
           }}
           autoComplete="off"
           aria-invalid={error ? true : undefined}
-          className="bg-card h-12 rounded-full px-[18px] text-base outline-none"
+          className="border-line bg-field h-12 rounded-full border-2 px-[18px] text-base font-bold outline-none focus:border-current"
         />
-        <p className="text-muted px-2 text-[13px]">{en.friends.renameNote}</p>
+        <p className="text-card-sub px-2 text-[13px] font-bold">
+          {en.friends.renameNote}
+        </p>
         {error && (
-          <p role="alert" className="text-warn px-2 text-[13px] font-semibold">
+          <p
+            role="alert"
+            className="text-bad-fg px-2 text-[13px] font-extrabold"
+          >
             {error}
           </p>
         )}
+        <AnimalPicker
+          label={fill(en.setup.animalFor, { name: friend.name })}
+          value={animal}
+          onChange={setAnimal}
+        />
         <div className="grid grid-cols-2 gap-2">
           <button
             type="button"
             onClick={onDelete}
-            className="bg-card text-warn h-12 rounded-full font-bold"
+            className="bg-field text-bad-fg font-display h-12 rounded-full text-[17px] font-semibold"
           >
             {en.common.delete}
           </button>
           <button
             type="submit"
-            className="bg-fg text-bg h-12 rounded-full font-bold"
+            className="bg-card-fg text-card font-display h-12 rounded-full text-[17px] font-semibold"
           >
             {en.common.save}
           </button>

@@ -109,15 +109,23 @@ export const en = {
   },
   friends: {
     title: "Saved friends",
-    intro:
-      "Names you add to bills are saved on this phone so you can add them with one tap.",
+    titleTop: "Saved",
+    titleBottom: "friends",
+    countOne: "1 name, on this phone only",
+    countOther: "{n} names, on this phone only",
+    searchLabel: "Search friends",
+    search: "Search names",
+    noMatch: "No saved name matches “{q}”.",
     empty:
       "No saved friends yet. They appear here after you add people to a bill.",
-    used: "Added {n}×",
+    usedOne: "Added 1 time",
+    used: "Added {n} times",
     edit: "Edit {name}",
     rename: "Name",
     renameNote: "Renaming doesn't change past bills.",
     deleteConfirm: "Delete {name} from saved friends?",
+    footer:
+      "Most-used names show first as Quick add chips. Renaming here doesn't change past bills.",
   },
   editor: {
     noBill: "That bill isn't on this phone anymore.",
