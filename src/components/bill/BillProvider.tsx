@@ -11,7 +11,7 @@ import {
   type ReactNode,
 } from "react";
 import { en } from "@/i18n/en";
-import type { StoredBill } from "@/lib/bill";
+import { ensureAnimals, type StoredBill } from "@/lib/bill";
 import { getBill, getSetting, putBill } from "@/lib/storage/db";
 import { clearPending, flushPending, savePending } from "@/lib/storage/pending";
 
@@ -48,8 +48,11 @@ export function BillProvider({ children }: { children: ReactNode }) {
       .then(() => getSetting("currentBillId"))
       .then((id) => (id ? getBill(id) : undefined))
       .then(
-        (bill) => {
+        (stored) => {
           if (cancelled) return;
+          // Bills saved before animals existed get them now (FR-3b).
+          const bill = stored && ensureAnimals(stored);
+          if (bill && bill !== stored) putBill(bill).catch(() => undefined);
           latest.current = bill ?? null;
           setState(bill ? { status: "ready", bill } : { status: "missing" });
         },

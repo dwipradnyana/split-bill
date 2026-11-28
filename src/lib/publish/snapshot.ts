@@ -1,5 +1,6 @@
 import { calculateBill, type Bill, type Payer } from "../calc";
 import { isCurrencyCode } from "../money";
+import { isAnimal } from "../bill/animals";
 import type { StoredBill } from "../bill/model";
 import type { Snapshot } from "./types";
 
@@ -29,7 +30,11 @@ export function toSnapshot(bill: StoredBill): Snapshot {
     title: bill.title,
     date: bill.date,
     currency: bill.currency,
-    people: bill.people.map((p) => ({ id: p.id, name: p.name })),
+    people: bill.people.map((p) =>
+      p.animal
+        ? { id: p.id, name: p.name, animal: p.animal }
+        : { id: p.id, name: p.name },
+    ),
     items: bill.items.map((i) => ({
       id: i.id,
       name: i.name,
@@ -113,7 +118,11 @@ export function parseSnapshot(input: unknown): Snapshot | null {
   const people: Snapshot["people"] = [];
   for (const p of input.people) {
     if (!isObj(p) || !isStr(p.id, 64) || !isStr(p.name)) return null;
-    people.push({ id: p.id, name: p.name });
+    people.push(
+      isAnimal(p.animal)
+        ? { id: p.id, name: p.name, animal: p.animal }
+        : { id: p.id, name: p.name },
+    );
   }
 
   const items: Snapshot["items"] = [];

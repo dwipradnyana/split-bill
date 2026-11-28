@@ -87,6 +87,25 @@ describe("snapshot", () => {
     };
     expect(toSnapshot(b).payers).toHaveLength(2);
   });
+  it("publishes a valid animal and drops an unknown one (FR-3b)", () => {
+    const b = bill();
+    b.people = [
+      { id: "a", name: "Ayu", animal: "cat" },
+      { id: "b", name: "Budi" },
+    ];
+    const s = toSnapshot(b);
+    expect(s.people[0].animal).toBe("cat");
+    expect(parseSnapshot(s)?.people[0].animal).toBe("cat");
+    for (const bad of ["dragon", 3]) {
+      const dirty = {
+        ...s,
+        people: [{ ...s.people[0], animal: bad }, s.people[1]],
+      } as unknown;
+      const parsed = parseSnapshot(dirty);
+      expect(parsed).not.toBeNull();
+      expect(parsed?.people[0]).not.toHaveProperty("animal");
+    }
+  });
   it("accepts its own output and drops extra fields", () => {
     const s = toSnapshot(bill());
     const dirty = { ...s, owner: "me", bank: "123" } as unknown;

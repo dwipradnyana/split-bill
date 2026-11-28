@@ -1,6 +1,7 @@
 import type { Bill, Payer } from "../calc";
 import { minorDigits } from "../money";
 import type { PublishedInfo } from "../publish/types";
+import { isAnimal, nextAnimal, type AnimalKind } from "./animals";
 import { nameKey, normalizeName } from "./names";
 
 /**
@@ -97,14 +98,44 @@ export function addPerson(
   bill: StoredBill,
   rawName: string,
   id: string,
+  animal?: AnimalKind,
 ): NameResult {
   const name = normalizeName(rawName);
   if (!name) return { ok: false, reason: "empty" };
   if (isTaken(bill, name)) return { ok: false, reason: "duplicate" };
+  const kind = animal ?? nextAnimal(bill.people.map((p) => p.animal));
   return {
     ok: true,
-    bill: { ...bill, people: [...bill.people, { id, name }] },
+    bill: { ...bill, people: [...bill.people, { id, name, animal: kind }] },
   };
+}
+
+/** Changes a person's animal avatar (FR-3b). */
+export function setPersonAnimal(
+  bill: StoredBill,
+  personId: string,
+  animal: AnimalKind,
+): StoredBill {
+  return {
+    ...bill,
+    people: bill.people.map((p) => (p.id === personId ? { ...p, animal } : p)),
+  };
+}
+
+/**
+ * Gives an animal to everyone saved before animals existed (or with an
+ * unknown one). Returns the same bill when nothing changes.
+ */
+export function ensureAnimals(bill: StoredBill): StoredBill {
+  if (bill.people.every((p) => isAnimal(p.animal))) return bill;
+  const used: AnimalKind[] = bill.people.map((p) => p.animal).filter(isAnimal);
+  const people = bill.people.map((p) => {
+    if (isAnimal(p.animal)) return p;
+    const animal = nextAnimal(used);
+    used.push(animal);
+    return { ...p, animal };
+  });
+  return { ...bill, people };
 }
 
 export function renamePerson(

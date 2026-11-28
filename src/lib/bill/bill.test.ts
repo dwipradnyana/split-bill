@@ -74,7 +74,7 @@ describe("dates and titles (FR-1)", () => {
       title: "Bill 20 Nov 2026 (copy)",
       createdAt: 2000,
     });
-    expect(copy.people).toEqual([{ id: "ayu", name: "Ayu" }]);
+    expect(copy.people).toEqual([{ id: "ayu", name: "Ayu", animal: "fox" }]);
   });
 
   it("does not copy the original's view link or owner token (FR-38)", () => {

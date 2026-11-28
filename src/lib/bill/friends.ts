@@ -1,3 +1,4 @@
+import type { AnimalKind } from "./animals";
 import { nameKey, normalizeName } from "./names";
 
 /** A name saved on this device for quick reuse (FR-4 – FR-6). */
@@ -7,6 +8,8 @@ export interface Friend {
   /** How many times this name was added to a bill. */
   uses: number;
   lastUsed: number;
+  /** The animal this friend gets on new bills (FR-3b). */
+  animal?: AnimalKind;
 }
 
 /** Most-used first, then most recent, then by name (FR-5). */
@@ -44,13 +47,15 @@ export function recordFriend(
   rawName: string,
   now: number,
   newId: () => string,
+  animal?: AnimalKind,
 ): Friend | null {
   const name = normalizeName(rawName);
   if (!name) return null;
   const existing = friends.find((f) => nameKey(f.name) === nameKey(name));
+  const extra = animal ? { animal } : {};
   return existing
-    ? { ...existing, uses: existing.uses + 1, lastUsed: now }
-    : { id: newId(), name, uses: 1, lastUsed: now };
+    ? { ...existing, uses: existing.uses + 1, lastUsed: now, ...extra }
+    : { id: newId(), name, uses: 1, lastUsed: now, ...extra };
 }
 
 /** Renames a saved friend; past bills keep the old name (FR-6). */
