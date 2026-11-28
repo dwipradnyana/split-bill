@@ -27,6 +27,11 @@ test("publish a bill, update it, then unpublish", async ({ page, context }) => {
   await page.getByRole("link", { name: "Next: items" }).click();
   await addItem(page, "Nasi", "40.000");
   await page.goto("/bill/share");
+  // The preview is drawn in the browser, so once it shows the page is
+  // hydrated and its buttons respond (WebKit can lag under load).
+  await expect(
+    page.getByRole("img", { name: "Bill image preview" }),
+  ).toBeVisible();
 
   // Publish (FR-26).
   await page.getByRole("button", { name: "Create view link" }).click();
