@@ -57,7 +57,7 @@ for (const scheme of ["light", "dark"] as const) {
     await scan(page, "add-item sheet");
     await page.keyboard.press("Escape");
 
-    await page.getByRole("link", { name: "Next: extras" }).click();
+    await page.getByRole("link", { name: "Next: extras & who paid" }).click();
     await page.getByRole("button", { name: "Add tax or service" }).click();
     await scan(page, "charge sheet");
     await page.keyboard.press("Escape");

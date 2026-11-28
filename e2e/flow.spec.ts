@@ -25,23 +25,31 @@ test("build a bill, reload, and see the right split", async ({ page }) => {
 
   // Items: next is blocked until everything is assigned (FR-12).
   await expect(
-    page.getByRole("button", { name: "Next: extras" }),
+    page.getByRole("button", { name: "Add at least one item to continue" }),
   ).toBeDisabled();
   await addItem(page, "Nasi Goreng", "40.000");
   await addItem(page, "Es Teh", "10.000");
   await addItem(page, "Sate", "50.000");
   await addItem(page, "Appetizer", "30.000");
-  await expect(page.getByText("4 item(s) need someone assigned")).toBeVisible();
+  await expect(
+    page.getByText("4 items need someone. Tap who had them."),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Assign every item to continue" }),
+  ).toBeDisabled();
 
   await page.getByRole("button", { name: "Ayu had Nasi Goreng" }).click();
   await page.getByRole("button", { name: "Budi had Es Teh" }).click();
   await page.getByRole("button", { name: "Citra had Sate" }).click();
+  await expect(
+    page.getByText("1 item needs someone. Who had the Appetizer?"),
+  ).toBeVisible();
   await page
     .getByRole("listitem")
     .filter({ hasText: "Appetizer" })
     .getByRole("button", { name: "Everyone" })
     .click();
-  await expect(page.getByText(/need someone assigned/)).toBeHidden();
+  await expect(page.getByText(/needs? someone/)).toBeHidden();
 
   // Nothing is lost on reload (FR-35).
   await page.reload();
@@ -49,7 +57,7 @@ test("build a bill, reload, and see the right split", async ({ page }) => {
     page.getByRole("button", { name: "Citra had Sate" }),
   ).toHaveAttribute("aria-pressed", "true");
 
-  await page.getByRole("link", { name: "Next: extras" }).click();
+  await page.getByRole("link", { name: "Next: extras & who paid" }).click();
   await expect(page).toHaveURL(/\/bill\/extras$/);
 
   // Extras: 10% service, then 10% tax on subtotal + service (FR-14).
