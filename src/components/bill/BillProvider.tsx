@@ -85,7 +85,7 @@ export function BillProvider({ children }: { children: ReactNode }) {
   }, []);
 
   if (state.status === "loading") {
-    return <p className="text-muted p-6">{en.common.loading}</p>;
+    return <p className="p-6 font-bold">{en.common.loading}</p>;
   }
   if (state.status === "missing") {
     return (

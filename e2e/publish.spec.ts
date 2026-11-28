@@ -54,6 +54,18 @@ test("publish a bill, update it, then unpublish", async ({ page, context }) => {
     viewer.getByRole("heading", { level: 1, name: "Dinner at Warung X" }),
   ).toBeVisible();
   await expect(viewer.getByText("IDR 40,000").first()).toBeVisible();
+  await expect(
+    viewer.getByText("Find your name to see what you owe and why."),
+  ).toBeVisible();
+  for (const n of ["Ayu", "Budi"])
+    await expect(
+      viewer.locator("details").filter({ hasText: n }).first(),
+    ).toBeVisible();
+  await expect(
+    viewer.getByText(
+      "Pay each other directly. Split Bill never handles money.",
+    ),
+  ).toBeVisible();
   await expect(viewer.getByText(/Last updated/)).toBeVisible();
   await expect(viewer.getByText(/Available until/)).toBeVisible();
   await expect(viewer.locator('meta[name="robots"]')).toHaveAttribute(
@@ -110,6 +122,9 @@ test("a link that never existed shows the unavailable page", async ({
   await expect(
     page.getByRole("heading", { name: "This bill is no longer available" }),
   ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Split your own bill" }),
+  ).toHaveAttribute("href", "/");
   await page.goto("/b/short");
   await expect(
     page.getByRole("heading", { name: "This bill is no longer available" }),

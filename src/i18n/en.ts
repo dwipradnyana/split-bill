@@ -233,13 +233,19 @@ export const en = {
     failed: "Something went wrong. Try again.",
   },
   view: {
+    viewOnly: "View only",
+    meta: "{date} · {n}",
+    findYourName: "Find your name to see what you owe and why.",
     lastUpdated: "Last updated {date}",
     availableUntil: "Available until {date}",
+    footerDates: "Last updated {updated} · Available until {until}",
+    noMoney: "Pay each other directly. Split Bill never handles money.",
+    grandTotal: "Grand total",
     unavailableTitle: "This bill is no longer available",
     unavailableBody:
-      "The link may have expired or the owner removed it. Ask them to share it again.",
+      "The link has expired or was turned off. Ask whoever shared it to send a new one.",
+    splitYourOwn: "Split your own bill",
     ogDescription: "Total {amount} · {n}",
-    readOnly: "Read-only view",
     notFinal:
       "Who pays whom isn't final yet. The payments recorded don't add up to the total.",
   },
