@@ -1,5 +1,15 @@
+import { BillToucan } from "@/components/mascot/BillToucan";
+import { Critter } from "@/components/mascot/Critter";
+import { breakdown } from "@/components/bill/PersonCard";
 import { en } from "@/i18n/en";
-import { displayTitle, formatBillDate, type StoredBill } from "@/lib/bill";
+import { fill } from "@/i18n/fill";
+import {
+  animalFor,
+  animalStyle,
+  displayTitle,
+  formatBillDate,
+  type StoredBill,
+} from "@/lib/bill";
 import type { BillResult, Item } from "@/lib/calc";
 import { formatAmount } from "@/lib/money";
 
@@ -7,33 +17,26 @@ import { formatAmount } from "@/lib/money";
 export const CARD_WIDTH = 1080;
 
 /**
- * Fixed light palette: the image always uses a light theme so it reads well
- * in chat, whatever the app theme is (NFR-5). Text sizes never shrink; long
+ * Fixed light palette (design Version 3): the image always uses a light
+ * theme so it reads well in chat (NFR-5). Text sizes never shrink; long
  * bills just get taller (FR-25).
  */
 const C = {
-  bg: "#f2f1ec",
-  card: "#ffffff",
-  line: "#dedcd4",
-  text: "#111114",
-  muted: "#5c5c66",
-  accent: "#c6f432",
-  onAccent: "#0b0b0f",
+  bg: "#FFF6E9",
+  card: "#FFFFFF",
+  ink: "#1C1530",
+  sub: "#5A5170",
+  line: "#E5DCCB",
+  header: "#138A55",
 };
 
-const font =
-  'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
-
-function portion(sharedBy: number): string {
-  if (sharedBy <= 1) return "";
-  return sharedBy === 2 ? "½" : `1/${sharedBy}`;
-}
+const display = "var(--font-fredoka), system-ui, sans-serif";
+const body = "var(--font-nunito), system-ui, sans-serif";
 
 /**
  * The shareable bill card (FR-21, FR-22). Rendered off-screen and turned
- * into a PNG. Uses inline styles only, so the image never depends on the
- * app theme or on Tailwind classes. No payment details (FR-23).
- * `footer` is the slot for the view link (Phase 4).
+ * into a PNG. Inline styles only, so the image never depends on the screen
+ * colors or on Tailwind classes. No payment details (FR-23).
  */
 export function BillCard({
   bill,
@@ -43,19 +46,19 @@ export function BillCard({
 }: {
   bill: StoredBill;
   result: BillResult;
+  /** The view link, when there is one. */
   footer?: string;
   locale?: string;
 }) {
-  const money = (n: number) => formatAmount(n, bill.currency, locale);
-  const name = (id: string) =>
-    bill.people.find((p) => p.id === id)?.name ?? "?";
+  const money = (n: number) =>
+    `${bill.currency} ${formatAmount(n, bill.currency, locale)}`;
+  const index = (id: string) => bill.people.findIndex((p) => p.id === id);
+  const name = (id: string) => bill.people[index(id)]?.name ?? "?";
+  const animal = (id: string) =>
+    animalFor(bill.people[index(id)] ?? {}, Math.max(index(id), 0));
   const itemById = new Map<string, Item>(bill.items.map((i) => [i.id, i]));
 
-  const row = (
-    label: string,
-    value: string,
-    opts: { bold?: boolean; muted?: boolean } = {},
-  ) => (
+  const row = (label: string, value: string, bold = false) => (
     <div
       style={{
         display: "flex",
@@ -63,27 +66,13 @@ export function BillCard({
         gap: 24,
         fontSize: 32,
         lineHeight: 1.35,
-        fontWeight: opts.bold ? 700 : 500,
-        color: opts.muted ? C.muted : C.text,
+        fontWeight: bold ? 800 : 700,
       }}
     >
-      <span>{label}</span>
-      <span
-        style={{ fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}
-      >
-        {value}
-      </span>
+      <span style={{ overflowWrap: "anywhere" }}>{label}</span>
+      <span style={{ whiteSpace: "nowrap" }}>{value}</span>
     </div>
   );
-
-  const panel = {
-    background: C.card,
-    borderRadius: 40,
-    padding: 40,
-    display: "flex",
-    flexDirection: "column",
-    gap: 16,
-  } as const;
 
   return (
     <div
@@ -91,140 +80,169 @@ export function BillCard({
         width: CARD_WIDTH,
         boxSizing: "border-box",
         background: C.bg,
-        color: C.text,
-        fontFamily: font,
-        padding: 48,
+        color: C.ink,
+        fontFamily: body,
+        fontVariantNumeric: "tabular-nums",
         display: "flex",
         flexDirection: "column",
         gap: 28,
+        paddingBottom: 48,
       }}
     >
-      <header style={{ padding: "8px 8px 0" }}>
-        <div
-          style={{
-            fontSize: 64,
-            fontWeight: 800,
-            lineHeight: 1.1,
-            letterSpacing: "-0.02em",
-            overflowWrap: "anywhere",
-          }}
-        >
-          {displayTitle(bill)}
-        </div>
-        <div style={{ fontSize: 30, color: C.muted, marginTop: 12 }}>
-          {formatBillDate(bill.date)} · {bill.currency}
+      <header
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: 20,
+          padding: "40px 48px",
+          background: C.header,
+          color: "#FFFFFF",
+        }}
+      >
+        <BillToucan pose="party" size={200} />
+        <div style={{ minWidth: 0 }}>
+          <div
+            style={{
+              fontFamily: display,
+              fontSize: 64,
+              fontWeight: 700,
+              lineHeight: 1.1,
+              overflowWrap: "anywhere",
+            }}
+          >
+            {displayTitle(bill)}
+          </div>
+          <div style={{ fontSize: 34, fontWeight: 700, marginTop: 10 }}>
+            {formatBillDate(bill.date)} · {money(result.total)}
+          </div>
         </div>
       </header>
 
-      {result.people.map((p) => (
-        <section key={p.personId} style={panel}>
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "baseline",
-              gap: 24,
-            }}
-          >
-            <span
+      <div
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          gap: 24,
+          padding: "0 48px",
+        }}
+      >
+        {result.people.map((p) => {
+          const kind = animal(p.personId);
+          return (
+            <section
+              key={p.personId}
               style={{
-                fontSize: 44,
-                fontWeight: 800,
-                overflowWrap: "anywhere",
+                background: animalStyle(kind).card,
+                borderRadius: 48,
+                padding: 36,
+                display: "flex",
+                flexDirection: "column",
+                gap: 14,
               }}
             >
-              {name(p.personId)}
-            </span>
-            <span
-              style={{
-                fontSize: 52,
-                fontWeight: 800,
-                background: C.accent,
-                color: C.onAccent,
-                borderRadius: 999,
-                padding: "6px 28px",
-                whiteSpace: "nowrap",
-                fontVariantNumeric: "tabular-nums",
-              }}
-            >
-              {money(p.total)}
-            </span>
+              <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
+                <Critter kind={kind} size={88} bg={C.bg} />
+                <span
+                  style={{
+                    flex: 1,
+                    minWidth: 0,
+                    fontFamily: display,
+                    fontSize: 46,
+                    fontWeight: 600,
+                    overflowWrap: "anywhere",
+                  }}
+                >
+                  {name(p.personId)}
+                </span>
+                <span
+                  style={{
+                    fontFamily: display,
+                    fontSize: 54,
+                    fontWeight: 700,
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  {money(p.total)}
+                </span>
+              </div>
+              <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+                {breakdown(p, itemById, money).map((l, i) => (
+                  <div key={i}>{row(l.label, l.amount)}</div>
+                ))}
+              </div>
+            </section>
+          );
+        })}
+
+        <section
+          style={{
+            background: C.ink,
+            color: "#FFFFFF",
+            borderRadius: 40,
+            padding: 36,
+            display: "flex",
+            flexDirection: "column",
+            gap: 10,
+          }}
+        >
+          <div style={{ fontFamily: display, fontSize: 40, fontWeight: 600 }}>
+            {en.card.settle}
           </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-            {p.items.map((s) => {
-              const item = itemById.get(s.itemId);
-              const frac = portion(s.sharedBy);
-              const label = `${item?.name ?? "?"}${
-                item && item.quantity > 1 ? ` ×${item.quantity}` : ""
-              }${frac ? ` ${frac}` : ""}`;
-              return <div key={s.itemId}>{row(label, money(s.amount))}</div>;
-            })}
+          {result.settlement.length === 0 ? (
+            <div style={{ fontSize: 32, fontWeight: 700 }}>
+              {result.issues.some((i) => i.type === "payerMismatch")
+                ? en.card.notFinal
+                : en.card.nobodyPays}
+            </div>
+          ) : (
+            result.settlement.map((t, i) => (
+              <div key={i}>
+                {row(`${name(t.from)} → ${name(t.to)}`, money(t.amount), true)}
+              </div>
+            ))
+          )}
+        </section>
+
+        <section
+          style={{
+            background: C.card,
+            borderRadius: 40,
+            padding: 36,
+            display: "flex",
+            flexDirection: "column",
+            gap: 6,
+          }}
+        >
+          <div style={{ fontFamily: display, fontSize: 40, fontWeight: 600 }}>
+            {en.card.billTotals}
           </div>
+          {row(en.card.subtotal, money(result.subtotal))}
+          {result.discount > 0 &&
+            row(en.card.discount, `−${money(result.discount)}`)}
+          {result.service > 0 && row(en.card.service, money(result.service))}
+          {result.tax > 0 && row(en.card.tax, money(result.tax))}
           <div
             style={{
-              borderTop: `2px solid ${C.line}`,
-              paddingTop: 16,
-              display: "flex",
-              flexDirection: "column",
-              gap: 4,
+              borderTop: `3px dashed ${C.line}`,
+              marginTop: 8,
+              paddingTop: 12,
             }}
           >
-            {row(en.card.subtotal, money(p.itemsSubtotal), { muted: true })}
-            {p.discount > 0 &&
-              row(en.card.discount, `−${money(p.discount)}`, { muted: true })}
-            {p.service > 0 &&
-              row(en.card.service, money(p.service), { muted: true })}
-            {p.tax > 0 && row(en.card.tax, money(p.tax), { muted: true })}
+            {row(en.card.total, money(result.total), true)}
           </div>
         </section>
-      ))}
-
-      <section style={panel}>
-        <div style={{ fontSize: 36, fontWeight: 800 }}>
-          {en.card.billTotals}
-        </div>
-        {row(en.card.subtotal, money(result.subtotal), { muted: true })}
-        {result.discount > 0 &&
-          row(en.card.discount, `−${money(result.discount)}`, { muted: true })}
-        {result.service > 0 &&
-          row(en.card.service, money(result.service), { muted: true })}
-        {result.tax > 0 && row(en.card.tax, money(result.tax), { muted: true })}
-        <div style={{ borderTop: `2px solid ${C.line}`, paddingTop: 16 }}>
-          {row(en.card.total, `${bill.currency} ${money(result.total)}`, {
-            bold: true,
-          })}
-        </div>
-      </section>
-
-      <section style={panel}>
-        <div style={{ fontSize: 36, fontWeight: 800 }}>{en.card.settle}</div>
-        {result.settlement.length === 0 ? (
-          <div style={{ fontSize: 32, color: C.muted }}>
-            {result.issues.some((i) => i.type === "payerMismatch")
-              ? en.card.notFinal
-              : en.card.nobodyPays}
-          </div>
-        ) : (
-          result.settlement.map((t, i) => (
-            <div key={i}>
-              {row(`${name(t.from)} → ${name(t.to)}`, money(t.amount), {
-                bold: true,
-              })}
-            </div>
-          ))
-        )}
-      </section>
+      </div>
 
       <footer
         style={{
-          textAlign: "center",
+          padding: "0 56px",
           fontSize: 28,
-          color: C.muted,
-          padding: "0 8px 8px",
+          fontWeight: 800,
+          color: C.sub,
           overflowWrap: "anywhere",
         }}
       >
-        {footer ?? en.card.footer}
+        {footer ? fill(en.card.details, { link: footer }) : en.card.footer}
       </footer>
     </div>
   );

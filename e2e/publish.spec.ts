@@ -33,16 +33,19 @@ test("publish a bill, update it, then unpublish", async ({ page, context }) => {
     page.getByRole("img", { name: "Bill image preview" }),
   ).toBeVisible();
 
-  // Publish (FR-26).
+  // Publish (FR-26): optional, with a privacy note.
+  await expect(page.getByText("Want a link too?")).toBeVisible();
+  await expect(
+    page.getByRole("img", { name: "Bill image preview" }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Create view link" }).click();
   const panel = page.getByRole("region", { name: "View link" });
   const linkText = panel.getByText(/\/b\/[0-9A-Za-z]{10}$/);
   await expect(linkText).toBeVisible();
   const link = (await linkText.textContent())!.trim();
-  await expect(
-    page.getByText("The link shows the latest version."),
-  ).toBeVisible();
-  await expect(page.getByText(/Available until/)).toBeVisible();
+  await expect(panel.getByText(/^Read-only · available until/)).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Copy link" })).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Unpublish" })).toBeVisible();
 
   // Friends open the read-only page (FR-27, FR-28, NFR-11).
   const viewer = await context.newPage();
@@ -69,13 +72,13 @@ test("publish a bill, update it, then unpublish", async ({ page, context }) => {
   await addItem(page, "Teh", "10.000");
   await page.goto("/bill/share");
   await expect(
-    page.getByText("You changed the bill since the link was updated."),
+    page.getByText(
+      "You changed the bill after sharing. Update the link, then share the new image.",
+    ),
   ).toBeVisible();
   await page.getByRole("button", { name: "Update link" }).click();
   await expect(page.getByText("Link updated.")).toBeVisible();
-  await expect(
-    page.getByText("The link shows the latest version."),
-  ).toBeVisible();
+  await expect(page.getByText(/You changed the bill/)).toBeHidden();
 
   await viewer.reload();
   await expect(viewer.getByText("IDR 50,000").first()).toBeVisible();

@@ -11,6 +11,9 @@ const paths = {
   more: "M5 12h.01M12 12h.01M19 12h.01",
   chevronDown: "M6 9l6 6 6-6",
   chevronRight: "M9 6l6 6-6 6",
+  download: "M12 4v11M7 10l5 5 5-5M5 20h14",
+  copy: "M9 9h10v10H9zM5 15V5h10",
+  chat: "M4 19l1.5-4A8 8 0 1 1 9 18.5z",
   camera:
     "M4 8h3l2-3h6l2 3h3v11H4zM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z",
   pencil: "M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4",

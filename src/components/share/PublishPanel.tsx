@@ -85,100 +85,118 @@ export function PublishPanel({
   }
 
   const btn =
-    "flex h-12 w-full items-center justify-center rounded-full text-base font-bold disabled:opacity-60";
+    "font-display flex h-[52px] w-full items-center justify-center rounded-full text-[17px] font-semibold disabled:opacity-60";
+  const small =
+    "h-11 rounded-full border-2 text-[13px] font-extrabold disabled:opacity-60";
 
   return (
     <section
       aria-labelledby="publish-h"
-      className="bg-card flex flex-col gap-3 rounded-3xl p-4"
+      className="bg-card text-card-fg shadow-chunk flex flex-col gap-2.5 rounded-[26px] p-4"
     >
-      <h2
-        id="publish-h"
-        className="font-display text-xl font-bold tracking-[-0.02em]"
-      >
-        {en.publish.title}
-      </h2>
-
       {!info || !link ? (
         <>
-          <p className="text-muted text-sm">{en.publish.intro}</p>
+          <h2
+            id="publish-h"
+            className="font-display flex flex-wrap items-baseline gap-2 text-xl font-semibold"
+          >
+            <span className="sr-only">{en.publish.title}: </span>
+            {en.publish.wantTitle}
+            <span className="text-card-sub font-sans text-[13px] font-extrabold">
+              {en.publish.optional}
+            </span>
+          </h2>
+          <p className="text-card-sub text-[13px] leading-[1.45] font-bold">
+            {en.publish.intro}
+          </p>
           <button
             type="button"
             onClick={create}
             disabled={busy !== null}
-            className={`${btn} bg-accent text-on-accent`}
+            className={`${btn} border-card-fg border-2`}
           >
             {busy === "create" ? en.publish.creating : en.publish.create}
           </button>
         </>
       ) : (
         <>
-          <p className="text-muted text-[13px] font-semibold">
-            {en.publish.linkLabel}
-          </p>
-          <p className="bg-soft rounded-2xl px-4 py-3 text-sm font-semibold [overflow-wrap:anywhere]">
-            {link}
-          </p>
-          <button
-            type="button"
-            onClick={onCopyLink}
-            className={`${btn} bg-fg text-bg`}
-          >
-            {en.publish.copyLink}
-          </button>
-
-          <p
-            role="status"
-            className={`text-[13px] font-semibold ${changed ? "text-warn" : "text-muted"}`}
-          >
-            {changed ? en.publish.changed : en.publish.upToDate}
-          </p>
           {changed && (
+            <p
+              role="status"
+              className="bg-warn-bg text-warn-fg rounded-[14px] px-3 py-2.5 text-[13px] font-extrabold"
+            >
+              {en.publish.changed}
+            </p>
+          )}
+          <h2 id="publish-h" className="font-display text-xl font-semibold">
+            {en.publish.title}
+          </h2>
+          <div className="bg-field flex h-[52px] items-center gap-2 rounded-full pr-1.5 pl-4">
+            <span className="min-w-0 flex-1 truncate text-[15px] font-extrabold">
+              {link}
+            </span>
+            <button
+              type="button"
+              onClick={onCopyLink}
+              className="bg-card-fg text-card font-display h-10 shrink-0 rounded-full px-3.5 text-[15px] font-semibold"
+            >
+              {en.publish.copyLink}
+            </button>
+          </div>
+          <p className="text-card-sub text-[13px] font-bold">
+            {changed
+              ? fill(en.publish.metaChanged, {
+                  updated: formatDay(info.updatedAt),
+                  date: formatDay(info.expiresAt),
+                })
+              : fill(en.publish.metaLive, { date: formatDay(info.expiresAt) })}
+          </p>
+          {soon && (
+            <p
+              role="status"
+              className="bg-warn-bg text-warn-fg rounded-[14px] px-3 py-2.5 text-[13px] font-extrabold"
+            >
+              {fill(en.publish.expiresSoon, {
+                date: formatDay(info.expiresAt),
+              })}
+            </p>
+          )}
+          <div className="grid grid-cols-3 gap-1.5">
+            <button
+              type="button"
+              onClick={refresh}
+              disabled={busy !== null || !changed}
+              className={`${small} ${
+                changed
+                  ? "border-card-fg bg-card-fg text-card"
+                  : "border-line text-card-fg"
+              }`}
+            >
+              {busy === "update" ? en.publish.updating : en.publish.update}
+            </button>
             <button
               type="button"
               onClick={refresh}
               disabled={busy !== null}
-              className={`${btn} bg-accent text-on-accent`}
+              className={`${small} border-line text-card-fg`}
             >
-              {busy === "update" ? en.publish.updating : en.publish.update}
+              {en.publish.extend}
             </button>
-          )}
-
-          <p className="text-muted text-[13px]">
-            {fill(en.publish.until, { date: formatDay(info.expiresAt) })}
-          </p>
-          {soon && (
-            <>
-              <p role="status" className="text-warn text-[13px] font-semibold">
-                {fill(en.publish.expiresSoon, {
-                  date: formatDay(info.expiresAt),
-                })}
-              </p>
-              <button
-                type="button"
-                onClick={refresh}
-                disabled={busy !== null}
-                className={`${btn} bg-card2`}
-              >
-                {en.publish.extend}
-              </button>
-            </>
-          )}
-
-          <button
-            type="button"
-            onClick={() => setConfirming(true)}
-            disabled={busy !== null}
-            className={`${btn} bg-card2 text-warn`}
-          >
-            {en.publish.unpublish}
-          </button>
+            <button
+              type="button"
+              onClick={() => setConfirming(true)}
+              disabled={busy !== null}
+              className={`${small} border-line text-bad-fg`}
+            >
+              {en.publish.unpublish}
+            </button>
+          </div>
         </>
       )}
 
       <p
         role={message?.bad ? "alert" : "status"}
-        className={`min-h-4 text-[13px] font-semibold empty:hidden ${message?.bad ? "text-warn" : "text-muted"}`}
+        className={`text-[13px] font-extrabold empty:hidden ${message?.bad ? "text-bad-fg" : "text-card-sub"}`}
       >
         {message?.text}
       </p>
