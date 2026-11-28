@@ -64,11 +64,9 @@ for (const scheme of ["light", "dark"] as const) {
     await scan(page, "extras");
 
     await page.getByRole("link", { name: "Next: summary" }).click();
-    await page
-      .getByRole("group")
-      .first()
-      .evaluate(() => undefined)
-      .catch(() => undefined);
+    await expect(
+      page.getByRole("heading", { level: 1, name: /damage!/ }),
+    ).toBeVisible();
     await scan(page, "summary");
 
     await page.getByRole("link", { name: "Next: share" }).click();

@@ -90,10 +90,10 @@ export function BillProvider({ children }: { children: ReactNode }) {
   if (state.status === "missing") {
     return (
       <div className="flex flex-col items-start gap-4 p-6">
-        <p>{en.editor.noBill}</p>
+        <p className="font-bold">{en.editor.noBill}</p>
         <Link
           href="/"
-          className="bg-accent text-on-accent rounded-full px-5 py-3 font-bold"
+          className="bg-btn-bg text-btn-fg font-display rounded-full px-5 py-3 font-semibold"
         >
           {en.editor.goHome}
         </Link>
@@ -105,7 +105,7 @@ export function BillProvider({ children }: { children: ReactNode }) {
       {saveError && (
         <p
           role="alert"
-          className="bg-warn text-bg px-4 py-2 text-sm font-semibold"
+          className="bg-bad-bg text-bad-fg px-4 py-2 text-sm font-extrabold"
         >
           {en.errors.storage}
         </p>

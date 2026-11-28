@@ -194,10 +194,10 @@ export function ShareScreen() {
                   {en.share.save}
                 </a>
               ) : (
-                <span className={`${tile} opacity-60`} aria-hidden="true">
+                <button type="button" disabled className={tile}>
                   <Icon name="download" size={22} />
                   {en.share.save}
-                </span>
+                </button>
               )}
               <button type="button" onClick={copyText} className={tile}>
                 <Icon name="copy" size={22} />
