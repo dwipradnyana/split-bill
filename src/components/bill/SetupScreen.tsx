@@ -153,11 +153,10 @@ export function SetupScreen() {
             <button
               type="button"
               onClick={() => setCurrencyOpen(true)}
-              aria-label={`${en.setup.currency}: ${currencyLabel(bill.currency)}`}
               className={`${fieldBox} flex h-14 items-center justify-between pr-3 pl-3.5`}
             >
               <span className="flex min-w-0 flex-col">
-                <span className={smallLabel}>{en.setup.currency}</span>
+                <span className={smallLabel}>{en.setup.currency}</span>{" "}
                 <span className="truncate text-[15px] font-extrabold">
                   {currencyLabel(bill.currency)}
                 </span>

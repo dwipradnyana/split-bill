@@ -150,7 +150,8 @@ export const en = {
     needAssigned: "Assign every item to continue",
   },
   extras: {
-    title: "Extras & who paid",
+    titleTop: "Extras &",
+    titleBottom: "who paid",
     total: "Total",
     charges: "Tax & service",
     discounts: "Discounts",
@@ -185,12 +186,14 @@ export const en = {
     receiptMismatchLess:
       "The app total is {diff} higher than the receipt. Check items and extras.",
     paidTitle: "Who paid?",
-    paidOne: "Paid the whole bill",
+    paidOne: "One person",
+    paidOneNote: "{name} paid the whole bill, whatever the total becomes.",
+    paidIn: "amounts in {currency}",
     paidSeveral: "Several people paid",
     paidAmount: "{name} paid",
     paidSum: "Paid so far",
-    paidMismatchLess: "{diff} still missing from what was paid.",
-    paidMismatchMore: "{diff} more was paid than the bill total.",
+    paidMismatchLess: "Paid so far {paid} of {total} · {diff} short",
+    paidMismatchMore: "Paid so far {paid} of {total} · {diff} over",
     paidOk: "Payments add up to the total.",
     discountCapped:
       "Discount is bigger than the items. It's capped at the subtotal.",

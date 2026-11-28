@@ -79,9 +79,20 @@ test("build a bill, reload, and see the right split", async ({ page }) => {
   await expect(page.getByText("Matches the receipt.")).toBeVisible();
 
   // Several payers must add up to the total (FR-18).
+  await expect(
+    page.getByRole("button", { name: "One person" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(
+    page.getByText("Ayu paid the whole bill, whatever the total becomes."),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Several people paid" }).click();
+  await expect(
+    page.getByRole("button", { name: "Several people paid" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  for (const n of ["Ayu", "Budi", "Citra"])
+    await expect(page.getByLabel(n + " paid")).toBeVisible();
   await page.getByLabel("Budi paid").fill("50.000");
-  await expect(page.getByText(/still missing|more was paid/)).toBeVisible();
+  await expect(page.getByText(/^Paid so far .* · .* over$/)).toBeVisible();
   await page.getByLabel("Budi paid").fill("");
   await expect(page.getByText("Payments add up to the total.")).toBeVisible();
 

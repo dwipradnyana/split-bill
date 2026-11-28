@@ -73,13 +73,13 @@ test("set up a bill, and it survives a reload (FR-1 – FR-3, FR-35)", async ({
   await expect(page.getByRole("button", { name: /^Edit / })).toHaveCount(2);
 
   // Currency picker with search (FR-2).
-  await page.getByRole("button", { name: /Currency: IDR/ }).click();
+  await page.getByRole("button", { name: /Currency IDR/ }).click();
   const sheet = page.getByRole("dialog", { name: "Currency" });
   await sheet.getByPlaceholder("Search currencies").fill("dollar");
   await sheet.getByRole("button", { name: /USD/ }).click();
   await expect(sheet).toBeHidden();
   await expect(
-    page.getByRole("button", { name: /Currency: USD/ }),
+    page.getByRole("button", { name: /Currency USD/ }),
   ).toBeVisible();
 
   await page.reload();
@@ -88,7 +88,7 @@ test("set up a bill, and it survives a reload (FR-1 – FR-3, FR-35)", async ({
   );
   await expect(page.getByRole("button", { name: "Edit Budi" })).toBeVisible();
   await expect(
-    page.getByRole("button", { name: /Currency: USD/ }),
+    page.getByRole("button", { name: /Currency USD/ }),
   ).toBeVisible();
 
   await page.getByRole("link", { name: "Next: items" }).click();
