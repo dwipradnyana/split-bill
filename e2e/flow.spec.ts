@@ -100,6 +100,17 @@ test("build a bill, reload, and see the right split", async ({ page }) => {
   await expect(page).toHaveURL(/\/bill\/summary$/);
 
   // Summary: Ayu paid everything, so Budi and Citra pay her back.
+  await expect(
+    page.getByRole("heading", { level: 1, name: /Here's the\s*damage!/ }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("img", { name: "Bill the toucan celebrating" }),
+  ).toBeVisible();
+  const ayu = page.getByRole("article").filter({ hasText: "Ayu" }).first();
+  await expect(ayu).toContainText(/Paid .* · Gets back/);
+  await expect(
+    page.getByRole("region", { name: "Who pays whom" }),
+  ).toBeVisible();
   await expect(page.getByText(/Budi → Ayu/)).toBeVisible();
   await expect(
     page.getByRole("listitem").filter({ hasText: /Budi → Ayu/ }),

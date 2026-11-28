@@ -38,6 +38,11 @@ export function BillView({
   const name = (id: string) =>
     bill.people.find((p) => p.id === id)?.name ?? "?";
   const itemById = new Map<string, Item>(bill.items.map((i) => [i.id, i]));
+  const withCurrency = (n: number) => `${bill.currency} ${money(n)}`;
+  const animal = (id: string) => {
+    const i = bill.people.findIndex((p) => p.id === id);
+    return animalFor(bill.people[i] ?? {}, Math.max(i, 0));
+  };
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-3 px-4 py-6">
@@ -65,13 +70,11 @@ export function BillView({
             <PersonCard
               person={p}
               name={name(p.personId)}
-              animal={animalFor(
-                bill.people.find((x) => x.id === p.personId) ?? {},
-                i,
-              )}
+              animal={animal(p.personId)}
               itemById={itemById}
-              money={money}
-              currency={bill.currency}
+              money={withCurrency}
+              expandable
+              open={i === 0}
             />
           </li>
         ))}
@@ -80,7 +83,8 @@ export function BillView({
       <SettleSection
         settlement={result.settlement}
         name={name}
-        money={money}
+        animal={animal}
+        money={withCurrency}
         emptyText={
           result.issues.some((i) => i.type === "payerMismatch")
             ? en.view.notFinal
