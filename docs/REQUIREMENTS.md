@@ -149,7 +149,7 @@ The owner takes a photo of the receipt, and an AI model reads it into the bill's
 
 **Capture**
 
-- FR-41: The **Start** screen (opened by "Start a new bill" on Home) offers two choices: **Scan the receipt** (with a one-line privacy note under it, see FR-49) and **Type it in**. Scanning opens the camera on phones (`<input type="file" accept="image/*" capture="environment">`); choosing an existing photo from the gallery also works.
+- FR-41: The **Start** screen (opened by "Start a new bill" on Home) offers two choices: **Scan the receipt** (with a one-line privacy note under it, see FR-49) and **Type it in**. Scanning uses `<input type="file" accept="image/*">` without a `capture` attribute, so the phone offers both **take a photo** and **choose from the gallery** (with `capture`, iPhone and Android open the camera only).
 - FR-42: The photo is resized in the browser to about 1600 px on the long side and compressed to JPEG before upload (target under 1.5 MB), so scanning is fast on mobile data.
 
 **Recognition**

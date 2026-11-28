@@ -146,14 +146,15 @@ export function StartScreen() {
     await save(bill);
   }
 
-  // One hidden file input for every way into the camera or gallery (FR-41).
+  // One hidden file input for the camera and the gallery (FR-41). No
+  // `capture` attribute: on iPhone and Android it would open the camera only,
+  // while without it the phone offers "take photo" and "photo library".
   const fileInput = (
     <input
       ref={inputRef}
       id={INPUT_ID}
       type="file"
       accept="image/*"
-      capture="environment"
       aria-label={en.start.scanTitle}
       {...(phase.kind === "idle" ? {} : { tabIndex: -1, "aria-hidden": true })}
       className="peer sr-only"

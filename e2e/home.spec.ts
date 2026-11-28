@@ -40,7 +40,8 @@ test("the Start screen offers scanning and typing (FR-41)", async ({
   const scan = page.getByLabel("Scan the receipt");
   await expect(scan).toHaveAttribute("type", "file");
   await expect(scan).toHaveAttribute("accept", "image/*");
-  await expect(scan).toHaveAttribute("capture", "environment");
+  // No `capture`: it would force the camera and hide the gallery on phones.
+  await expect(scan).not.toHaveAttribute("capture");
   await expect(scan).toBeEnabled();
   await page.getByRole("button", { name: /Type it in/ }).click();
   await expect(page).toHaveURL(/\/bill\/setup$/);
