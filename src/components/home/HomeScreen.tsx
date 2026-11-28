@@ -59,6 +59,15 @@ export function HomeScreen() {
     void reload();
   }, [reload]);
 
+  useEffect(() => {
+    // The theme picker is gone (design V3); drop its old saved choice.
+    try {
+      localStorage.removeItem("splitbill:theme");
+    } catch {
+      // Storage blocked: nothing to clean up.
+    }
+  }, []);
+
   async function guard(action: () => Promise<void>) {
     try {
       await action();
@@ -112,13 +121,6 @@ export function HomeScreen() {
             {en.home.title}
           </h1>
         </div>
-        <Link
-          href="/theme"
-          aria-label={en.home.changeTheme}
-          className="bg-card grid size-12 place-items-center rounded-full"
-        >
-          <span className="bg-accent size-[22px] rounded-full shadow-[0_0_0_4px_var(--soft)]" />
-        </Link>
       </header>
 
       {error && (

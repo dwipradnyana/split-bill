@@ -90,8 +90,6 @@ for (const scheme of ["light", "dark"] as const) {
 
     await page.goto("/friends");
     await scan(page, "friends");
-    await page.goto("/theme");
-    await scan(page, "theme");
     await page.goto("/");
     await scan(page, "home (with a bill)");
     expect(found).toEqual([]);

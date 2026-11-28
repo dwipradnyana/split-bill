@@ -1,61 +1,96 @@
 @import "tailwindcss";
 
 /*
- * Version 2 "Bento" tokens. The inline theme script in the layout overwrites
- * these on <html> with the owner's accent and appearance before first paint.
- * The values below are the lime defaults, used if scripts are off.
+ * Design Version 3 "Bill & friends" tokens. Each screen writes its own
+ * values for these (components/ui/Screen.tsx, lib/theme.ts); the ones below
+ * are Leaf, used by pages without a Screen. Dark mode follows the system.
  * Every text pair meets WCAG 2.1 AA (NFR-14, see src/lib/theme.test.ts).
  */
 :root {
-  --bg: #f2f1ec;
-  --card: #ffffff;
-  --card2: #e7e6e0;
-  --fg: #111114;
-  --muted: #5c5c66;
-  --line: #d9d8d1;
-  --warn: #8a5300;
-  --accent: #c6f432;
-  --on-accent: #0b0b0f;
-  --soft: rgba(198, 244, 50, 0.22);
-  --ink: #5f741f;
-  color-scheme: light;
+  --bg: #138753;
+  --fg: #ffffff;
+  --sub: #ffffff;
+  --glass: rgba(28, 21, 48, 0.18);
+  --card: #fff6e9;
+  --card-fg: #1c1530;
+  --card-sub: #5a5170;
+  --line: #e5dccb;
+  --field: #ffffff;
+  --btn-bg: #ffffff;
+  --btn-fg: #1c1530;
+  --accent: #138a55;
+  --on-accent: #ffffff;
+  --warn-bg: #fff1d6;
+  --warn-fg: #7a4a00;
+  --ok-bg: #d9f5df;
+  --ok-fg: #0b5a33;
+  --bad-bg: #ffe1dd;
+  --bad-fg: #9a1f14;
+  --ink: #1c1530;
+  --cream: #fff6e9;
+  color-scheme: light dark;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) {
-    --bg: #0b0b0f;
-    --card: #18181e;
-    --card2: #26262e;
-    --fg: #f5f5f7;
-    --muted: #a3a3ae;
-    --line: #33333d;
-    --warn: #ffb547;
-    --soft: rgba(198, 244, 50, 0.18);
-    --ink: #c6f432;
-    color-scheme: dark;
+  :root {
+    --bg: #17121f;
+    --fg: #fff6e9;
+    --sub: #ccc4bd;
+    --glass: rgba(255, 255, 255, 0.12);
+    --card: #251e33;
+    --card-fg: #fff6e9;
+    --card-sub: #bdb4cf;
+    --line: #3a3150;
+    --field: #302842;
+    --btn-bg: #138753;
+    --btn-fg: #ffffff;
+    --warn-bg: rgba(255, 176, 32, 0.14);
+    --warn-fg: #ffc965;
+    --ok-bg: rgba(76, 196, 107, 0.16);
+    --ok-fg: #8be3a2;
+    --bad-bg: rgba(255, 90, 78, 0.16);
+    --bad-fg: #ff9a8f;
   }
 }
 
 @theme inline {
   --color-bg: var(--bg);
-  --color-card: var(--card);
-  --color-card2: var(--card2);
   --color-fg: var(--fg);
-  --color-muted: var(--muted);
+  --color-sub: var(--sub);
+  --color-glass: var(--glass);
+  --color-card: var(--card);
+  --color-card-fg: var(--card-fg);
+  --color-card-sub: var(--card-sub);
   --color-line: var(--line);
-  --color-warn: var(--warn);
+  --color-field: var(--field);
+  --color-btn-bg: var(--btn-bg);
+  --color-btn-fg: var(--btn-fg);
   --color-accent: var(--accent);
   --color-on-accent: var(--on-accent);
-  --color-soft: var(--soft);
+  --color-warn-bg: var(--warn-bg);
+  --color-warn-fg: var(--warn-fg);
+  --color-ok-bg: var(--ok-bg);
+  --color-ok-fg: var(--ok-fg);
+  --color-bad-bg: var(--bad-bg);
+  --color-bad-fg: var(--bad-fg);
   --color-ink: var(--ink);
-  --font-sans: var(--font-inter);
-  --font-display: var(--font-bricolage);
+  --color-cream: var(--cream);
+  /* Bento names still used by screens not yet restyled; removed in Task 13. */
+  --color-muted: var(--card-sub);
+  --color-card2: var(--field);
+  --color-soft: var(--glass);
+  --color-warn: var(--bad-fg);
+  --font-sans: var(--font-nunito);
+  --font-display: var(--font-fredoka);
+  --shadow-chunk: 0 5px 0 rgba(28, 21, 48, 0.18);
+  --shadow-chunk-lg: 0 6px 0 rgba(28, 21, 48, 0.25);
 }
 
 body {
   background: var(--bg);
   color: var(--fg);
-  font-family: var(--font-inter), system-ui, sans-serif;
+  font-family: var(--font-nunito), system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
   -webkit-tap-highlight-color: transparent;
 }
 

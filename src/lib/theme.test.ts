@@ -1,17 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
-  ACCENTS,
-  GROUND,
+  SCREEN_COLORS,
   contrast,
   cssVars,
-  isAccent,
-  isAppearance,
+  screenCss,
   themeColors,
 } from "./theme";
 
 /** Composites an rgba() color over a solid hex background. */
-function over(rgba: string, bg: string): string {
-  const [r, g, b, a] = rgba.match(/[\d.]+/g)!.map(Number);
+function over(color: string, bg: string): string {
+  if (!color.startsWith("rgba")) return color;
+  const [r, g, b, a] = color.match(/[\d.]+/g)!.map(Number);
   const base = [1, 3, 5].map((i) => parseInt(bg.slice(i, i + 2), 16));
   return (
     "#" +
@@ -25,42 +24,71 @@ function over(rgba: string, bg: string): string {
   );
 }
 
-describe("theme contrast (NFR-14)", () => {
-  for (const dark of [true, false]) {
-    for (const { name, hex } of ACCENTS) {
-      it(`${name} in ${dark ? "dark" : "light"} mode reads at AA`, () => {
-        const t = themeColors(hex, dark);
-        expect(contrast(t.onAccent, t.accent)).toBeGreaterThanOrEqual(4.5);
-        expect(contrast(t.ink, over(t.soft, t.card))).toBeGreaterThanOrEqual(
-          4.5,
-        );
-      });
-    }
-  }
+const colors = [...new Set(Object.values(SCREEN_COLORS))];
 
-  it("keeps the ground text pairs at AA", () => {
-    for (const g of [GROUND.dark, GROUND.light]) {
-      for (const surface of [g.bg, g.card, g.card2]) {
-        expect(contrast(g.fg, surface)).toBeGreaterThanOrEqual(4.5);
-        expect(contrast(g.muted, surface)).toBeGreaterThanOrEqual(4.5);
-        expect(contrast(g.warn, surface)).toBeGreaterThanOrEqual(4.5);
-      }
+describe("screen colors (NFR-5, NFR-14)", () => {
+  it.each(colors)("light %s: text, sub text and button pass AA", (hex) => {
+    const c = themeColors(hex, false);
+    expect(contrast(c.fg, c.bg)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(c.sub, c.bg)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(c.btnFg, c.btnBg)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(c.fg, over(c.glass, c.bg))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(colors)("dark %s: text, sub text and button pass AA", (hex) => {
+    const c = themeColors(hex, true);
+    expect(contrast(c.fg, c.bg)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(c.sub, c.bg)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(c.btnFg, c.btnBg)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each([false, true])("card pairs pass AA (dark: %s)", (dark) => {
+    const c = themeColors("#138A55", dark);
+    expect(contrast(c.cardFg, c.card)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(c.cardSub, c.card)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(c.cardFg, c.field)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(c.cardSub, c.field)).toBeGreaterThanOrEqual(4.5);
+    for (const [fg, bg] of [
+      [c.warnFg, c.warnBg],
+      [c.okFg, c.okBg],
+      [c.badFg, c.badBg],
+    ]) {
+      expect(contrast(fg, over(bg, c.card))).toBeGreaterThanOrEqual(4.5);
     }
+    expect(contrast(c.badFg, c.card)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("keeps the designed background when it already passes", () => {
+    expect(themeColors("#6A3DF0", false).bg).toBe("#6A3DF0");
+    expect(themeColors("#6A3DF0", false).fg).toBe("#FFFFFF");
+    expect(themeColors("#FFB020", false).fg).toBe("#1C1530");
+  });
+
+  it("darkens a background that is too light for its text", () => {
+    const leaf = themeColors("#138A55", false);
+    expect(leaf.bg).not.toBe("#138A55");
+    expect(leaf.accent).toBe("#138A55");
+  });
+
+  it("uses the dark ground in dark mode", () => {
+    const c = themeColors("#E0473B", true);
+    expect(c.bg).toBe("#17121F");
+    expect(c.card).toBe("#251E33");
   });
 });
 
-describe("theme helpers", () => {
-  it("validates stored values", () => {
-    expect(isAccent("#C6F432")).toBe(true);
-    expect(isAccent("#123456")).toBe(false);
-    expect(isAppearance("system")).toBe(true);
-    expect(isAppearance("sepia")).toBe(false);
+describe("css output", () => {
+  it("maps colors to kebab-case CSS variables", () => {
+    const vars = cssVars(themeColors("#2F6FED", false));
+    expect(vars["--accent"]).toBe("#2F6FED");
+    expect(vars["--card-fg"]).toBe("#1C1530");
+    expect(Object.keys(vars)).toHaveLength(19);
   });
 
-  it("maps colors to CSS variables", () => {
-    const vars = cssVars(themeColors("#2F5BFF", false));
-    expect(vars["--accent"]).toBe("#2F5BFF");
-    expect(vars["--on-accent"]).toBe("#FFFFFF");
-    expect(Object.keys(vars)).toHaveLength(11);
+  it("writes light and dark rules for one screen", () => {
+    const css = screenCss("items");
+    expect(css).toContain(':root:has([data-screen="items"])');
+    expect(css).toContain("@media (prefers-color-scheme: dark)");
+    expect(css).toContain("--bg:#17121F");
   });
 });

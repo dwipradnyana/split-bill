@@ -1,18 +1,19 @@
 import type { Metadata, Viewport } from "next";
-import { Bricolage_Grotesque, Inter } from "next/font/google";
-import { themeScript } from "@/components/theme/themeScript";
+import { Fredoka, Nunito } from "next/font/google";
 import { en } from "@/i18n/en";
 import "./globals.css";
 
-const inter = Inter({
-  variable: "--font-inter",
+// Fredoka for titles and amounts, Nunito for everything else (design V3).
+const fredoka = Fredoka({
+  variable: "--font-fredoka",
   subsets: ["latin"],
+  display: "swap",
 });
 
-const bricolage = Bricolage_Grotesque({
-  variable: "--font-bricolage",
+const nunito = Nunito({
+  variable: "--font-nunito",
   subsets: ["latin"],
-  axes: ["opsz"],
+  display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -29,21 +30,15 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#F2F1EC",
+  themeColor: "#138A55",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    // The theme script sets data-theme and CSS variables on <html> before
-    // React hydrates, so attribute differences there are expected.
     <html
       lang="en"
-      className={`${inter.variable} ${bricolage.variable} h-full antialiased`}
-      suppressHydrationWarning
+      className={`${fredoka.variable} ${nunito.variable} h-full antialiased`}
     >
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
-      </head>
       <body className="min-h-full">
         {/* Mobile-first single column; centered on desktop (NFR-1). */}
         <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col">

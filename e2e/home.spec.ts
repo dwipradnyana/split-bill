@@ -25,7 +25,7 @@ test("home shows the main action and an empty list", async ({ page }) => {
 });
 
 test("no horizontal scroll at phone width", async ({ page }) => {
-  for (const path of ["/", "/friends", "/theme"]) {
+  for (const path of ["/", "/friends"]) {
     await page.goto(path);
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth,
@@ -172,24 +172,7 @@ test("duplicate and delete bills from home (FR-36)", async ({ page }) => {
   ).toBeVisible();
 });
 
-test("theme picker applies and remembers the choice", async ({ page }) => {
-  await page.goto("/theme");
-  await page.getByRole("radio", { name: "Violet" }).click();
-  await page.getByRole("radio", { name: "Dark" }).click();
-
-  const html = page.locator("html");
-  await expect(html).toHaveAttribute("data-theme", "dark");
-  await page.reload();
-  await expect(html).toHaveAttribute("data-theme", "dark");
-  await expect(page.getByRole("radio", { name: "Violet" })).toHaveAttribute(
-    "aria-checked",
-    "true",
-  );
-  const accent = await page.evaluate(() =>
-    document.documentElement.style.getPropertyValue("--accent"),
-  );
-  expect(accent).toBe("#8B5CF6");
-
-  await page.getByRole("radio", { name: "Light" }).click();
-  await expect(html).toHaveAttribute("data-theme", "light");
+test("the old theme screen is gone (decision 29)", async ({ page }) => {
+  const res = await page.goto("/theme");
+  expect(res?.status()).toBe(404);
 });
