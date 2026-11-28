@@ -1,4 +1,5 @@
-import { Avatar } from "@/components/ui/Avatar";
+import { Critter } from "@/components/mascot/Critter";
+import type { AnimalKind } from "@/lib/bill/animals";
 import { en } from "@/i18n/en";
 import { fill } from "@/i18n/fill";
 import type { Item, ItemShare, PersonResult, Transfer } from "@/lib/calc";
@@ -61,14 +62,14 @@ export function SettleSection({
 export function PersonCard({
   person,
   name,
-  first,
+  animal,
   itemById,
   money,
   currency,
 }: {
   person: PersonResult;
   name: string;
-  first: boolean;
+  animal: AnimalKind;
   itemById: Map<string, Item>;
   money: (n: number) => string;
   currency: string;
@@ -93,7 +94,7 @@ export function PersonCard({
   return (
     <details className="bg-card group rounded-3xl p-4">
       <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3">
-        <Avatar name={name} size={48} highlight={first} />
+        <Critter kind={animal} size={48} />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[17px] font-bold">{name}</span>
           <span className="text-muted block text-[13px]">{balance}</span>

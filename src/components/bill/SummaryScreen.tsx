@@ -5,7 +5,7 @@ import { StickyActionBar } from "@/components/StickyActionBar";
 import { PrimaryAction } from "@/components/ui/PrimaryAction";
 import { StepHeader } from "@/components/ui/StepHeader";
 import { en } from "@/i18n/en";
-import { computeBill, displayTitle } from "@/lib/bill";
+import { animalFor, computeBill, displayTitle } from "@/lib/bill";
 import type { Item } from "@/lib/calc";
 import { formatAmount } from "@/lib/money";
 import { useBill } from "./BillProvider";
@@ -69,7 +69,10 @@ export function SummaryScreen() {
             <PersonCard
               person={p}
               name={name(p.personId)}
-              first={i === 0}
+              animal={animalFor(
+                bill.people.find((x) => x.id === p.personId) ?? {},
+                i,
+              )}
               itemById={itemById}
               money={money}
               currency={bill.currency}

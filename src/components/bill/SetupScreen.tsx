@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { StickyActionBar } from "@/components/StickyActionBar";
-import { Avatar } from "@/components/ui/Avatar";
+import { Critter } from "@/components/mascot/Critter";
 import { Icon } from "@/components/ui/Icon";
 import { PrimaryAction } from "@/components/ui/PrimaryAction";
 import { ConfirmSheet, Sheet } from "@/components/ui/Sheet";
@@ -11,6 +11,7 @@ import { en } from "@/i18n/en";
 import { fill, people as peopleLabel } from "@/i18n/fill";
 import {
   addPerson,
+  animalFor,
   assignmentCount,
   changeCurrency,
   displayTitle,
@@ -152,7 +153,7 @@ export function SetupScreen() {
                   onClick={() => setEditing(p.id)}
                   className="flex w-full flex-col items-center gap-1.5"
                 >
-                  <Avatar name={p.name} highlight={i === 0} />
+                  <Critter kind={animalFor(p, i)} size={58} />
                   <span className="sr-only">
                     {fill(en.setup.editPerson, { name: p.name })}
                   </span>

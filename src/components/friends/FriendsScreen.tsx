@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
-import { Avatar } from "@/components/ui/Avatar";
+import { Critter } from "@/components/mascot/Critter";
+import { animalFor } from "@/lib/bill";
 import { Icon } from "@/components/ui/Icon";
 import { ConfirmSheet, Sheet } from "@/components/ui/Sheet";
 import { BackLink } from "@/components/ui/StepHeader";
@@ -69,14 +70,14 @@ export function FriendsScreen() {
       )}
 
       <ul className="flex flex-col gap-2">
-        {friends?.map((f) => (
+        {friends?.map((f, i) => (
           <li key={f.id}>
             <button
               type="button"
               onClick={() => setEditing(f)}
               className="bg-card flex w-full items-center gap-3 rounded-3xl p-3 pr-4 text-left"
             >
-              <Avatar name={f.name} size={44} />
+              <Critter kind={animalFor(f, i)} size={44} />
               <span className="sr-only">
                 {fill(en.friends.edit, { name: f.name })}.
               </span>

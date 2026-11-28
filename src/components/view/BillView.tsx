@@ -1,7 +1,7 @@
 import { PersonCard, SettleSection } from "@/components/bill/PersonCard";
 import { en } from "@/i18n/en";
 import { fill } from "@/i18n/fill";
-import { displayTitle, formatBillDate, toIsoDate } from "@/lib/bill";
+import { animalFor, displayTitle, formatBillDate, toIsoDate } from "@/lib/bill";
 import { calculateBill, type Item } from "@/lib/calc";
 import { formatAmount } from "@/lib/money";
 import { snapshotToBill } from "@/lib/publish/snapshot";
@@ -65,7 +65,10 @@ export function BillView({
             <PersonCard
               person={p}
               name={name(p.personId)}
-              first={i === 0}
+              animal={animalFor(
+                bill.people.find((x) => x.id === p.personId) ?? {},
+                i,
+              )}
               itemById={itemById}
               money={money}
               currency={bill.currency}
