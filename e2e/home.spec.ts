@@ -26,7 +26,7 @@ test("home shows the main action and an empty list", async ({ page }) => {
   expect(box?.height).toBeGreaterThanOrEqual(44); // NFR-2
 });
 
-test("the Start screen offers typing, with scanning coming soon (decision 28)", async ({
+test("the Start screen offers scanning and typing (FR-41)", async ({
   page,
 }) => {
   await page.goto("/new");
@@ -36,9 +36,12 @@ test("the Start screen offers typing, with scanning coming soon (decision 28)", 
       name: /How do you want\s*to start\?/,
     }),
   ).toBeVisible();
-  const scan = page.getByRole("button", { name: /Scan the receipt/ });
-  await expect(scan).toBeDisabled();
-  await expect(scan).toHaveAccessibleName(/coming soon/i);
+  // The scan card opens the camera or gallery through a labelled file input.
+  const scan = page.getByLabel("Scan the receipt");
+  await expect(scan).toHaveAttribute("type", "file");
+  await expect(scan).toHaveAttribute("accept", "image/*");
+  await expect(scan).toHaveAttribute("capture", "environment");
+  await expect(scan).toBeEnabled();
   await page.getByRole("button", { name: /Type it in/ }).click();
   await expect(page).toHaveURL(/\/bill\/setup$/);
   await expect(page.getByText("Step 1 of 5")).toBeVisible();

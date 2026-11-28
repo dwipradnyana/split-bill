@@ -36,7 +36,9 @@ describe("scanReceipt (FR-51)", () => {
     const headers = new Headers(calls[0].init.headers);
     expect(headers.get("Content-Type")).toBe("image/jpeg");
     expect(headers.get("X-Fallback-Currency")).toBe("IDR");
-    expect(calls[0].init.body).toBe(photo);
+    expect(new Uint8Array(calls[0].init.body as ArrayBuffer)).toEqual(
+      new Uint8Array([1, 2, 3]),
+    );
   });
 
   it("maps server answers to what the owner sees", async () => {

@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { WORKED_DRAFT } from "./fixtures/scan";
 
 /** WCAG 2.1 AA checks (NFR-14) on every screen, light and dark. */
 const found: string[] = [];
@@ -92,6 +93,48 @@ for (const scheme of ["light", "dark"] as const) {
     await scan(page, "friends");
     await page.goto("/");
     await scan(page, "home (with a bill)");
+    expect(found).toEqual([]);
+  });
+}
+
+/** The receipt scan screens (FR-44, FR-45, FR-51), with /api/scan faked. */
+for (const scheme of ["light", "dark"] as const) {
+  test(`accessibility, receipt scan, ${scheme} mode`, async ({ page }) => {
+    found.length = 0;
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+    let release!: () => void;
+    const held = new Promise<void>((r) => (release = r));
+    let calls = 0;
+    await page.route("**/api/scan", async (route) => {
+      calls += 1;
+      if (calls === 1) {
+        await held;
+        await route.fulfill({ status: 503, json: { error: "scan_error" } });
+      } else {
+        await route.fulfill({ status: 200, json: { draft: WORKED_DRAFT } });
+      }
+    });
+
+    await page.goto("/new");
+    await page.getByRole("button", { name: "How it works" }).click();
+    await scan(page, "scan privacy sheet");
+    await page.keyboard.press("Escape");
+
+    await page.locator("#scan-photo").setInputFiles("e2e/fixtures/receipt.jpg");
+    await expect(page.getByText("Reading the receipt…")).toBeVisible();
+    await scan(page, "scan reading");
+    release();
+    await expect(
+      page.getByRole("heading", { name: "Scanning isn't working right now" }),
+    ).toBeVisible();
+    await scan(page, "scan error");
+    await page.getByRole("button", { name: "Try again" }).click();
+    await expect(
+      page.getByRole("heading", { name: "Check what I read" }),
+    ).toBeVisible();
+    await scan(page, "scan review");
+    await page.getByLabel("Unit price in IDR, row 1").fill("abc");
+    await scan(page, "scan review (bad row)");
     expect(found).toEqual([]);
   });
 }

@@ -37,6 +37,9 @@ export async function scanReceipt(
   signal?: AbortSignal,
   f: typeof fetch = fetch,
 ): Promise<ScanOutcome> {
+  const bytes = await photo.arrayBuffer();
+  // Cancelled while the photo was being read: don't send it at all.
+  if (signal?.aborted) return { ok: false, error: "cancelled" };
   let res: Response;
   try {
     res = await f("/api/scan", {
@@ -45,7 +48,8 @@ export async function scanReceipt(
         "Content-Type": photo.type || "image/jpeg",
         "X-Fallback-Currency": fallbackCurrency,
       },
-      body: photo,
+      // Bytes rather than the Blob: every engine sends and reports them the same way.
+      body: bytes,
       signal,
     });
   } catch {

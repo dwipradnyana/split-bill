@@ -203,3 +203,13 @@ dialog[open]::backdrop {
   outline: 2px solid var(--card-fg);
   outline-offset: 2px;
 }
+
+/* Receipt scan: the scan line sweeping over the receipt (FR-44). */
+@keyframes scanline {
+  from {
+    top: 12%;
+  }
+  to {
+    top: 86%;
+  }
+}

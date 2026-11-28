@@ -118,6 +118,19 @@ export function SetupScreen() {
           <BillToucan pose="think" size={112} />
         </div>
 
+        {bill.fromReceipt && bill.people.length === 0 && (
+          <p
+            role="status"
+            className="bg-card text-card-fg shadow-chunk rounded-[22px] px-4 py-3 text-sm font-bold"
+          >
+            {bill.fromReceipt.items === 1
+              ? en.setup.fromReceiptOne
+              : fill(en.setup.fromReceiptOther, {
+                  n: bill.fromReceipt.items,
+                })}
+          </p>
+        )}
+
         <section className="bg-card text-card-fg shadow-chunk flex flex-col gap-2.5 rounded-[26px] p-3.5">
           <label
             htmlFor={ids.title}
