@@ -37,21 +37,18 @@ export function Sheet({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="bg-bg text-fg m-0 mx-auto mt-auto max-h-[85dvh] w-full max-w-md rounded-t-[32px] p-0"
+      className="bg-card text-card-fg m-0 mx-auto mt-auto max-h-[85dvh] w-full max-w-md rounded-t-[32px] p-0"
     >
       <div className="flex flex-col gap-4 px-4 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
         <div className="flex items-center justify-between gap-3 pl-2">
-          <h2
-            id={titleId}
-            className="font-display text-xl font-bold tracking-tight"
-          >
+          <h2 id={titleId} className="font-display text-[22px] font-bold">
             {title}
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label={en.common.close}
-            className="bg-card grid size-11 shrink-0 place-items-center rounded-full"
+            className="bg-field grid size-11 shrink-0 place-items-center rounded-full"
           >
             <Icon name="close" size={20} />
           </button>
@@ -80,19 +77,19 @@ export function ConfirmSheet({
 }) {
   return (
     <Sheet open={open} onClose={onClose} title={title}>
-      <p className="text-muted px-2">{message}</p>
+      <p className="text-card-sub px-2 font-bold">{message}</p>
       <div className="grid grid-cols-2 gap-2">
         <button
           type="button"
           onClick={onClose}
-          className="bg-card h-12 rounded-full font-bold"
+          className="bg-field text-card-fg font-display h-12 rounded-full text-[17px] font-semibold"
         >
           {en.common.cancel}
         </button>
         <button
           type="button"
           onClick={onConfirm}
-          className="bg-fg text-bg h-12 rounded-full font-bold"
+          className="bg-card-fg text-card font-display h-12 rounded-full text-[17px] font-semibold"
         >
           {confirmLabel}
         </button>

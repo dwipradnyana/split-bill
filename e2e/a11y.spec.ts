@@ -41,9 +41,9 @@ for (const scheme of ["light", "dark"] as const) {
     await page.getByRole("link", { name: /Start a new bill/ }).click();
     await scan(page, "start");
     await page.getByRole("button", { name: /Type it in/ }).click();
-    await page.getByLabel("What's the bill?").fill("Dinner");
+    await page.getByLabel("Title (optional)").fill("Dinner");
     for (const n of ["Ayu", "Budi"]) {
-      await page.getByPlaceholder("Add a name").fill(n);
+      await page.getByPlaceholder("Add someone…").fill(n);
       await page.getByRole("button", { name: "Add person" }).click();
     }
     await scan(page, "setup");

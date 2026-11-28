@@ -9,7 +9,7 @@ async function newBill(page: Page) {
 }
 
 async function addPerson(page: Page, name: string) {
-  await page.getByPlaceholder("Add a name").fill(name);
+  await page.getByPlaceholder("Add someone…").fill(name);
   await page.getByRole("button", { name: "Add person" }).click();
 }
 
@@ -65,12 +65,12 @@ test("set up a bill, and it survives a reload (FR-1 – FR-3, FR-35)", async ({
     page.getByRole("button", { name: "Next: items" }),
   ).toBeDisabled();
 
-  await page.getByLabel("What's the bill?").fill("Dinner at Warung X");
+  await page.getByLabel("Title (optional)").fill("Dinner at Warung X");
   await addPerson(page, "Ayu");
   await addPerson(page, "Budi");
   await addPerson(page, "  budi ");
   await expect(page.getByText("budi is already on this bill.")).toBeVisible();
-  await expect(page.getByText("2 people")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Edit / })).toHaveCount(2);
 
   // Currency picker with search (FR-2).
   await page.getByRole("button", { name: /Currency: IDR/ }).click();
@@ -83,7 +83,7 @@ test("set up a bill, and it survives a reload (FR-1 – FR-3, FR-35)", async ({
   ).toBeVisible();
 
   await page.reload();
-  await expect(page.getByLabel("What's the bill?")).toHaveValue(
+  await expect(page.getByLabel("Title (optional)")).toHaveValue(
     "Dinner at Warung X",
   );
   await expect(page.getByRole("button", { name: "Edit Budi" })).toBeVisible();
@@ -123,7 +123,7 @@ test("rename and remove people, with confirmation (FR-3)", async ({ page }) => {
   const confirm = page.getByRole("dialog", { name: "Remove from bill" });
   await expect(confirm).toContainText("Remove Budi Santoso from this bill?");
   await confirm.getByRole("button", { name: "Remove" }).click();
-  await expect(page.getByText("1 person")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Edit / })).toHaveCount(1);
 });
 
 test("saved friends appear as quick-add chips and can be managed (FR-4 – FR-6)", async ({
@@ -136,7 +136,7 @@ test("saved friends appear as quick-add chips and can be managed (FR-4 – FR-6)
   // A second bill offers both names, filtered by typing.
   await newBill(page);
   await expect(page.getByRole("button", { name: "Add Ayu" })).toBeVisible();
-  await page.getByPlaceholder("Add a name").fill("cit");
+  await page.getByPlaceholder("Add someone…").fill("cit");
   await expect(page.getByRole("button", { name: "Add Ayu" })).toBeHidden();
   await page.getByRole("button", { name: "Add Citra" }).click();
   await expect(page.getByRole("button", { name: "Edit Citra" })).toBeVisible();
@@ -166,7 +166,7 @@ test("saved friends appear as quick-add chips and can be managed (FR-4 – FR-6)
 
 test("duplicate and delete bills from home (FR-36)", async ({ page }) => {
   await newBill(page);
-  await page.getByLabel("What's the bill?").fill("Team lunch");
+  await page.getByLabel("Title (optional)").fill("Team lunch");
   await addPerson(page, "Ayu");
   await page.goto("/");
 
@@ -195,4 +195,37 @@ test("duplicate and delete bills from home (FR-36)", async ({ page }) => {
 test("the old theme screen is gone (decision 29)", async ({ page }) => {
   const res = await page.goto("/theme");
   expect(res?.status()).toBe(404);
+});
+
+test("each person gets an animal, and the owner can pick one (FR-3b)", async ({
+  page,
+}) => {
+  await newBill(page);
+  await addPerson(page, "Ayu");
+  await addPerson(page, "Budi");
+  const face = (name: string) =>
+    page
+      .getByRole("button", { name: new RegExp(`^Edit ${name}`) })
+      .locator("[data-animal]");
+  await expect(face("Ayu")).toHaveAttribute("data-animal", "fox");
+  await expect(face("Budi")).toHaveAttribute("data-animal", "bear");
+  await expect(page.getByRole("button", { name: /^Edit Ayu/ })).toContainText(
+    "Pays by default",
+  );
+
+  const picker = page.getByRole("radiogroup", {
+    name: "Animal for the new person",
+  });
+  await expect(picker.getByRole("radio", { name: "Cat" })).toBeChecked();
+  await picker.getByRole("radio", { name: "Owl" }).click();
+  await addPerson(page, "Citra");
+  await expect(face("Citra")).toHaveAttribute("data-animal", "owl");
+
+  await page.getByRole("button", { name: /^Edit Budi/ }).click();
+  await page
+    .getByRole("radiogroup", { name: "Animal for Budi" })
+    .getByRole("radio", { name: "Koala" })
+    .click();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(face("Budi")).toHaveAttribute("data-animal", "koala");
 });

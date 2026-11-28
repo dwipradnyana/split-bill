@@ -16,12 +16,14 @@ async function addItem(page: Page, name: string, price: string) {
 
 /** Phase 4 done-when: publish → open link → edit → update → unpublish. */
 test("publish a bill, update it, then unpublish", async ({ page, context }) => {
+  // The longest journey in the suite: ~25 s in WebKit with parallel workers.
+  test.slow();
   await page.goto("/");
   await page.getByRole("link", { name: /Start a new bill/ }).click();
   await page.getByRole("button", { name: /Type it in/ }).click();
-  await page.getByLabel("What's the bill?").fill("Dinner at Warung X");
+  await page.getByLabel("Title (optional)").fill("Dinner at Warung X");
   for (const name of ["Ayu", "Budi"]) {
-    await page.getByPlaceholder("Add a name").fill(name);
+    await page.getByPlaceholder("Add someone…").fill(name);
     await page.getByRole("button", { name: "Add person" }).click();
   }
   await page.getByRole("link", { name: "Next: items" }).click();

@@ -17,7 +17,7 @@ test("build a bill, reload, and see the right split", async ({ page }) => {
 
   // Setup
   for (const name of ["Ayu", "Budi", "Citra"]) {
-    await page.getByPlaceholder("Add a name").fill(name);
+    await page.getByPlaceholder("Add someone…").fill(name);
     await page.getByRole("button", { name: "Add person" }).click();
   }
   await page.getByRole("link", { name: "Next: items" }).click();
