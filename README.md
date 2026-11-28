@@ -16,6 +16,7 @@ A mobile-first web app for splitting a bill: one person enters the items, assign
 - [ ] Phase 3: Bill image & sharing ← built; still needs the real-phone check (iPhone Safari, Android Chrome → WhatsApp)
 - [ ] Phase 4: Publishing & view link ← built and tested with an in-memory store; still needs a real Upstash database and a phone check
 - [ ] Phase 5: Hardening & MVP launch ← code side done (accessibility, performance budgets, installable app, security headers); launch steps in [docs/LAUNCH.md](docs/LAUNCH.md)
+- [ ] Phase 6: v1.1 ← receipt scan built (Gemini); offline support still to do
 
 ## Stack
 
@@ -36,6 +37,12 @@ npm run dev                  # http://localhost:3000
 Published bills are stored in Upstash Redis with a 90-day TTL. Set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` (see `.env.example`).
 
 Without them, `npm run dev` keeps published bills in memory (lost on restart), which is fine for trying it out. A production build without Upstash has no store, so "Create view link" says sharing isn't set up. The browser tests set `ALLOW_MEMORY_STORE=1` to run against the in-memory store.
+
+## Receipt scan
+
+Scanning sends the photo to `POST /api/scan`, which asks Google Gemini to read it. Set `GEMINI_API_KEY` (from Google AI Studio) in `.env.local` and in Vercel; optionally `GEMINI_MODEL` (default `gemini-flash-lite-latest`) and `SCAN_DAILY_LIMIT` (default 200 scans a day for the whole app). Keep the key server-only: never prefix it with `NEXT_PUBLIC_`.
+
+Without a key, scanning answers "Scanning isn't working right now" and typing the bill in still works. The browser tests fake `/api/scan`, so they need no key.
 
 ## Scripts
 
@@ -63,7 +70,9 @@ src/
   lib/bill/     saved-bill model, people, saved friends
   lib/storage/  IndexedDB on the device
   lib/publish/  view links: snapshot checks, tokens, Upstash/in-memory store, API handlers
+  lib/scan/     receipt scan: Gemini reader, reply checks, review logic, photo shrinking
   app/api/bills/  publish, update, unpublish endpoints
+  app/api/scan/   receipt scan endpoint
   app/b/[slug]/   public read-only bill page
 e2e/            Playwright tests
 docs/           requirements and plan

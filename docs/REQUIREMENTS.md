@@ -1,6 +1,6 @@
 # Split Bill Web App: Requirements
 
-_v1.1 · 2026-11-28 · MVP (v1.0) is live at https://split-bill-blue.vercel.app. This version records how the MVP was actually built, moves the UI to design Version 3 "Bill & friends" (animal avatars, Start screen, no theme picker) and adds the receipt scan (§5.12)._
+_v1.1 · 2026-11-29 · MVP (v1.0) is live at https://split-bill-blue.vercel.app. This version records how the MVP was actually built, moves the UI to design Version 3 "Bill & friends" (animal avatars, Start screen, no theme picker) and adds the receipt scan (§5.12)._
 
 ## 1. Overview
 
@@ -46,7 +46,7 @@ Friends don't need an account or the app to see what they owe. The app does not 
 
 The owner flow has 5 steps, shown as "Step n of 5" in the header.
 
-Before step 1, the **Start** screen asks how to begin: **Scan the receipt** (v1.1: photo → Bill reads it → review → the bill is pre-filled) or **Type it in**.
+Before step 1, the **Start** screen asks how to begin: **Scan the receipt** (photo → Bill reads it → review → the bill is pre-filled) or **Type it in**.
 
 1. **Setup**: title (optional), date, currency, and people (tap saved friends or type new names; each person gets an animal).
 2. **Items**: type items in (or check the ones the scan filled in). Then tap people to assign each item.
@@ -149,7 +149,7 @@ The owner takes a photo of the receipt, and an AI model reads it into the bill's
 
 **Capture**
 
-- FR-41: The **Start** screen (opened by "Start a new bill" on Home) offers two choices: **Scan the receipt** (with a one-line privacy note under it, see FR-49) and **Type it in**. Until v1.1 ships, the scan card is shown but disabled and marked "Coming soon". Scanning opens the camera on phones (`<input type="file" accept="image/*" capture="environment">`); choosing an existing photo from the gallery also works.
+- FR-41: The **Start** screen (opened by "Start a new bill" on Home) offers two choices: **Scan the receipt** (with a one-line privacy note under it, see FR-49) and **Type it in**. Scanning uses `<input type="file" accept="image/*">` without a `capture` attribute, so the phone offers both **take a photo** and **choose from the gallery** (with `capture`, iPhone and Android open the camera only).
 - FR-42: The photo is resized in the browser to about 1600 px on the long side and compressed to JPEG before upload (target under 1.5 MB), so scanning is fast on mobile data.
 
 **Recognition**
@@ -222,7 +222,7 @@ The owner takes a photo of the receipt, and an AI model reads it into the bill's
 The app's mascot is **Bill the toucan**, drawn in six poses: wave (Home, Saved friends, view page), think (Setup when typing, unassigned items, warnings, scan errors), receipt (Start, scanning, review, Extras), party (Summary when settled, bill image), calm (header logo, some errors) and sleep (link expiring soon, daily scan limit, bill no longer available). Each person is shown with their animal face, and person cards use the animal's color.
 
 1. **Home**: "Start a new bill" card, recent bills (animal faces of the people, Shared / Draft badges, open / duplicate / delete), a "link expires soon" row with Extend, and a link to Saved friends.
-2. **Start**: "How do you want to start?" with **Scan the receipt** (disabled, "Coming soon", until v1.1) and **Type it in**.
+2. **Start**: "How do you want to start?" with **Scan the receipt** (with the privacy note and a "How it works" sheet) and **Type it in**.
    - **Scan states** (v1.1): taking a photo → "Reading the receipt…" (cancellable) → **review sheet** (title, date, currency, editable rows, unsure rows highlighted, receipt-total check, currency note, "Looks right, continue" / "Discard") → Setup. Error states per FR-51.
 3. **Setup** (step 1, "Who was there?"): title, date, currency sheet, person tiles with their animals, add row with the animal picker, Quick add chips; edit-person sheet with name and animal.
 4. **Items** (step 2, "What did we eat?"): item cards with running subtotal, **Add item**, assignment chips with animal faces and "Everyone", unassigned items flagged; item edit sheet.
@@ -260,52 +260,53 @@ With a scan, the owner photographs this receipt, the review sheet shows the four
 ## 9. Tech Stack (as built)
 
 - **App:** Next.js 16 (App Router) + React 19 + TypeScript (strict) + Tailwind CSS 4. The editor runs fully in the browser. Installable via a web app manifest (no service worker yet).
-- **Local storage:** IndexedDB for bills and saved friends; theme choice in local storage.
+- **Local storage:** IndexedDB for bills, saved friends and settings (current bill, last-used currency).
 - **Published bills:** Upstash Redis, read-only snapshots with a 90-day TTL (expired bills delete themselves; no cron).
 - **API:** `POST /api/bills` (publish), `PUT /api/bills/:slug` (update), `DELETE /api/bills/:slug` (unpublish; update and unpublish need the owner's token). v1.1 adds `POST /api/scan`.
-- **Receipt scan:** Google Gemini API (Flash model, free tier), called only from the server. Environment variables `GEMINI_API_KEY` and `GEMINI_MODEL`. Rate limits with `@upstash/ratelimit`.
+- **Receipt scan:** Google Gemini API (Flash model, free tier), called only from the server. Environment variables `GEMINI_API_KEY` (required), `GEMINI_MODEL` (default `gemini-flash-lite-latest`) and `SCAN_DAILY_LIMIT` (default 200). The call uses Gemini's REST API with a JSON response schema, without an SDK. Rate limits with `@upstash/ratelimit`.
 - **Image generation:** a hidden "bill card" component rendered to PNG with `html-to-image`, shared with `navigator.share({ files })`.
 - **Testing:** Vitest (unit), Playwright (end-to-end at phone sizes, accessibility with axe, performance budgets).
 - **Hosting:** Vercel.
 
 ## 10. Decisions Log
 
-| #   | Decision                                                                                                                                                     |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 1   | Only the owner edits. Friends get the image and a read-only link.                                                                                            |
-| 2   | Shared items are split evenly among the people assigned.                                                                                                     |
-| 3   | No payment details on the image or the view page.                                                                                                            |
-| 4   | One image for the whole group (no per-person images).                                                                                                        |
-| 5   | UI language is English only.                                                                                                                                 |
-| 6   | Receipt scan is moved to v1.1.                                                                                                                               |
-| 7   | Saved friends are in the MVP.                                                                                                                                |
-| 8   | View links expire 90 days after the last update, and the owner can extend them.                                                                              |
-| 9   | The image shows the link as text only, no QR code.                                                                                                           |
-| 10  | MVP is local-first (editing works without a connection once loaded); full service-worker offline is v1.1.                                                    |
-| 11  | Service charge and "tax on subtotal only" both use the subtotal after discounts.                                                                             |
-| 12  | Person names are trimmed and unique case-insensitively.                                                                                                      |
-| 13  | An equally split fixed discount covers only people with items, capped at each person's item subtotal; any excess is spread proportionally across the others. |
-| 14  | Hosting on Vercel; published bills in Upstash Redis with a 90-day TTL (no cleanup cron).                                                                     |
-| 15  | Link slugs are 10 random base62 characters; the owner token is 32 random bytes, stored only as a SHA-256 hash.                                               |
-| 16  | ~~UI follows design Version 2 (Bento)~~ Replaced by 26.                                                                                                      |
-| 17  | ~~In-app theme picker~~ Replaced by 29.                                                                                                                      |
-| 18  | No owner name or profile. The default payer is the first person on the bill.                                                                                 |
-| 19  | Charges and payer share one screen, so the owner flow has 5 steps.                                                                                           |
-| 20  | Creating a view link is an explicit step on the Share screen, not automatic; the image can be shared without a link.                                         |
-| 21  | No separate "place" field; the place goes in the title.                                                                                                      |
-| 22  | Store or AI failures return `503` with a clear error, never a bare `500`.                                                                                    |
-| 23  | Receipt scan uses Google Gemini (Flash, free tier) through a server route, instead of the Claude API or on-device OCR, to keep the scan free.                |
-| 24  | Scan results always go through a review sheet; scanned items are added unassigned and never replace existing items.                                          |
-| 25  | Receipt photos are never stored or logged; the privacy note says Google's free tier may use them to improve its products.                                    |
-| 26  | UI follows design Version 3 "Bill & friends" (Bill the toucan, animal avatars, jungle palette, Fredoka + Nunito). Replaces 16.                               |
-| 27  | Each person has an animal avatar; it is saved with friends and published with the bill.                                                                      |
-| 28  | The Start screen ships before the scan, with the scan card disabled ("Coming soon") until v1.1.                                                              |
-| 29  | No theme picker: each screen has its own fixed color; dark mode follows the system. Replaces 17.                                                             |
-| 30  | The scan starts from the Start screen and fills the title, date and currency as well as items and extras, before the people are added.                       |
+| #   | Decision                                                                                                                                                                                                        |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Only the owner edits. Friends get the image and a read-only link.                                                                                                                                               |
+| 2   | Shared items are split evenly among the people assigned.                                                                                                                                                        |
+| 3   | No payment details on the image or the view page.                                                                                                                                                               |
+| 4   | One image for the whole group (no per-person images).                                                                                                                                                           |
+| 5   | UI language is English only.                                                                                                                                                                                    |
+| 6   | Receipt scan is moved to v1.1.                                                                                                                                                                                  |
+| 7   | Saved friends are in the MVP.                                                                                                                                                                                   |
+| 8   | View links expire 90 days after the last update, and the owner can extend them.                                                                                                                                 |
+| 9   | The image shows the link as text only, no QR code.                                                                                                                                                              |
+| 10  | MVP is local-first (editing works without a connection once loaded); full service-worker offline is v1.1.                                                                                                       |
+| 11  | Service charge and "tax on subtotal only" both use the subtotal after discounts.                                                                                                                                |
+| 12  | Person names are trimmed and unique case-insensitively.                                                                                                                                                         |
+| 13  | An equally split fixed discount covers only people with items, capped at each person's item subtotal; any excess is spread proportionally across the others.                                                    |
+| 14  | Hosting on Vercel; published bills in Upstash Redis with a 90-day TTL (no cleanup cron).                                                                                                                        |
+| 15  | Link slugs are 10 random base62 characters; the owner token is 32 random bytes, stored only as a SHA-256 hash.                                                                                                  |
+| 16  | ~~UI follows design Version 2 (Bento)~~ Replaced by 26.                                                                                                                                                         |
+| 17  | ~~In-app theme picker~~ Replaced by 29.                                                                                                                                                                         |
+| 18  | No owner name or profile. The default payer is the first person on the bill.                                                                                                                                    |
+| 19  | Charges and payer share one screen, so the owner flow has 5 steps.                                                                                                                                              |
+| 20  | Creating a view link is an explicit step on the Share screen, not automatic; the image can be shared without a link.                                                                                            |
+| 21  | No separate "place" field; the place goes in the title.                                                                                                                                                         |
+| 22  | Store or AI failures return `503` with a clear error, never a bare `500`.                                                                                                                                       |
+| 23  | Receipt scan uses Google Gemini (Flash, free tier) through a server route, instead of the Claude API or on-device OCR, to keep the scan free.                                                                   |
+| 24  | Scan results always go through a review sheet; scanned items are added unassigned and never replace existing items.                                                                                             |
+| 25  | Receipt photos are never stored or logged; the privacy note says Google's free tier may use them to improve its products.                                                                                       |
+| 26  | UI follows design Version 3 "Bill & friends" (Bill the toucan, animal avatars, jungle palette, Fredoka + Nunito). Replaces 16.                                                                                  |
+| 27  | Each person has an animal avatar; it is saved with friends and published with the bill.                                                                                                                         |
+| 28  | The Start screen ships before the scan, with the scan card disabled ("Coming soon") until v1.1. Done: the card is enabled in v1.1.                                                                              |
+| 29  | No theme picker: each screen has its own fixed color; dark mode follows the system. Replaces 17.                                                                                                                |
+| 30  | The scan starts from the Start screen and fills the title, date and currency as well as items and extras, before the people are added.                                                                          |
+| 31  | The default scan model is Gemini Flash-Lite (`gemini-flash-lite-latest`), whose free tier allows more requests per day than Flash; `GEMINI_MODEL` and `SCAN_DAILY_LIMIT` change the model and the app-wide cap. |
 
 ## 11. Release Plan
 
 - **MVP (v1.0, live):** setup, saved friends, manual items, assignment with shared items, tax/service/discount, payers and settlement, group image, view link, WhatsApp share, local history, installable app.
 - **v1.0.1 (design):** Version 3 "Bill & friends" look, animal avatars, Start screen with the scan card disabled, theme picker removed.
-- **v1.1:** receipt scan with Gemini and a review screen (§5.12), offline support with a service worker.
+- **v1.1:** receipt scan with Gemini and a review screen (§5.12, built), offline support with a service worker (still to do).
 - **v1.2:** custom portions for shared items, more languages.

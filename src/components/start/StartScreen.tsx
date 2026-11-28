@@ -1,39 +1,197 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BillToucan } from "@/components/mascot/BillToucan";
+import { ReviewSheet } from "@/components/scan/ReviewSheet";
+import { ScanPrivacySheet } from "@/components/scan/ScanPrivacySheet";
+import { ScanScreen } from "@/components/scan/ScanScreen";
 import { Icon } from "@/components/ui/Icon";
 import { Screen } from "@/components/ui/Screen";
 import { BackLink, HeaderPill } from "@/components/ui/StepHeader";
 import { en } from "@/i18n/en";
-import { createBill, toIsoDate } from "@/lib/bill";
+import { createBill, toIsoDate, type StoredBill } from "@/lib/bill";
 import { newId } from "@/lib/id";
+import { scanReceipt, type ScanFailure } from "@/lib/scan/client";
+import type { ScanDraft } from "@/lib/scan/draft";
+import { prepareImage } from "@/lib/scan/image";
+import { billFromDraft } from "@/lib/scan/review";
 import { getSetting, putBill, setSetting } from "@/lib/storage/db";
 
+type Phase =
+  | { kind: "idle" }
+  | { kind: "preparing" }
+  | { kind: "reading" }
+  | { kind: "failed"; error: ScanFailure }
+  | { kind: "review"; draft: ScanDraft };
+
+const INPUT_ID = "scan-photo";
+
 /**
- * Start (FR-41, decision 28): scan the receipt or type it in. The scan card
- * is shown but disabled until the receipt scan ships in v1.1.
+ * Start (FR-41): scan the receipt or type it in. A scan goes photo →
+ * "Reading the receipt…" → review sheet → Setup, or to an error with a way
+ * to retry or type it in (FR-44 – FR-51).
  */
 export function StartScreen() {
   const router = useRouter();
   const [error, setError] = useState(false);
+  const [phase, setPhase] = useState<Phase>({ kind: "idle" });
+  const [privacy, setPrivacy] = useState(false);
+  const [lastCurrency, setLastCurrency] = useState("IDR");
+  const inputRef = useRef<HTMLInputElement>(null);
+  const photo = useRef<Blob | null>(null);
+  const run = useRef<{ id: number; controller: AbortController } | null>(null);
 
-  async function typeItIn() {
+  useEffect(() => {
+    getSetting("lastCurrency").then(
+      (c) => c && setLastCurrency(c),
+      () => undefined,
+    );
+  }, []);
+
+  async function save(bill: StoredBill) {
     try {
-      const currency = (await getSetting("lastCurrency")) ?? "IDR";
-      const bill = createBill({
-        id: newId(),
-        now: Date.now(),
-        date: toIsoDate(new Date()),
-        currency,
-      });
       await putBill(bill);
       await setSetting("currentBillId", bill.id);
       router.push("/bill/setup");
     } catch {
+      setPhase({ kind: "idle" });
       setError(true);
     }
+  }
+
+  async function typeItIn() {
+    const currency =
+      (await getSetting("lastCurrency").catch(() => null)) ?? "IDR";
+    await save(
+      createBill({
+        id: newId(),
+        now: Date.now(),
+        date: toIsoDate(new Date()),
+        currency,
+      }),
+    );
+  }
+
+  /** Starts a scan; a newer start or Cancel makes older results be ignored. */
+  function begin(): { id: number; controller: AbortController } {
+    run.current?.controller.abort();
+    const current = {
+      id: (run.current?.id ?? 0) + 1,
+      controller: new AbortController(),
+    };
+    run.current = current;
+    return current;
+  }
+
+  const isCurrent = (r: { id: number }) => run.current?.id === r.id;
+
+  async function send(image: Blob, r = begin()) {
+    setPhase({ kind: "reading" });
+    const outcome = await scanReceipt(image, lastCurrency, r.controller.signal);
+    if (!isCurrent(r) || r.controller.signal.aborted) return;
+    run.current = null;
+    if (outcome.ok) setPhase({ kind: "review", draft: outcome.draft });
+    else if (outcome.error !== "cancelled")
+      setPhase({ kind: "failed", error: outcome.error });
+  }
+
+  async function onPhoto(file: File | undefined) {
+    if (!file) return;
+    const r = begin();
+    setError(false);
+    setPhase({ kind: "preparing" });
+    let image: Blob;
+    try {
+      image = await prepareImage(file);
+    } catch {
+      if (isCurrent(r)) setPhase({ kind: "failed", error: "unreadable" });
+      return;
+    }
+    if (!isCurrent(r)) return;
+    photo.current = image;
+    await send(image, r);
+  }
+
+  function cancel() {
+    run.current?.controller.abort();
+    run.current = null;
+    setPhase({ kind: "idle" });
+  }
+
+  function retry() {
+    if (phase.kind !== "failed") return;
+    if (
+      (phase.error === "offline" || phase.error === "down") &&
+      photo.current
+    ) {
+      void send(photo.current);
+    } else {
+      inputRef.current?.click();
+    }
+  }
+
+  async function continueWith(draft: ScanDraft) {
+    const bill = billFromDraft(draft, {
+      id: newId(),
+      now: Date.now(),
+      today: toIsoDate(new Date()),
+      newId,
+    });
+    try {
+      await setSetting("lastCurrency", bill.currency);
+    } catch {
+      // Not worth stopping for; the bill itself is what matters.
+    }
+    await save(bill);
+  }
+
+  // One hidden file input for the camera and the gallery (FR-41). No
+  // `capture` attribute: on iPhone and Android it would open the camera only,
+  // while without it the phone offers "take photo" and "photo library".
+  const fileInput = (
+    <input
+      ref={inputRef}
+      id={INPUT_ID}
+      type="file"
+      accept="image/*"
+      aria-label={en.start.scanTitle}
+      {...(phase.kind === "idle" ? {} : { tabIndex: -1, "aria-hidden": true })}
+      className="peer sr-only"
+      onChange={(e) => {
+        const file = e.target.files?.[0];
+        e.target.value = "";
+        void onPhoto(file);
+      }}
+    />
+  );
+
+  if (phase.kind === "review") {
+    return (
+      <>
+        {fileInput}
+        <ReviewSheet
+          draft={phase.draft}
+          lastCurrency={lastCurrency}
+          onDiscard={() => setPhase({ kind: "idle" })}
+          onContinue={(d) => void continueWith(d)}
+        />
+      </>
+    );
+  }
+
+  if (phase.kind !== "idle") {
+    return (
+      <>
+        {fileInput}
+        <ScanScreen
+          state={phase}
+          onClose={cancel}
+          onRetry={retry}
+          onTypeIn={() => void typeItIn()}
+        />
+      </>
+    );
   }
 
   return (
@@ -60,29 +218,41 @@ export function StartScreen() {
           </p>
         )}
 
-        <button
-          type="button"
-          disabled
-          className="relative mt-12 flex flex-col gap-2 rounded-[32px] bg-[#FFB020] px-5 pt-[22px] pb-5 text-left text-[#1C1530] opacity-70 shadow-[0_7px_0_rgba(28,21,48,0.22)]"
-        >
-          <span className="absolute -top-[66px] right-1.5">
-            <BillToucan pose="receipt" size={140} />
-          </span>
-          <span className="self-start rounded-full bg-[rgba(28,21,48,0.12)] px-2.5 py-1 text-xs font-extrabold tracking-[0.08em]">
-            {en.start.scanBadge}
-          </span>
-          <span className="font-display flex items-center gap-2.5 text-[28px] font-bold">
-            <Icon name="camera" size={28} />
-            {en.start.scanTitle}
-          </span>
-          <span className="text-sm leading-[1.45] font-bold">
-            {en.start.scanBody}
-          </span>
-        </button>
+        <div className="mt-12 flex flex-col">
+          {fileInput}
+          <label
+            htmlFor={INPUT_ID}
+            className="peer-focus-visible:outline-fg relative flex cursor-pointer flex-col gap-2 rounded-[32px] bg-[#FFB020] px-5 pt-[22px] pb-5 text-left text-[#1C1530] shadow-[0_7px_0_rgba(28,21,48,0.22)] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2"
+          >
+            <span className="absolute -top-[66px] right-1.5">
+              <BillToucan pose="receipt" size={140} />
+            </span>
+            <span className="self-start rounded-full bg-[rgba(28,21,48,0.12)] px-2.5 py-1 text-xs font-extrabold tracking-[0.08em]">
+              {en.start.scanBadge}
+            </span>
+            <span className="font-display flex items-center gap-2.5 text-[28px] font-bold">
+              <Icon name="camera" size={28} />
+              {en.start.scanTitle}
+            </span>
+            <span className="text-sm leading-[1.45] font-bold">
+              {en.start.scanBody}
+            </span>
+          </label>
+          <p className="text-sub mx-2 mt-2.5 text-[13px] leading-snug font-bold">
+            {en.start.scanPrivacy}{" "}
+            <button
+              type="button"
+              onClick={() => setPrivacy(true)}
+              className="text-fg min-h-11 font-extrabold underline underline-offset-2"
+            >
+              {en.start.scanHow}
+            </button>
+          </p>
+        </div>
 
         <button
           type="button"
-          onClick={typeItIn}
+          onClick={() => void typeItIn()}
           className="bg-card text-card-fg shadow-chunk flex items-center gap-3 rounded-[28px] py-[18px] pr-4 pl-5 text-left"
         >
           <span className="bg-field grid size-[52px] shrink-0 place-items-center rounded-full">
@@ -102,6 +272,8 @@ export function StartScreen() {
         <p className="text-sub mx-2 mt-auto text-center text-[13px] font-bold">
           {en.start.footer}
         </p>
+
+        <ScanPrivacySheet open={privacy} onClose={() => setPrivacy(false)} />
       </main>
     </Screen>
   );
