@@ -16,7 +16,7 @@ A mobile-first web app for splitting a bill: one person enters the items, assign
 - [ ] Phase 3: Bill image & sharing ← built; still needs the real-phone check (iPhone Safari, Android Chrome → WhatsApp)
 - [ ] Phase 4: Publishing & view link ← built and tested with an in-memory store; still needs a real Upstash database and a phone check
 - [ ] Phase 5: Hardening & MVP launch ← code side done (accessibility, performance budgets, installable app, security headers); launch steps in [docs/LAUNCH.md](docs/LAUNCH.md)
-- [ ] Phase 6: v1.1 ← receipt scan built (Gemini); offline support still to do
+- [ ] Phase 6: v1.1 ← receipt scan (Gemini) and offline support built; needs a real-phone check
 
 ## Stack
 
@@ -43,6 +43,10 @@ Without them, `npm run dev` keeps published bills in memory (lost on restart), w
 Scanning sends the photo to `POST /api/scan`, which asks Google Gemini to read it. Set `GEMINI_API_KEY` (from Google AI Studio) in `.env.local` and in Vercel; optionally `GEMINI_MODEL` (default `gemini-flash-lite-latest`) and `SCAN_DAILY_LIMIT` (default 200 scans a day for the whole app). Keep the key server-only: never prefix it with `NEXT_PUBLIC_`.
 
 Without a key, scanning answers "Scanning isn't working right now" and typing the bill in still works. The browser tests fake `/api/scan`, so they need no key.
+
+## Offline
+
+After one online visit, a service worker (production builds only) lets the app open and the whole editor work with no connection: bills live in IndexedDB on the phone. Sharing a view link and scanning a receipt need a connection and say so. A new deploy is picked up the next time the app is opened online. The browser tests block service workers except in `e2e/offline.spec.ts`, so `page.route` fakes keep working.
 
 ## Scripts
 

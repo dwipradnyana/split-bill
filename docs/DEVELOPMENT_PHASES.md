@@ -163,7 +163,7 @@ Tasks
   - **Review before use:** the review sheet (V3 Review board) shows restaurant name, date, currency and editable rows; the app compares items + extras with the printed total and flags a mismatch (reuses the FR-16 receipt-total check). "Looks right, continue" creates the bill pre-filled and opens Setup (FR-47).
   - **Privacy:** the photo is sent to the server and the model provider. Show a one-line notice on the scan button, including that the Gemini free tier may use content to improve Google products (FR-49). Manual entry always stays available as the fallback.
   - **Build order:** Items (Phase 2b) is built so scanned rows fill the same editable list; the scan itself needs the server work from Phase 4, so it can be pulled forward once the API route and rate limiting exist.
-- **Offline support:** service worker caches the app shell so editing works fully offline; publishing waits until a connection is back.
+- **Offline support** (built): a hand-written service worker (`src/lib/offline/worker.ts`, served at `/sw.js` by `src/app/sw.js/route.ts`, registered by `src/components/pwa/RegisterWorker.tsx` in production) stores the app's pages and their `/_next/static` files on install. Pages are network first with the saved copy offline; build files are cache first; `/api`, `/b/*` and Next data requests are never cached. A published bill or unknown page offline shows `/offline`. Each deploy has its own cache (`splitbill-<deploy id>`), installed on the next online open; older caches are deleted. Publishing and scanning offline show their "No connection" messages; the owner retries when back online (no queue).
 
 ## Phase 7: v1.2
 
