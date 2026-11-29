@@ -228,6 +228,11 @@ export const en = {
     footer:
       "Most-used names show first as Quick add chips. Renaming here doesn't change past bills.",
   },
+  offline: {
+    title: "You're offline",
+    body: "This page needs a connection. Your bills are saved on this phone, and you can keep editing them.",
+    home: "Go to home",
+  },
   editor: {
     noBill: "That bill isn't on this phone anymore.",
     goHome: "Go to home",

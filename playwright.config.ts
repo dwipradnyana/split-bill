@@ -15,6 +15,9 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${PORT}`,
     trace: "on-first-retry",
+    // page.route can't see requests a service worker makes, so tests run
+    // without one; e2e/offline.spec.ts turns it back on.
+    serviceWorkers: "block",
   },
   // Mobile-first (NFR-1, NFR-4): test on phone-sized Chrome and Safari.
   projects: [

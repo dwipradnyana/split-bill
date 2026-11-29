@@ -3,8 +3,15 @@ import type { NextConfig } from "next";
 // Pin the project root so a stray lockfile in a parent folder isn't picked up.
 const root = __dirname;
 
+// Changes with every deploy, so phones install the new service worker.
+const swVersion =
+  process.env.VERCEL_DEPLOYMENT_ID ??
+  process.env.VERCEL_GIT_COMMIT_SHA ??
+  `local-${Date.now().toString(36)}`;
+
 const nextConfig: NextConfig = {
   cacheComponents: true,
+  env: { SW_VERSION: swVersion },
   partialPrefetching: true,
   outputFileTracingRoot: root,
   // Dev only: lets a phone on the home Wi-Fi or a Cloudflare quick tunnel
@@ -22,6 +29,20 @@ const nextConfig: NextConfig = {
     ];
     return [
       { source: "/:path*", headers: common },
+      // The service worker must always be fetched fresh (Next PWA guide).
+      {
+        source: "/sw.js",
+        headers: [
+          {
+            key: "Content-Type",
+            value: "application/javascript; charset=utf-8",
+          },
+          {
+            key: "Cache-Control",
+            value: "no-cache, no-store, must-revalidate",
+          },
+        ],
+      },
       // A bill link is a secret: don't leak it to sites the page links to.
       {
         source: "/b/:slug",

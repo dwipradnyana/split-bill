@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Fredoka, Nunito } from "next/font/google";
+import { RegisterWorker } from "@/components/pwa/RegisterWorker";
 import { en } from "@/i18n/en";
 import "./globals.css";
 
@@ -44,6 +45,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col">
           {children}
         </div>
+        <RegisterWorker />
       </body>
     </html>
   );
