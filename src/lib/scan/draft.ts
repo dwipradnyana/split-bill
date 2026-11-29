@@ -69,10 +69,17 @@ export function toMinor(value: unknown, currency: string): Minor | null {
     // exponent form above 1e21, which decimalToMinor then rejects.
     return decimalToMinor(value.toFixed(digits + 2), digits);
   }
-  if (typeof value !== "string" || value.includes("-")) return null;
+  if (typeof value !== "string") return null;
+  // "50.000,-" is how rupiah prices often say "no cents".
+  const v = value.trim().replace(/[.,]-$/, "");
+  if (v.includes("-")) return null;
   // Drop currency symbols and codes ("Rp 50.000", "$12.50").
-  const s = value.replace(/[^\d.,\s']/g, "").trim();
-  return parseAmount(s, currency) ?? decimalToMinor(s, digits);
+  const s = v.replace(/[^\d.,\s']/g, "").trim();
+  const parsed = parseAmount(s, currency) ?? decimalToMinor(s, digits);
+  if (parsed !== null || digits > 0) return parsed;
+  // A currency without cents printed with empty ones: "50,000.00".
+  const whole = s.replace(/[.,]0{1,2}$/, "");
+  return whole === s ? null : parseAmount(whole, currency);
 }
 
 /** A printed percentage (10, "5.5") as basis points, for 0 < p ≤ 100. */

@@ -15,6 +15,14 @@ describe("toMinor (FR-39)", () => {
     expect(toMinor("-5.00", "USD")).toBeNull();
   });
 
+  it("reads rupiah printed with empty cents (50,000.00)", () => {
+    expect(toMinor("50,000.00", "IDR")).toBe(50000);
+    expect(toMinor("50.000,00", "IDR")).toBe(50000);
+    expect(toMinor("1.500.000,00", "IDR")).toBe(1500000);
+    expect(toMinor("Rp 50.000,-", "IDR")).toBe(50000);
+    expect(toMinor("-50.000", "IDR")).toBeNull();
+  });
+
   it("rounds half up at the currency's digits", () => {
     expect(toMinor(1.2345, "KWD")).toBe(1235);
     expect(toMinor(999.5, "IDR")).toBe(1000);
