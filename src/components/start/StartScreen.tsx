@@ -42,6 +42,12 @@ export function StartScreen() {
   const photo = useRef<Blob | null>(null);
   const run = useRef<{ id: number; controller: AbortController } | null>(null);
 
+  /** True while a bill is being saved, so a double tap makes only one. */
+  const saving = useRef(false);
+
+  // Leaving the screen mid-scan stops the upload; its answer is not needed.
+  useEffect(() => () => run.current?.controller.abort(), []);
+
   useEffect(() => {
     getSetting("lastCurrency").then(
       (c) => c && setLastCurrency(c),
@@ -55,12 +61,15 @@ export function StartScreen() {
       await setSetting("currentBillId", bill.id);
       router.push("/bill/setup");
     } catch {
+      saving.current = false;
       setPhase({ kind: "idle" });
       setError(true);
     }
   }
 
   async function typeItIn() {
+    if (saving.current) return;
+    saving.current = true;
     const currency =
       (await getSetting("lastCurrency").catch(() => null)) ?? "IDR";
     await save(
@@ -134,6 +143,8 @@ export function StartScreen() {
   }
 
   async function continueWith(draft: ScanDraft) {
+    if (saving.current) return;
+    saving.current = true;
     const bill = billFromDraft(draft, {
       id: newId(),
       now: Date.now(),
