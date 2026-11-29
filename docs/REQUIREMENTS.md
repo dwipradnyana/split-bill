@@ -179,6 +179,7 @@ The owner takes a photo of the receipt, and an AI model reads it into the bill's
   - receipt unreadable: "Bill couldn't read that one" · "Try another photo"
   - nothing found: "No items found" · "Try another photo"
   - no connection: "No connection" · "Try again"
+  - too many scans in a short time (hourly per-person limit, or the provider's per-minute limit): "Lots of scans just now" · "Try again"
   - daily limit reached: "Scans are resting for today" (no retry)
   - service down: "Scanning isn't working right now" · "Try again"
 
