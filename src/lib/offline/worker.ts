@@ -41,6 +41,9 @@ const PAGES = ${JSON.stringify(APP_PAGES)};
 const FILES = ${JSON.stringify(APP_FILES)};
 // Hashed build files mentioned in a page's HTML or a stylesheet.
 const STATIC = /\/_next\/static\/[^"'\s\\)]+/g;
+// Chunks a script loads later (e.g. the share image library); scripts name
+// them without the /_next/ prefix.
+const LAZY = /["']static\/chunks\/[^"'\s\\)]+/g;
 
 async function download(path) {
   const res = await fetch(path, { cache: "reload" });
@@ -65,6 +68,9 @@ self.addEventListener("install", (event) => {
       const assets = new Set();
       const collect = (text) => {
         for (const url of text.match(STATIC) || []) assets.add(url);
+        for (const name of text.match(LAZY) || []) {
+          assets.add("/_next/" + name.slice(1));
+        }
       };
       await Promise.all(
         PAGES.map(async (path) => {
@@ -76,7 +82,7 @@ self.addEventListener("install", (event) => {
       await Promise.all(
         FILES.map(async (path) => cache.put(path, await download(path))),
       );
-      // Stylesheets can point at more files (fonts), so go round until done.
+      // Stylesheets and scripts point at more files, so go round until done.
       const stored = new Set();
       while (stored.size < assets.size) {
         const next = [...assets].filter((url) => !stored.has(url));
@@ -84,7 +90,9 @@ self.addEventListener("install", (event) => {
           next.map(async (url) => {
             stored.add(url);
             const res = await download(url);
-            if (url.endsWith(".css")) collect(await res.clone().text());
+            if (url.endsWith(".css") || url.endsWith(".js")) {
+              collect(await res.clone().text());
+            }
             await cache.put(url, res);
           }),
         );
@@ -106,11 +114,11 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+// Pages are saved only at install: saving one here could slip a page from
+// a newer deploy into this version's copy.
 async function page(event, path) {
   try {
-    const res = await fetch(event.request);
-    if (res.ok && PAGES.includes(path)) save(event, path, res.clone());
-    return res;
+    return await fetch(event.request);
   } catch (error) {
     const cache = await caches.open(CACHE);
     return (
@@ -121,11 +129,16 @@ async function page(event, path) {
   }
 }
 
+// Build files are named by their content, so a query (the share image adds
+// one to bust caches) never changes them: match without it, and only save
+// query-free copies so the cache doesn't fill up with duplicates.
 async function file(event) {
-  const hit = await caches.match(event.request);
+  const hit = await caches.match(event.request, { ignoreSearch: true });
   if (hit) return hit;
   const res = await fetch(event.request);
-  if (res.ok) save(event, event.request, res.clone());
+  if (res.ok && !new URL(event.request.url).search) {
+    save(event, event.request, res.clone());
+  }
   return res;
 }
 

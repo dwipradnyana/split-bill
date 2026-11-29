@@ -57,6 +57,12 @@ test("the app opens and the editor works with no connection (NFR-4)", async ({
     await expect(
       page.getByRole("article").filter({ hasText: "Ayu" }).first(),
     ).toBeVisible();
+
+    // The image is made on the phone, so Share works offline too.
+    await page.getByRole("link", { name: "Next: share" }).click();
+    await expect(
+      page.getByRole("img", { name: "Bill image preview" }),
+    ).toBeVisible({ timeout: 15_000 });
   } finally {
     await context.setOffline(false);
   }

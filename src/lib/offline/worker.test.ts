@@ -40,9 +40,10 @@ function fakeCaches() {
       open,
       keys: async () => [...store.keys()],
       delete: async (name: string) => store.delete(name),
-      match: async (req: RequestInfo) => {
+      match: async (req: RequestInfo, opts?: { ignoreSearch?: boolean }) => {
+        const key = opts?.ignoreSearch ? keyOf(req).split("?")[0] : keyOf(req);
         for (const c of store.values()) {
-          const hit = c.get(keyOf(req));
+          const hit = c.get(key);
           if (hit) return hit.clone();
         }
         return undefined;
@@ -168,16 +169,18 @@ describe("service worker (NFR-4 offline)", () => {
   });
 
   it("pages come from the network when online and from the cache offline", async () => {
-    const env = setup({ "/bill/items": { body: "items page" } });
+    const env = setup({ "/bill/items": { body: "newer deploy" } });
     await seed(env, "splitbill-v2", "/offline", "offline page");
+    await seed(env, "splitbill-v2", "/bill/items", "installed page");
 
     const online = await env.request("/bill/items?x=1", { mode: "navigate" });
-    expect(await online!.text()).toBe("items page");
-    await vi.waitFor(() => expect(cacheKeys(env)).toContain("/bill/items"));
+    expect(await online!.text()).toBe("newer deploy");
 
+    // The saved copy stays the one this version installed: a page from a
+    // newer deploy must never mix into it.
     env.net.offline = true;
     const cached = await env.request("/bill/items?y=2", { mode: "navigate" });
-    expect(await cached!.text()).toBe("items page");
+    expect(await cached!.text()).toBe("installed page");
     for (const path of ["/b/abc", "/nope"]) {
       const r = await env.request(path, { mode: "navigate" });
       expect(await r!.text()).toBe("offline page");
@@ -200,6 +203,36 @@ describe("service worker (NFR-4 offline)", () => {
     await vi.waitFor(() =>
       expect(cacheKeys(env)).toContain("/_next/static/chunks/new.js"),
     );
+  });
+
+  it("install also stores chunks that other chunks load later", async () => {
+    const answers: Record<string, Answer> = {
+      "/_next/static/chunks/a.js": {
+        body: 'import("x"),e.u=()=>"static/chunks/lazy.js"',
+        type: "text/javascript",
+      },
+    };
+    for (const p of APP_PAGES) {
+      answers[p] = {
+        body: '<script src="/_next/static/chunks/a.js"></script>',
+      };
+    }
+    const env = setup(answers);
+    await env.lifecycle("install");
+    expect(cacheKeys(env)).toContain("/_next/static/chunks/lazy.js");
+  });
+
+  it("serves static files whatever their cache-busting query, without storing copies", async () => {
+    const env = setup();
+    await seed(env, "splitbill-v2", "/_next/static/media/f.woff2", "font");
+    const hit = await env.request("/_next/static/media/f.woff2?1732870000");
+    expect(await hit!.text()).toBe("font");
+    expect(env.fetch).not.toHaveBeenCalled();
+
+    const miss = await env.request("/_next/static/media/g.woff2?123");
+    expect(await miss!.text()).toBe("net:/_next/static/media/g.woff2?123");
+    await new Promise((r) => setTimeout(r, 10));
+    expect(cacheKeys(env).filter((k) => k.includes("?"))).toEqual([]);
   });
 
   it("leaves API calls, POSTs, RSC requests and other sites alone", () => {
