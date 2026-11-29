@@ -177,6 +177,7 @@ export function parseScanReply(
     service: extra(o.service, currency),
     tax: extra(o.tax, currency),
     discounts,
-    total: toMinor(o.total, currency),
+    // A total of 0 is a misread, not a free meal: leave the check out.
+    total: toMinor(o.total, currency) || null,
   };
 }

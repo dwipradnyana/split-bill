@@ -98,6 +98,14 @@ describe("parseScanReply (FR-43)", () => {
     expect(d.total).toBeNull();
   });
 
+  it("treats a printed total of 0 as no total, so there's no false mismatch", () => {
+    const d = parseScanReply(
+      { items: [{ name: "A", quantity: 1, unitPrice: "5.000" }], total: "0" },
+      "IDR",
+    )!;
+    expect(d.total).toBeNull();
+  });
+
   it("rejects impossible dates", () => {
     const d = parseScanReply({ ...WORKED_REPLY, date: "2026-02-30" }, "IDR")!;
     expect(d.date).toBeNull();
