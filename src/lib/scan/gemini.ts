@@ -4,7 +4,8 @@
  * means replacing this file only. It never logs the photo or the reply.
  */
 
-export type ProviderError = "quota" | "unreadable" | "down";
+/** quota: the day's quota is used up. busy: a short-term (per-minute) limit. */
+export type ProviderError = "quota" | "busy" | "unreadable" | "down";
 
 export type ProviderResult =
   { ok: true; reply: unknown } | { ok: false; error: ProviderError };
@@ -75,19 +76,37 @@ export const RECEIPT_PROMPT = [
 
 const BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 
-/** Google's machine-readable error code (e.g. API_KEY_INVALID), or "". */
-async function errorReason(res: Response): Promise<string> {
+/**
+ * Google's machine-readable error code (e.g. API_KEY_INVALID, or "") and
+ * whether a quota failure is the per-day one.
+ */
+async function errorInfo(
+  res: Response,
+): Promise<{ reason: string; perDay: boolean }> {
   try {
     const body = (await res.json()) as {
-      error?: { status?: unknown; details?: { reason?: unknown }[] };
+      error?: {
+        status?: unknown;
+        details?: { reason?: unknown; violations?: { quotaId?: unknown }[] }[];
+      };
     };
-    const reason = body.error?.details?.find(
-      (d) => typeof d?.reason === "string",
-    )?.reason;
+    const details = Array.isArray(body.error?.details)
+      ? body.error.details
+      : [];
+    const reason = details.find((d) => typeof d?.reason === "string")?.reason;
     const code = typeof reason === "string" ? reason : body.error?.status;
-    return typeof code === "string" && /^[A-Z_]{1,64}$/.test(code) ? code : "";
+    const perDay = details.some((d) =>
+      (Array.isArray(d?.violations) ? d.violations : []).some(
+        (v) => typeof v?.quotaId === "string" && v.quotaId.includes("PerDay"),
+      ),
+    );
+    return {
+      reason:
+        typeof code === "string" && /^[A-Z_]{1,64}$/.test(code) ? code : "",
+      perDay,
+    };
   } catch {
-    return "";
+    return { reason: "", perDay: false };
   }
 }
 
@@ -150,10 +169,12 @@ export function createGeminiReader(opts: {
     }
 
     if (!res.ok) {
-      const reason = await errorReason(res);
+      const { reason, perDay } = await errorInfo(res);
       // Only the status and Google's error code: never the message or body.
       console.error(`[api/scan] gemini ${res.status} ${reason}`.trim());
-      if (res.status === 429) return { ok: false, error: "quota" };
+      if (res.status === 429) {
+        return { ok: false, error: perDay ? "quota" : "busy" };
+      }
       // A 400 is usually the image itself, but a bad key or an unsupported
       // region also come back as 400: those are our problem, not the photo's.
       const setup =

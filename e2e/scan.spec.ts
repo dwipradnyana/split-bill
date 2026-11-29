@@ -117,6 +117,12 @@ const failures: [string, (route: Route) => Promise<void>, string, boolean][] = [
     true,
   ],
   [
+    "too many scans",
+    answer(429, { error: "rate_limited" }),
+    "Lots of scans just now",
+    true,
+  ],
+  [
     "daily limit",
     answer(429, { error: "daily_limit" }),
     "Scans are resting for today",

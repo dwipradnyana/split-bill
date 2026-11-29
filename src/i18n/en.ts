@@ -105,6 +105,11 @@ export const en = {
         body: "Scanning needs the internet. Everything you typed is still saved on this phone.",
         retry: "Try again",
       },
+      busy: {
+        title: "Lots of scans just now",
+        body: "Wait a few minutes and try again, or type the bill in.",
+        retry: "Try again",
+      },
       limit: {
         title: "Scans are resting for today",
         body: "The daily scan limit is reached. Type the bill in, or scan again tomorrow.",

@@ -87,7 +87,7 @@ export async function handleScan(
     if (body.byteLength === 0) return error(422, "unreadable");
 
     if (!(await deps.perCaller(callerId(request)))) {
-      return error(429, "rate_limited", { "Retry-After": "600" });
+      return error(429, "rate_limited", { "Retry-After": "3600" });
     }
     if (!(await deps.daily("all"))) return error(429, "daily_limit");
 
@@ -98,9 +98,11 @@ export async function handleScan(
     if (!result.ok) {
       return result.error === "quota"
         ? error(429, "daily_limit")
-        : result.error === "unreadable"
-          ? error(422, "unreadable")
-          : error(503, "scan_error");
+        : result.error === "busy"
+          ? error(429, "rate_limited", { "Retry-After": "60" })
+          : result.error === "unreadable"
+            ? error(422, "unreadable")
+            : error(503, "scan_error");
     }
 
     const fallback = (request.headers.get("x-fallback-currency") ?? "")

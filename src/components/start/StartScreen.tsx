@@ -122,7 +122,9 @@ export function StartScreen() {
   function retry() {
     if (phase.kind !== "failed") return;
     if (
-      (phase.error === "offline" || phase.error === "down") &&
+      (phase.error === "offline" ||
+        phase.error === "busy" ||
+        phase.error === "down") &&
       photo.current
     ) {
       void send(photo.current);

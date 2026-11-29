@@ -3,7 +3,7 @@ import type { ScanDraft } from "./draft";
 
 /** What went wrong, as the owner sees it (FR-51). */
 export type ScanFailure =
-  "unreadable" | "nothing" | "offline" | "limit" | "down";
+  "unreadable" | "nothing" | "offline" | "busy" | "limit" | "down";
 
 export type ScanOutcome =
   | { ok: true; draft: ScanDraft }
@@ -71,7 +71,12 @@ export async function scanReceipt(
       ? { ok: true, draft: body.draft }
       : { ok: false, error: "down" };
   }
-  if (res.status === 429) return { ok: false, error: "limit" };
+  if (res.status === 429) {
+    return {
+      ok: false,
+      error: body.error === "rate_limited" ? "busy" : "limit",
+    };
+  }
   if (res.status === 422 && body.error === "no_items") {
     return { ok: false, error: "nothing" };
   }
