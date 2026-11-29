@@ -87,7 +87,7 @@ test("scan, review, fix and continue to Setup (FR-45 – FR-47)", async ({
   await expect(page.getByLabel("Title (optional)")).toHaveValue("Warung X");
   await expect(
     page.getByText(
-      "From your receipt: title, 5 items, tax and service are filled in.",
+      "Filled in from your receipt: title, 5 items, service and tax.",
     ),
   ).toBeVisible();
 
@@ -95,7 +95,7 @@ test("scan, review, fix and continue to Setup (FR-45 – FR-47)", async ({
     await page.getByPlaceholder("Add someone…").fill(name);
     await page.getByRole("button", { name: "Add person" }).click();
   }
-  await expect(page.getByText(/From your receipt/)).toBeHidden();
+  await expect(page.getByText(/from your receipt/)).toBeHidden();
   await page.getByRole("link", { name: "Next: items" }).click();
   await expect(
     page.getByText("5 items need someone. Tap who had them."),

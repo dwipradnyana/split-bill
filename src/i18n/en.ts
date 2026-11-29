@@ -172,10 +172,16 @@ export const en = {
     titleTop: "Who was",
     titleBottom: "there?",
     titleLabel: "Title (optional)",
-    fromReceiptOne:
-      "From your receipt: title, 1 item, tax and service are filled in.",
-    fromReceiptOther:
-      "From your receipt: title, {n} items, tax and service are filled in.",
+    fromReceipt: {
+      line: "Filled in from your receipt: {list}.",
+      title: "title",
+      itemOne: "1 item",
+      itemOther: "{n} items",
+      service: "service",
+      tax: "tax",
+      discountOne: "a discount",
+      discountOther: "{n} discounts",
+    },
     date: "Date",
     currency: "Currency",
     currencyNote:
