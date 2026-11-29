@@ -1,5 +1,4 @@
 import { expect, test, type Page } from "@playwright/test";
-import { WORKED_DRAFT } from "./fixtures/scan";
 
 /**
  * Offline support (NFR-4, v1.1): after one online visit, the service worker
@@ -89,16 +88,26 @@ test("published links and unknown pages show the offline page", async ({
   }
 });
 
-test("the worker leaves the scan API to the page", async ({ page }) => {
+// Asked of the real server, not a page.route fake: outside Chrome,
+// Playwright can't fake requests from a page a service worker controls.
+test("the worker passes API calls straight to the server", async ({ page }) => {
   await ready(page);
-  await page.route("**/api/scan", (route) =>
-    route.fulfill({ status: 200, json: { draft: WORKED_DRAFT } }),
-  );
-  await page.goto("/new");
-  await page.locator("#scan-photo").setInputFiles("e2e/fixtures/receipt.jpg");
-  await expect(
-    page.getByRole("heading", { level: 1, name: "Check what I read" }),
-  ).toBeVisible();
+  const answer = await page.evaluate(async () => {
+    const res = await fetch("/api/scan", {
+      method: "POST",
+      headers: { "Content-Type": "text/plain" },
+      body: "not a photo",
+    });
+    return {
+      status: res.status,
+      cache: res.headers.get("cache-control"),
+      body: await res.json(),
+    };
+  });
+  // 415 with a Gemini key, 503 without one: either way the server answered.
+  expect([415, 503]).toContain(answer.status);
+  expect(["bad_type", "scan_unavailable"]).toContain(answer.body.error);
+  expect(answer.cache).toContain("no-store");
 });
 
 test("the worker script is served fresh", async ({ request }) => {
