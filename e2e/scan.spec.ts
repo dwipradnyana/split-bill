@@ -87,7 +87,7 @@ test("scan, review, fix and continue to Setup (FR-45 – FR-47)", async ({
   await expect(page.getByLabel("Title (optional)")).toHaveValue("Warung X");
   await expect(
     page.getByText(
-      "From your receipt: title, 5 items, tax and service are filled in.",
+      "Filled in from your receipt: title, 5 items, service and tax.",
     ),
   ).toBeVisible();
 
@@ -95,7 +95,7 @@ test("scan, review, fix and continue to Setup (FR-45 – FR-47)", async ({
     await page.getByPlaceholder("Add someone…").fill(name);
     await page.getByRole("button", { name: "Add person" }).click();
   }
-  await expect(page.getByText(/From your receipt/)).toBeHidden();
+  await expect(page.getByText(/from your receipt/)).toBeHidden();
   await page.getByRole("link", { name: "Next: items" }).click();
   await expect(
     page.getByText("5 items need someone. Tap who had them."),
@@ -114,6 +114,12 @@ const failures: [string, (route: Route) => Promise<void>, string, boolean][] = [
     "service down",
     answer(503, { error: "scan_error" }),
     "Scanning isn't working right now",
+    true,
+  ],
+  [
+    "too many scans",
+    answer(429, { error: "rate_limited" }),
+    "Lots of scans just now",
     true,
   ],
   [
@@ -297,4 +303,30 @@ test("a file the browser can't open shows 'couldn't read' (FR-51)", async ({
     page.getByRole("heading", { name: "Bill couldn't read that one" }),
   ).toBeVisible();
   expect(calls).toBe(0);
+});
+
+test("a double tap on Continue makes one bill, not two", async ({ page }) => {
+  await page.route("**/api/scan", answer(200, { draft: WORKED_DRAFT }));
+  await openStart(page);
+  await choosePhoto(page);
+  await page.getByRole("button", { name: "Looks right, continue" }).dblclick();
+  await expect(page).toHaveURL(/\/bill\/setup$/);
+  await page.getByPlaceholder("Add someone…").fill("Ayu");
+  await page.getByRole("button", { name: "Add person" }).click();
+  await page.getByRole("link", { name: "Back to home" }).click();
+  await expect(page.getByRole("button", { name: /^Warung X/ })).toHaveCount(1);
+});
+
+test("leaving the screen mid-scan stops the request", async ({ page }) => {
+  await page.route("**/api/scan", () => new Promise<void>(() => {}));
+  const failed = page.waitForEvent("requestfailed", (r) =>
+    r.url().endsWith("/api/scan"),
+  );
+  await page.goto("/");
+  await page.getByRole("link", { name: /Start a new bill/ }).click();
+  await choosePhoto(page);
+  await expect(page.getByText("Reading the receipt…")).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/$/);
+  await failed;
 });

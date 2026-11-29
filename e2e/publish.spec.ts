@@ -80,6 +80,8 @@ test("publish a bill, update it, then unpublish", async ({ page, context }) => {
 
   // Edit, then update the link (FR-29).
   await page.getByRole("button", { name: /^Dinner at Warung X/ }).click();
+  // Opening the bill moves to its step; let that finish before jumping.
+  await expect(page).toHaveURL(/\/bill\/summary$/);
   await page.goto("/bill/items");
   await addItem(page, "Teh", "10.000");
   await page.goto("/bill/share");

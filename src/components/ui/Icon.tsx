@@ -2,6 +2,7 @@ import type { SVGProps } from "react";
 
 const paths = {
   back: "M15 18l-6-6 6-6",
+  home: "M4 11l8-7 8 7M6 9.5V20h4.5v-5h3v5H18V9.5",
   next: "M5 12h14M13 6l6 6-6 6",
   upRight: "M7 17L17 7M9 7h8v8",
   plus: "M12 5v14M5 12h14",

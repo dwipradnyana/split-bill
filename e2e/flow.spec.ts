@@ -119,6 +119,14 @@ test("build a bill, reload, and see the right split", async ({ page }) => {
     page.getByRole("listitem").filter({ hasText: /Citra → Ayu/ }),
   ).toContainText(/72[.,]600/);
 
+  // Every step can go straight home; the bill stays saved.
+  for (const step of ["setup", "items", "extras", "summary"]) {
+    await page.goto(`/bill/${step}`);
+    await expect(
+      page.getByRole("link", { name: "Back to home" }),
+    ).toHaveAttribute("href", "/");
+  }
+
   // Share: the PNG is made on the device, 1080 px wide (FR-21, FR-24).
   await page.getByRole("link", { name: "Next: share" }).click();
   await expect(page).toHaveURL(/\/bill\/share$/);
@@ -130,6 +138,14 @@ test("build a bill, reload, and see the right split", async ({ page }) => {
   }));
   expect(size.w).toBe(1080);
   expect(size.h).toBeGreaterThan(1080);
+  // The preview stands upright (portrait), not tilted.
+  const tilt = await preview.evaluate(
+    (el) =>
+      getComputedStyle(el.parentElement!).transform +
+      getComputedStyle(el.parentElement!).rotate,
+  );
+  expect(tilt).toBe("nonenone");
+  await expect(page.getByRole("link", { name: "Back to home" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Save image" })).toHaveAttribute(
     "download",
     /\.png$/,

@@ -26,6 +26,19 @@ test("home shows the main action and an empty list", async ({ page }) => {
   expect(box?.height).toBeGreaterThanOrEqual(44); // NFR-2
 });
 
+test("a bill left empty is dropped, not kept as a draft", async ({ page }) => {
+  await newBill(page);
+  await page.getByRole("link", { name: "Back to home" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByText("No bills yet")).toBeVisible();
+
+  await newBill(page);
+  await addPerson(page, "Ayu");
+  await page.getByRole("link", { name: "Back to home" }).click();
+  await expect(page.getByText("No bills yet")).toBeHidden();
+  await expect(page.getByText("Draft")).toBeVisible();
+});
+
 test("the Start screen offers scanning and typing (FR-41)", async ({
   page,
 }) => {

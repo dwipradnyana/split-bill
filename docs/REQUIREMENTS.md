@@ -179,6 +179,7 @@ The owner takes a photo of the receipt, and an AI model reads it into the bill's
   - receipt unreadable: "Bill couldn't read that one" · "Try another photo"
   - nothing found: "No items found" · "Try another photo"
   - no connection: "No connection" · "Try again"
+  - too many scans in a short time (hourly per-person limit, or the provider's per-minute limit): "Lots of scans just now" · "Try again"
   - daily limit reached: "Scans are resting for today" (no retry)
   - service down: "Scanning isn't working right now" · "Try again"
 
@@ -189,7 +190,7 @@ The owner takes a photo of the receipt, and an AI model reads it into the bill's
 - NFR-1: Designed for screens 360–430 px wide first. On desktop the app is a centered single column.
 - NFR-2: Tap targets at least 44×44 px. The main action is a sticky button at the bottom of the screen; when it is disabled, it says why (e.g. "Assign every item to continue").
 - NFR-3: Price inputs open the numeric keypad (`inputmode="decimal"`).
-- NFR-4: Supports recent iOS Safari and Android Chrome. Installable as a PWA. Once loaded, editing needs no connection (all data is local); publishing and scanning need a connection. Opening the app fully offline (service-worker caching) is v1.1.
+- NFR-4: Supports recent iOS Safari and Android Chrome. Installable as a PWA. Once loaded, editing needs no connection (all data is local); publishing and scanning need a connection. Since v1.1 a service worker also lets the app open with no connection after one online visit; a published bill or unknown page shows "You're offline".
 - NFR-5: There is no theme picker. Each screen has its own fixed color from the jungle palette (Leaf `#138A55`, Grape `#6A3DF0`, Mango `#FFB020`, Lagoon `#0A8CA3`, Chili `#E0473B`, Berry `#C2337A`, Cobalt `#2F6FED`, Cocoa `#8A5A3C`): Home and the view page Leaf, Start and Setup Grape, Items Mango, Extras Cobalt, Summary Chili, Share Berry, Saved friends Cocoa, Scan Lagoon. In light mode the color is the screen background (darkened or lightened just enough to keep AA contrast) with cream cards; dark mode follows the system and uses a dark ground with the color on buttons. Titles and amounts use Fredoka, everything else Nunito. The generated image always uses a light theme, so it reads well in chat.
 - NFR-6: The view page loads fast in WhatsApp's in-app browser and shows a link preview (title, total and number of people) using Open Graph tags.
 
@@ -259,7 +260,7 @@ With a scan, the owner photographs this receipt, the review sheet shows the four
 
 ## 9. Tech Stack (as built)
 
-- **App:** Next.js 16 (App Router) + React 19 + TypeScript (strict) + Tailwind CSS 4. The editor runs fully in the browser. Installable via a web app manifest (no service worker yet).
+- **App:** Next.js 16 (App Router) + React 19 + TypeScript (strict) + Tailwind CSS 4. The editor runs fully in the browser. Installable via a web app manifest. A hand-written service worker (`/sw.js`, source in `src/lib/offline/worker.ts`) stores the app's pages and build files per deploy, so the app opens offline.
 - **Local storage:** IndexedDB for bills, saved friends and settings (current bill, last-used currency).
 - **Published bills:** Upstash Redis, read-only snapshots with a 90-day TTL (expired bills delete themselves; no cron).
 - **API:** `POST /api/bills` (publish), `PUT /api/bills/:slug` (update), `DELETE /api/bills/:slug` (unpublish; update and unpublish need the owner's token). v1.1 adds `POST /api/scan`.
@@ -281,7 +282,7 @@ With a scan, the owner photographs this receipt, the review sheet shows the four
 | 7   | Saved friends are in the MVP.                                                                                                                                                                                   |
 | 8   | View links expire 90 days after the last update, and the owner can extend them.                                                                                                                                 |
 | 9   | The image shows the link as text only, no QR code.                                                                                                                                                              |
-| 10  | MVP is local-first (editing works without a connection once loaded); full service-worker offline is v1.1.                                                                                                       |
+| 10  | MVP is local-first (editing works without a connection once loaded); full service-worker offline is v1.1 (built).                                                                                               |
 | 11  | Service charge and "tax on subtotal only" both use the subtotal after discounts.                                                                                                                                |
 | 12  | Person names are trimmed and unique case-insensitively.                                                                                                                                                         |
 | 13  | An equally split fixed discount covers only people with items, capped at each person's item subtotal; any excess is spread proportionally across the others.                                                    |
@@ -308,5 +309,5 @@ With a scan, the owner photographs this receipt, the review sheet shows the four
 
 - **MVP (v1.0, live):** setup, saved friends, manual items, assignment with shared items, tax/service/discount, payers and settlement, group image, view link, WhatsApp share, local history, installable app.
 - **v1.0.1 (design):** Version 3 "Bill & friends" look, animal avatars, Start screen with the scan card disabled, theme picker removed.
-- **v1.1:** receipt scan with Gemini and a review screen (§5.12, built), offline support with a service worker (still to do).
+- **v1.1:** receipt scan with Gemini and a review screen (§5.12, built), offline support with a service worker (built).
 - **v1.2:** custom portions for shared items, more languages.

@@ -105,6 +105,11 @@ export const en = {
         body: "Scanning needs the internet. Everything you typed is still saved on this phone.",
         retry: "Try again",
       },
+      busy: {
+        title: "Lots of scans just now",
+        body: "Wait a few minutes and try again, or type the bill in.",
+        retry: "Try again",
+      },
       limit: {
         title: "Scans are resting for today",
         body: "The daily scan limit is reached. Type the bill in, or scan again tomorrow.",
@@ -167,10 +172,16 @@ export const en = {
     titleTop: "Who was",
     titleBottom: "there?",
     titleLabel: "Title (optional)",
-    fromReceiptOne:
-      "From your receipt: title, 1 item, tax and service are filled in.",
-    fromReceiptOther:
-      "From your receipt: title, {n} items, tax and service are filled in.",
+    fromReceipt: {
+      line: "Filled in from your receipt: {list}.",
+      title: "title",
+      itemOne: "1 item",
+      itemOther: "{n} items",
+      service: "service",
+      tax: "tax",
+      discountOne: "a discount",
+      discountOther: "{n} discounts",
+    },
     date: "Date",
     currency: "Currency",
     currencyNote:
@@ -216,6 +227,11 @@ export const en = {
     deleteConfirm: "Delete {name} from saved friends?",
     footer:
       "Most-used names show first as Quick add chips. Renaming here doesn't change past bills.",
+  },
+  offline: {
+    title: "You're offline",
+    body: "This page needs a connection. Your bills are saved on this phone, and you can keep editing them.",
+    home: "Go to home",
   },
   editor: {
     noBill: "That bill isn't on this phone anymore.",

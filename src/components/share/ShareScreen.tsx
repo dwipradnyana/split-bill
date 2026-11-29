@@ -153,7 +153,7 @@ export function ShareScreen() {
             </div>
 
             <div className="flex justify-center py-1.5">
-              <div className="w-[236px] -rotate-3 overflow-hidden rounded-3xl bg-[#FFF6E9] text-[#1C1530] shadow-[0_14px_0_rgba(28,21,48,0.18)]">
+              <div className="w-[236px] overflow-hidden rounded-3xl bg-[#FFF6E9] text-[#1C1530] shadow-[0_14px_0_rgba(28,21,48,0.18)]">
                 {image.status === "working" && (
                   <p role="status" className="p-5 text-sm font-bold">
                     {en.share.generating}

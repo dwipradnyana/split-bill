@@ -35,6 +35,7 @@ import {
 import { newId } from "@/lib/id";
 import { listFriends, setSetting } from "@/lib/storage/db";
 import { saveFriend } from "@/lib/storage/pending";
+import { receiptNotice } from "./receiptNotice";
 import { useBill } from "./BillProvider";
 import { CurrencySheet, currencyLabel } from "./CurrencySheet";
 
@@ -54,6 +55,7 @@ const smallLabel = "text-card-sub text-[11px] font-extrabold uppercase";
 /** Setup (step 1, "Who was there?"): title, date, currency, people (FR-1 – FR-5, FR-3b). */
 export function SetupScreen() {
   const { bill, update } = useBill();
+  const notice = receiptNotice(bill);
   const [friends, setFriends] = useState<Friend[]>([]);
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -118,16 +120,12 @@ export function SetupScreen() {
           <BillToucan pose="think" size={112} />
         </div>
 
-        {bill.fromReceipt && bill.people.length === 0 && (
+        {notice && bill.people.length === 0 && (
           <p
             role="status"
             className="bg-card text-card-fg shadow-chunk rounded-[22px] px-4 py-3 text-sm font-bold"
           >
-            {bill.fromReceipt.items === 1
-              ? en.setup.fromReceiptOne
-              : fill(en.setup.fromReceiptOther, {
-                  n: bill.fromReceipt.items,
-                })}
+            {notice}
           </p>
         )}
 

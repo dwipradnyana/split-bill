@@ -120,12 +120,32 @@ describe("createGeminiReader (NFR-9a)", () => {
     log.mockRestore();
   });
 
-  it("says quota on 429", async () => {
-    const { f } = fakeFetch(() => reply({ error: {} }, 429));
-    const r = await createGeminiReader({ apiKey: "k", model: "m", fetch: f })(
-      image,
-    );
-    expect(r).toEqual({ ok: false, error: "quota" });
+  it("says quota when the daily quota is used up, busy for short-term limits", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const quota = (quotaId: string) => ({
+      error: {
+        status: "RESOURCE_EXHAUSTED",
+        details: [
+          {
+            "@type": "type.googleapis.com/google.rpc.QuotaFailure",
+            violations: [{ quotaId }],
+          },
+        ],
+      },
+    });
+    const cases: [unknown, string][] = [
+      [quota("GenerateRequestsPerDayPerProjectPerModel-FreeTier"), "quota"],
+      [quota("GenerateRequestsPerMinutePerProjectPerModel-FreeTier"), "busy"],
+      [{ error: {} }, "busy"],
+    ];
+    for (const [body, error] of cases) {
+      const { f } = fakeFetch(() => reply(body, 429));
+      const r = await createGeminiReader({ apiKey: "k", model: "m", fetch: f })(
+        image,
+      );
+      expect(r).toEqual({ ok: false, error });
+    }
+    log.mockRestore();
   });
 
   it("says down on server errors, network errors and timeouts", async () => {

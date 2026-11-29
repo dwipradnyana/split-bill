@@ -18,6 +18,7 @@ import {
   duplicateBill,
   ensureAnimals,
   formatBillDate,
+  isBlankBill,
   resumeStep,
   type StoredBill,
 } from "@/lib/bill";
@@ -37,6 +38,24 @@ import { flushPending } from "@/lib/storage/pending";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+/**
+ * Deletes bills that were opened but never filled in, so they don't pile
+ * up as empty drafts, and returns the rest. A failed delete just keeps it.
+ */
+async function dropBlankBills(bills: StoredBill[]): Promise<StoredBill[]> {
+  const blank = bills.filter(isBlankBill);
+  if (blank.length === 0) return bills;
+  const current = await getSetting("currentBillId").catch(() => null);
+  await Promise.all(
+    blank.map(async (b) => {
+      await deleteBill(b.id).catch(() => undefined);
+      if (b.id === current)
+        await clearSetting("currentBillId").catch(() => undefined);
+    }),
+  );
+  return bills.filter((b) => !isBlankBill(b));
+}
+
 /** Home (screen 1): start a bill, saved friends, recent bills (FR-36). */
 export function HomeScreen() {
   const router = useRouter();
@@ -53,6 +72,7 @@ export function HomeScreen() {
     return flushPending()
       .catch(() => undefined)
       .then(() => listBills())
+      .then(dropBlankBills)
       .then(
         (b) => {
           setNow(Date.now());

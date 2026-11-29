@@ -135,7 +135,8 @@ describe("handleScan (FR-43, NFR-12)", () => {
       daily: yes,
     });
     expect(perCaller.status).toBe(429);
-    expect(perCaller.headers.get("Retry-After")).toBeTruthy();
+    // The hourly window: retrying sooner can't succeed for sure.
+    expect(perCaller.headers.get("Retry-After")).toBe("3600");
     expect(await errorOf(perCaller)).toBe("rate_limited");
 
     const daily = await handleScan(request(), {
@@ -150,6 +151,7 @@ describe("handleScan (FR-43, NFR-12)", () => {
   it("maps reader failures to clear errors (FR-51, NFR-12b)", async () => {
     const cases: [ProviderResult | (() => never), number, string][] = [
       [{ ok: false, error: "quota" }, 429, "daily_limit"],
+      [{ ok: false, error: "busy" }, 429, "rate_limited"],
       [{ ok: false, error: "unreadable" }, 422, "unreadable"],
       [{ ok: false, error: "down" }, 503, "scan_error"],
       [ok({ items: [] }), 422, "no_items"],

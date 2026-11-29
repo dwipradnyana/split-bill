@@ -11,6 +11,7 @@ const POSES = {
   unreadable: "think",
   nothing: "think",
   offline: "calm",
+  busy: "calm",
   limit: "sleep",
   down: "calm",
 } as const;

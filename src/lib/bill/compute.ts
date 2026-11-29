@@ -32,3 +32,21 @@ export function resumeStep(bill: StoredBill): Step {
   }
   return "summary";
 }
+
+/**
+ * True when the owner opened a bill but entered nothing: no title, people,
+ * items, extras or receipt total, and it was never scanned or shared. Home
+ * deletes these instead of listing them as drafts.
+ */
+export function isBlankBill(bill: StoredBill): boolean {
+  return (
+    !bill.title.trim() &&
+    bill.people.length === 0 &&
+    bill.items.length === 0 &&
+    bill.charges.length === 0 &&
+    bill.discounts.length === 0 &&
+    bill.receiptTotal === null &&
+    !bill.fromReceipt &&
+    !bill.published
+  );
+}

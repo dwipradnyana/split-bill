@@ -46,7 +46,7 @@ describe("scanReceipt (FR-51)", () => {
       [422, { error: "unreadable" }, "unreadable"],
       [422, { error: "no_items" }, "nothing"],
       [429, { error: "daily_limit" }, "limit"],
-      [429, { error: "rate_limited" }, "limit"],
+      [429, { error: "rate_limited" }, "busy"],
       [413, { error: "too_large" }, "unreadable"],
       [415, { error: "bad_type" }, "unreadable"],
       [503, { error: "scan_error" }, "down"],

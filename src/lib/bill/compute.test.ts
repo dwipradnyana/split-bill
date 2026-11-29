@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { computeBill, createBill, resumeStep, type StoredBill } from ".";
+import {
+  computeBill,
+  createBill,
+  isBlankBill,
+  resumeStep,
+  type StoredBill,
+} from ".";
 
 const bill = (over: Partial<StoredBill> = {}): StoredBill => ({
   ...createBill({ id: "b", now: 0, date: "2026-11-20", currency: "IDR" }),
@@ -62,5 +68,52 @@ describe("resumeStep", () => {
       ),
     ).toBe("items");
     expect(resumeStep(bill())).toBe("summary");
+  });
+});
+
+describe("isBlankBill (empty drafts are dropped)", () => {
+  const blank = createBill({
+    id: "x",
+    now: 0,
+    date: "2026-11-20",
+    currency: "IDR",
+  });
+
+  it("is true for a bill nobody filled in", () => {
+    expect(isBlankBill(blank)).toBe(true);
+  });
+
+  it("is false once anything was entered or shared", () => {
+    const filled: Partial<StoredBill>[] = [
+      { title: "Lunch" },
+      { people: [{ id: "a", name: "Ayu" }] },
+      { items: bill().items },
+      {
+        charges: [
+          {
+            id: "c",
+            type: "tax",
+            value: { kind: "percent", basisPoints: 1000 },
+          },
+        ],
+      },
+      {
+        discounts: [
+          {
+            id: "d",
+            value: { kind: "fixed", amount: 1000 },
+            split: "proportional",
+          },
+        ],
+      },
+      { receiptTotal: 50000 },
+      { fromReceipt: { items: 0 } },
+      { published: { slug: "s" } as StoredBill["published"] },
+    ];
+    for (const over of filled) {
+      expect(isBlankBill({ ...blank, ...over }), JSON.stringify(over)).toBe(
+        false,
+      );
+    }
   });
 });
