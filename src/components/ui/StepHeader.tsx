@@ -15,7 +15,7 @@ export function BackLink({
 }: {
   href: string;
   label?: string;
-  icon?: "back" | "close";
+  icon?: "back" | "close" | "home";
 }) {
   return (
     <Link
@@ -37,7 +37,7 @@ export function HeaderPill({ children }: { children: ReactNode }) {
   );
 }
 
-/** Back button, "Step n of 5" pill and a spacer (design Version 3). */
+/** Back button, "Step n of 5" pill and a home button (design Version 3). */
 export function StepHeader({
   step,
   backHref,
@@ -53,7 +53,8 @@ export function StepHeader({
       <HeaderPill>
         {fill(en.common.step, { n: step, total: STEP_COUNT })}
       </HeaderPill>
-      <span className="w-12" aria-hidden="true" />
+      {/* Every change is already saved, so leaving loses nothing. */}
+      <BackLink href="/" label={en.common.backHome} icon="home" />
     </header>
   );
 }
