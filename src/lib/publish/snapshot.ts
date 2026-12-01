@@ -2,6 +2,7 @@ import { calculateBill, type Bill, type Payer } from "../calc";
 import { isCurrencyCode } from "../money";
 import { isAnimal } from "../bill/animals";
 import type { StoredBill } from "../bill/model";
+import { cleanMethods, MAX_METHODS } from "../bill/payment";
 import type { Snapshot } from "./types";
 
 /** Limits that keep one published bill small (NFR-10, security review). */
@@ -26,7 +27,25 @@ export function toSnapshot(bill: StoredBill): Snapshot {
     const draft = calculateBill({ ...asBill(bill), payers: [] });
     payers = payerId ? [{ personId: payerId, amount: draft.total }] : [];
   }
+  const settlement = calculateBill({ ...asBill(bill), payers }).settlement;
+  const receivers = new Set(settlement.map((t) => t.to));
+  const payTo = bill.people
+    .filter((p) => receivers.has(p.id))
+    .map((p) => ({
+      personId: p.id,
+      methods: cleanMethods(bill.payTo?.[p.id] ?? []),
+    }))
+    .filter((e) => e.methods.length > 0);
+  const paid = (bill.paid ?? [])
+    .filter((m) =>
+      settlement.some(
+        (t) => t.from === m.from && t.to === m.to && t.amount === m.amount,
+      ),
+    )
+    .map((m) => ({ from: m.from, to: m.to, amount: m.amount }));
   return {
+    ...(payTo.length > 0 ? { payTo } : {}),
+    ...(paid.length > 0 ? { paid } : {}),
     title: bill.title,
     date: bill.date,
     currency: bill.currency,
@@ -67,7 +86,9 @@ function asBill(bill: StoredBill): Bill {
 
 /** A calc-engine bill for rendering a snapshot (the slug stands in as id). */
 export function snapshotToBill(snapshot: Snapshot, id: string): Bill {
-  return { id, ...snapshot, receiptTotal: null };
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { payTo, paid, ...rest } = snapshot;
+  return { id, ...rest, receiptTotal: null };
 }
 
 type Obj = Record<string, unknown>;
@@ -194,7 +215,45 @@ export function parseSnapshot(input: unknown): Snapshot | null {
     payers.push({ personId: p.personId, amount: p.amount });
   }
 
+  const ids = new Set(people.map((p) => p.id));
+
+  let payTo: Snapshot["payTo"];
+  if (input.payTo !== undefined) {
+    if (!isList(input.payTo, LIMITS.people)) return null;
+    payTo = [];
+    for (const e of input.payTo) {
+      if (!isObj(e) || typeof e.personId !== "string" || !ids.has(e.personId))
+        return null;
+      if (!isList(e.methods, MAX_METHODS) || e.methods.length === 0)
+        return null;
+      const methods = cleanMethods(e.methods);
+      if (methods.length !== e.methods.length) return null;
+      payTo.push({ personId: e.personId, methods });
+    }
+  }
+
+  let paid: Snapshot["paid"];
+  if (input.paid !== undefined) {
+    if (!isList(input.paid, LIMITS.payers)) return null;
+    paid = [];
+    for (const m of input.paid) {
+      if (
+        !isObj(m) ||
+        typeof m.from !== "string" ||
+        typeof m.to !== "string" ||
+        !ids.has(m.from) ||
+        !ids.has(m.to) ||
+        !isMoney(m.amount)
+      ) {
+        return null;
+      }
+      paid.push({ from: m.from, to: m.to, amount: m.amount });
+    }
+  }
+
   const snapshot: Snapshot = {
+    ...(payTo && payTo.length > 0 ? { payTo } : {}),
+    ...(paid && paid.length > 0 ? { paid } : {}),
     title,
     date,
     currency,

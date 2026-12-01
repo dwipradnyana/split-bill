@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useState, type FormEvent } from "react";
 import { StickyActionBar } from "@/components/StickyActionBar";
 import { BillToucan } from "@/components/mascot/BillToucan";
 import { Critter } from "@/components/mascot/Critter";
@@ -22,13 +22,20 @@ import {
   setReceiptTotal,
   startSplitPayment,
   upsertCharge,
+  nameKey,
+  setPersonPayTo,
   upsertDiscount,
+  type Friend,
+  type PaymentMethod,
   type StoredBill,
 } from "@/lib/bill";
 import type { AdjustmentValue, Charge, Discount } from "@/lib/calc";
 import { newId } from "@/lib/id";
 import { formatAmount, parseAmount } from "@/lib/money";
+import { listFriends } from "@/lib/storage/db";
+import { saveFriend } from "@/lib/storage/pending";
 import { useBill } from "./BillProvider";
+import { PaymentMethodsEditor } from "./PaymentMethodsEditor";
 
 function percentText(basisPoints: number): string {
   return `${Number((basisPoints / 100).toFixed(2))}%`;
@@ -423,6 +430,7 @@ function PaidSection({
               {fill(en.extras.paidOneNote, { name: payerName })}
             </p>
           )}
+          {single && <PayToEditors bill={bill} personIds={[single]} />}
         </>
       ) : (
         <ul className="flex flex-col gap-2">
@@ -440,6 +448,18 @@ function PaidSection({
             </li>
           ))}
         </ul>
+      )}
+      {split && (
+        <PayToEditors
+          bill={bill}
+          personIds={
+            bill.payment.kind === "split"
+              ? bill.payment.payers
+                  .filter((p) => p.amount > 0)
+                  .map((p) => p.personId)
+              : []
+          }
+        />
       )}
 
       {split &&
@@ -785,5 +805,52 @@ function DiscountSheet({
         />
       </form>
     </Sheet>
+  );
+}
+
+/**
+ * Payment details for the people who paid (payment-info design). A change is
+ * saved on the bill and on the saved friend, so the next bill has it too.
+ */
+function PayToEditors({
+  bill,
+  personIds,
+}: {
+  bill: StoredBill;
+  personIds: string[];
+}) {
+  const { update } = useBill();
+  const [friends, setFriends] = useState<Friend[]>([]);
+  useEffect(() => {
+    listFriends().then(setFriends, () => setFriends([]));
+  }, []);
+
+  function change(personId: string, name: string, methods: PaymentMethod[]) {
+    update((b) => setPersonPayTo(b, personId, methods));
+    const friend = friends.find((f) => nameKey(f.name) === nameKey(name));
+    if (!friend) return;
+    const saved: Friend = { ...friend, payTo: methods };
+    if (methods.length === 0) delete saved.payTo;
+    setFriends((fs) => fs.map((f) => (f.id === saved.id ? saved : f)));
+    void saveFriend(saved).catch(() => undefined);
+  }
+
+  if (personIds.length === 0) return null;
+  return (
+    <div className="flex flex-col gap-3">
+      {personIds.map((id) => {
+        const person = bill.people.find((p) => p.id === id);
+        if (!person) return null;
+        return (
+          <PaymentMethodsEditor
+            key={id}
+            label={fill(en.pay.details, { name: person.name })}
+            value={bill.payTo?.[id] ?? []}
+            onChange={(m) => change(id, person.name, m)}
+          />
+        );
+      })}
+      <p className="text-card-sub text-[13px] font-bold">{en.pay.note}</p>
+    </div>
   );
 }

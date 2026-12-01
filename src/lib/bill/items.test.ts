@@ -109,3 +109,31 @@ describe("assignment", () => {
     expect(b.items[0].assignedTo).toEqual(["a", "b", "c"]);
   });
 });
+
+describe("assign while adding (assign-on-add design)", () => {
+  const nasi = { id: "i1", name: "Nasi", unitPrice: 40000, quantity: 1 };
+
+  it("addItem keeps the given assignedTo", () => {
+    const b = addItem(base(), { ...nasi, assignedTo: ["a", "b"] });
+    expect(b.items[0].assignedTo).toEqual(["a", "b"]);
+  });
+
+  it("addItem defaults to unassigned", () => {
+    expect(addItem(base(), nasi).items[0].assignedTo).toEqual([]);
+  });
+
+  it("addItem drops unknown ids and duplicates, in people order", () => {
+    const b = addItem(base(), { ...nasi, assignedTo: ["c", "zz", "a", "c"] });
+    expect(b.items[0].assignedTo).toEqual(["a", "c"]);
+  });
+
+  it("updateItem replaces assignedTo when given and keeps it when not", () => {
+    const start = addItem(base(), { ...nasi, assignedTo: ["a"] });
+    const fields = { name: "Nasi", unitPrice: 40000, quantity: 2 };
+    expect(updateItem(start, "i1", fields).items[0].assignedTo).toEqual(["a"]);
+    expect(
+      updateItem(start, "i1", { ...fields, assignedTo: ["b"] }).items[0]
+        .assignedTo,
+    ).toEqual(["b"]);
+  });
+});

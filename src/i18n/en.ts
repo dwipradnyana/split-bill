@@ -254,6 +254,7 @@ export const en = {
     errQuantity: "Quantity must be a whole number, 1 or more.",
     deleteItem: "Delete item",
     everyone: "Everyone",
+    forWho: "Who had it?",
     unassigned: "Pick who had this",
     each: "{amount} each",
     blockedOne: "1 item needs someone. Who had the {item}?",
@@ -362,6 +363,12 @@ export const en = {
     ogDescription: "Total {amount} · {n}",
     notFinal:
       "Who pays whom isn't final yet. The payments recorded don't add up to the total.",
+    payTo: "Pay {name}",
+    holder: "Account name: {holder}",
+    copy: "Copy",
+    copied: "Copied",
+    copyNumber: "Copy {provider} number",
+    copyAmount: "Copy amount {from} pays {to}",
   },
   card: {
     subtotal: "Subtotal",
@@ -413,6 +420,11 @@ export const en = {
     paidEven: "Paid {paid} · All square",
     settleTitle: "Who pays whom",
     settleLine: "{from} → {to}",
+    markPaid: "Paid",
+    markPaidFor: "{from} paid {to}",
+    paidCount: "{paid} of {total} paid",
+    paidNotSent:
+      "Saved here, but the link wasn't updated. Update it from Share.",
     settleEmpty: "Nobody needs to pay anyone.",
     settleHeld: "Fix the problems above to see who pays whom.",
     notFinalBadge: "not final yet",
@@ -428,6 +440,18 @@ export const en = {
     fixExtras: "Go to extras",
     done: "Done",
     shared: "shared by {n}",
+  },
+  pay: {
+    details: "Where to pay {name}",
+    provider: "Bank or e-wallet",
+    providerHint: "BCA, GoPay…",
+    number: "Account / phone number",
+    holder: "Account name (optional)",
+    addFirst: "Add bank or e-wallet",
+    add: "Add another",
+    remove: "Remove",
+    invalid: "Check the number: digits only.",
+    note: "Shown only on the view link, never on the image.",
   },
 } as const;
 

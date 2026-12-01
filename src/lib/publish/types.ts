@@ -1,10 +1,19 @@
 import type { Bill } from "../calc";
+import type { PaidMark, PaymentMethod } from "../bill/payment";
 
 /**
  * What the server keeps for a published bill (NFR-10): names, items and
- * amounts only. No ids of the owner's device, no payment details (FR-23).
+ * amounts. No ids of the owner's device. Payment details only for people who
+ * receive money, and only if the owner added them (FR-23, revised).
  */
-export type Snapshot = Pick<
+export type Snapshot = SnapshotBill & {
+  /** Where to pay each receiver. Left out when empty. */
+  payTo?: { personId: string; methods: PaymentMethod[] }[];
+  /** Transfers the owner marked as paid. Left out when empty. */
+  paid?: PaidMark[];
+};
+
+type SnapshotBill = Pick<
   Bill,
   | "title"
   | "date"

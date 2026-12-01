@@ -167,6 +167,9 @@ Tasks
 
 ## Phase 7: v1.2
 
+- **Payment details and paid status** (built 2026-12-01, FR-52 – FR-56): saved friends and bills carry up to 3 payment methods (`src/lib/bill/payment.ts`); only receivers' details are published (`toSnapshot`) and shown on the view page with Copy buttons. The owner marks settlement transfers paid on the Summary (`src/lib/bill/paid.ts`); marks are dropped when a transfer changes and are sent with the existing owner-token update. Design: `docs/superpowers/specs/2026-12-01-payment-info-and-paid-status-design.md`.
+- **Sharper share image** (built): rendered at up to 2× (`src/lib/share/pixelRatio.ts`), capped at 16M pixels for iOS Safari.
+- **Assign on add** (built): the Add/Edit item sheet has person chips and "Everyone".
 - **Custom portions** for shared items (e.g. A ⅔, B ⅓) instead of even splits. Needs a calc-engine extension plus new tests.
 - **More languages:** add locale files next to `i18n/en.ts` and a language picker.
 

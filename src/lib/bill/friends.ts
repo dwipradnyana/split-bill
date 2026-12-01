@@ -1,5 +1,6 @@
 import type { AnimalKind } from "./animals";
 import { nameKey, normalizeName } from "./names";
+import type { PaymentMethod } from "./payment";
 
 /** A name saved on this device for quick reuse (FR-4 – FR-6). */
 export interface Friend {
@@ -10,6 +11,8 @@ export interface Friend {
   lastUsed: number;
   /** The animal this friend gets on new bills (FR-3b). */
   animal?: AnimalKind;
+  /** Saved payment details, copied into new bills (payment-info design). */
+  payTo?: PaymentMethod[];
 }
 
 /** Most-used first, then most recent, then by name (FR-5). */

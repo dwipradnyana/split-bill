@@ -37,21 +37,49 @@ export function unassignedItems(bill: Pick<StoredBill, "items">): Item[] {
   return bill.items.filter((i) => i.assignedTo.length === 0);
 }
 
-export function addItem(
-  bill: StoredBill,
-  item: Omit<Item, "assignedTo">,
-): StoredBill {
-  return { ...bill, items: [...bill.items, { ...item, assignedTo: [] }] };
+/** Known people only, once each, in the order of the people list. */
+function cleanAssignment(bill: StoredBill, ids: readonly string[]): string[] {
+  const wanted = new Set(ids);
+  return bill.people.filter((p) => wanted.has(p.id)).map((p) => p.id);
 }
 
+/** Adds an item, optionally already assigned (assign-on-add design). */
+export function addItem(
+  bill: StoredBill,
+  item: Omit<Item, "assignedTo"> & { assignedTo?: readonly string[] },
+): StoredBill {
+  const { assignedTo = [], ...fields } = item;
+  return {
+    ...bill,
+    items: [
+      ...bill.items,
+      { ...fields, assignedTo: cleanAssignment(bill, assignedTo) },
+    ],
+  };
+}
+
+/** Updates an item's fields; replaces who had it only when `assignedTo` is given. */
 export function updateItem(
   bill: StoredBill,
   itemId: string,
-  fields: Pick<Item, "name" | "unitPrice" | "quantity">,
+  fields: Pick<Item, "name" | "unitPrice" | "quantity"> & {
+    assignedTo?: readonly string[];
+  },
 ): StoredBill {
+  const { assignedTo, ...rest } = fields;
   return {
     ...bill,
-    items: bill.items.map((i) => (i.id === itemId ? { ...i, ...fields } : i)),
+    items: bill.items.map((i) =>
+      i.id === itemId
+        ? {
+            ...i,
+            ...rest,
+            ...(assignedTo
+              ? { assignedTo: cleanAssignment(bill, assignedTo) }
+              : {}),
+          }
+        : i,
+    ),
   };
 }
 

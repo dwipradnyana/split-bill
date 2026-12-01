@@ -62,6 +62,12 @@ for (const scheme of ["light", "dark"] as const) {
     await page.getByRole("button", { name: "Add tax or service" }).click();
     await scan(page, "charge sheet");
     await page.keyboard.press("Escape");
+    // Payment details, so the editor and the view page's "Pay Ayu" get scanned.
+    const details = page.getByRole("group", { name: "Where to pay Ayu" });
+    await details.getByRole("button", { name: "Add bank or e-wallet" }).click();
+    await details.getByLabel("Bank or e-wallet").fill("BCA");
+    await details.getByLabel("Account / phone number").fill("1234567890");
+    await details.getByLabel("Account / phone number").blur();
     await scan(page, "extras");
 
     await page.getByRole("link", { name: "Next: summary" }).click();

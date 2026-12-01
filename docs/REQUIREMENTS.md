@@ -22,7 +22,7 @@ Friends don't need an account or the app to see what they owe. The app does not 
 
 - Friends editing or claiming items. Only the owner edits.
 - User accounts or long-term balances between friends.
-- In-app payments, payment details on the bill, and currency conversion.
+- In-app payments and currency conversion. (Payment details on the view page were added in v1.2; see 5.13.)
 
 ## 2. Users
 
@@ -101,14 +101,14 @@ Before step 1, the **Start** screen asks how to begin: **Scan the receipt** (pho
 
 ### 5.7 Bill image
 
-- FR-21: The owner can generate **one image for the whole group** as a PNG, sized for phones (portrait, about 1080 px wide).
+- FR-21: The owner can generate **one image for the whole group** as a PNG, sized for phones (portrait, about 1080 px wide), rendered at up to 2× for sharp text (lower for very long bills so iPhones can still draw it).
 - FR-22: The image contains:
   - Title, date, currency
   - **Per person:** their items (shared items marked with a portion, e.g. "Nasi Goreng ½"), item subtotal, share of tax/service/discount, and **total owed** in large text
   - Bill totals: subtotal, discount, service, tax, grand total
   - **Settlement:** who pays whom and how much
   - Footer: the view link as short text if one exists, otherwise "Made with Split Bill" (no QR code)
-- FR-23: No payment details (bank accounts, e-wallet numbers) appear on the image or the view page.
+- FR-23: No payment details (bank accounts, e-wallet numbers) appear on the image or in the share text. Since v1.2 they may appear on the **view page** only, when the owner added them for a person who receives money (FR-52 – FR-56).
 - FR-24: A preview is shown before sharing.
 - FR-25: Long bills still produce a readable image: a taller image, never tiny text.
 
@@ -182,6 +182,14 @@ The owner takes a photo of the receipt, and an AI model reads it into the bill's
   - too many scans in a short time (hourly per-person limit, or the provider's per-minute limit): "Lots of scans just now" · "Try again"
   - daily limit reached: "Scans are resting for today" (no retry)
   - service down: "Scanning isn't working right now" · "Try again"
+
+### 5.13 Payment details and paid status (v1.2)
+
+- FR-52: Each saved friend can have up to 3 payment methods (bank or e-wallet name, account or phone number, optional account name), edited on the Friends page. Numbers allow digits, spaces, "-" and "+".
+- FR-53: When a saved friend is added to a bill, their payment details are copied in. In step 3 the owner can edit the details of whoever paid; the change is saved on the bill and on the saved friend. A note says the details show only on the view link, never on the image.
+- FR-54: On the Summary, the owner can mark each settlement transfer as **Paid**, with an "X of Y paid" count. For a published bill the link is updated right away; if that fails, the mark stays on the phone and the owner is told to update the link from Share. Only the phone that published the bill can change the link (FR-38).
+- FR-55: A paid mark belongs to one transfer (who, to whom, how much). If an edit changes that transfer, the mark is removed. A duplicated bill starts with no marks. While the settlement is not final, no marks are shown.
+- FR-56: The view page shows "Pay {name}" for each person who receives money and has details, with a **Copy** button per number (copied without spaces or dashes), a Copy button for the amount of each unpaid transfer, and a "Paid" badge on paid transfers. Nobody else's details are published.
 
 ## 6. Non-Functional Requirements
 
@@ -275,7 +283,7 @@ With a scan, the owner photographs this receipt, the review sheet shows the four
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1   | Only the owner edits. Friends get the image and a read-only link.                                                                                                                                               |
 | 2   | Shared items are split evenly among the people assigned.                                                                                                                                                        |
-| 3   | No payment details on the image or the view page.                                                                                                                                                               |
+| 3   | No payment details on the image. (v1.2: on the view page only, for receivers; FR-23.)                                                                                                                           |
 | 4   | One image for the whole group (no per-person images).                                                                                                                                                           |
 | 5   | UI language is English only.                                                                                                                                                                                    |
 | 6   | Receipt scan is moved to v1.1.                                                                                                                                                                                  |

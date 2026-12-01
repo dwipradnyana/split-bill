@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { StickyActionBar } from "@/components/StickyActionBar";
 import { BillToucan } from "@/components/mascot/BillToucan";
 import { PrimaryAction } from "@/components/ui/PrimaryAction";
@@ -8,8 +9,10 @@ import { Screen } from "@/components/ui/Screen";
 import { StepHeader } from "@/components/ui/StepHeader";
 import { en } from "@/i18n/en";
 import { fill } from "@/i18n/fill";
-import { animalFor, computeBill } from "@/lib/bill";
-import type { Item } from "@/lib/calc";
+import { animalFor, computeBill, prunePaid, togglePaid } from "@/lib/bill";
+import type { Item, Transfer } from "@/lib/calc";
+import { updateOnServer } from "@/lib/publish/client";
+import { toSnapshot } from "@/lib/publish/snapshot";
 import { formatAmount } from "@/lib/money";
 import { useBill } from "./BillProvider";
 import { PersonCard, SettleSection } from "./PersonCard";
@@ -19,7 +22,8 @@ const notice =
 
 /** Summary (step 4, "Here's the damage!"): per-person cards and settlement (FR-19, FR-20). */
 export function SummaryScreen() {
-  const { bill } = useBill();
+  const { bill, update } = useBill();
+  const [notSent, setNotSent] = useState(false);
   const result = computeBill(bill);
   const money = (n: number) =>
     `${bill.currency} ${formatAmount(n, bill.currency)}`;
@@ -34,6 +38,17 @@ export function SummaryScreen() {
   const payer = result.issues.find((i) => i.type === "payerMismatch");
   const receipt = result.issues.some((i) => i.type === "receiptMismatch");
   const held = unassigned || Boolean(payer) || receipt;
+
+  /** Marks a transfer paid and, for a published bill, updates the link. */
+  async function onTogglePaid(t: Transfer) {
+    const next = prunePaid(togglePaid(bill, t));
+    update(() => next);
+    setNotSent(false);
+    if (!next.published) return;
+    const r = await updateOnServer(next.published, toSnapshot(next));
+    if (!r.ok) return setNotSent(true);
+    update((b) => ({ ...b, published: r.value }));
+  }
 
   return (
     <Screen color="summary">
@@ -122,7 +137,14 @@ export function SummaryScreen() {
           money={money}
           held={held}
           emptyText={held ? en.summary.settleHeld : en.summary.settleEmpty}
+          paid={bill.paid}
+          onTogglePaid={held ? undefined : onTogglePaid}
         />
+        {notSent && (
+          <p role="status" className={notice}>
+            {en.summary.paidNotSent}
+          </p>
+        )}
 
         <StickyActionBar>
           {unassigned ? (
