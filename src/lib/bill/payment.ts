@@ -58,7 +58,7 @@ export function setPersonPayTo(
   delete rest[personId];
   const payTo =
     methods.length > 0 ? { ...rest, [personId]: [...methods] } : rest;
-  const next = { ...bill, payTo };
+  const next: StoredBill = { ...bill, payTo };
   if (Object.keys(payTo).length === 0) delete next.payTo;
   return next;
 }
