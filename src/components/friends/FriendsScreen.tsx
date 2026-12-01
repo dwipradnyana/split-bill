@@ -18,7 +18,9 @@ import {
   sortFriends,
   type AnimalKind,
   type Friend,
+  type PaymentMethod,
 } from "@/lib/bill";
+import { PaymentMethodsEditor } from "@/components/bill/PaymentMethodsEditor";
 import { listFriends } from "@/lib/storage/db";
 import { flushPending, removeFriend, saveFriend } from "@/lib/storage/pending";
 
@@ -218,6 +220,7 @@ function EditFriendSheet({
 }) {
   const [name, setName] = useState(friend.name);
   const [animal, setAnimal] = useState<AnimalKind>(startAnimal);
+  const [payTo, setPayTo] = useState<PaymentMethod[]>(friend.payTo ?? []);
   const [error, setError] = useState<string | null>(null);
   const inputId = useId();
 
@@ -231,8 +234,11 @@ function EditFriendSheet({
         onSubmit={(e) => {
           e.preventDefault();
           const r = renameFriend(friends, friend.id, name);
-          if (r.ok) onSave({ ...r.friend, animal });
-          else
+          if (r.ok) {
+            const saved: Friend = { ...r.friend, animal, payTo };
+            if (payTo.length === 0) delete saved.payTo;
+            onSave(saved);
+          } else
             setError(
               r.reason === "empty"
                 ? en.errors.nameEmpty
@@ -273,6 +279,11 @@ function EditFriendSheet({
           label={fill(en.setup.animalFor, { name: friend.name })}
           value={animal}
           onChange={setAnimal}
+        />
+        <PaymentMethodsEditor
+          label={fill(en.pay.details, { name: friend.name })}
+          value={payTo}
+          onChange={setPayTo}
         />
         <div className="grid grid-cols-2 gap-2">
           <button

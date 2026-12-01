@@ -1,8 +1,11 @@
 import type { ReactNode } from "react";
 import { Critter } from "@/components/mascot/Critter";
+import { Icon } from "@/components/ui/Icon";
 import { en } from "@/i18n/en";
 import { fill } from "@/i18n/fill";
 import { animalStyle, type AnimalKind } from "@/lib/bill/animals";
+import { isPaid, paidCount } from "@/lib/bill/paid";
+import type { PaidMark } from "@/lib/bill/payment";
 import type { Item, PersonResult, Transfer } from "@/lib/calc";
 
 /** "½" for two people, "1/n" for more (FR-22). */
@@ -19,6 +22,8 @@ export function SettleSection({
   money,
   emptyText,
   held = false,
+  paid,
+  onTogglePaid,
   children,
 }: {
   settlement: Transfer[];
@@ -28,9 +33,15 @@ export function SettleSection({
   emptyText: string;
   /** Payments don't add up yet, so the list isn't final (FR-20). */
   held?: boolean;
+  /** Transfers marked paid (payment-info design). Ignored while held. */
+  paid?: readonly PaidMark[];
+  /** Owner only: shows a Paid toggle per transfer. Without it, read-only. */
+  onTogglePaid?: (t: Transfer) => void;
   /** Extra rows under the list (the view page adds bill totals). */
   children?: ReactNode;
 }) {
+  const tracking = !held && settlement.length > 0 && (onTogglePaid || paid);
+  const done = tracking ? paidCount(paid, settlement) : 0;
   return (
     <section
       aria-labelledby="settle-h"
@@ -46,26 +57,72 @@ export function SettleSection({
             {en.summary.notFinalBadge}
           </span>
         )}
+        {tracking && (
+          <span
+            aria-live="polite"
+            className="text-card-sub ml-auto font-sans text-[13px] font-extrabold"
+          >
+            {fill(en.summary.paidCount, {
+              paid: done,
+              total: settlement.length,
+            })}
+          </span>
+        )}
       </h2>
       {settlement.length > 0 ? (
         <ul className="flex flex-col">
-          {settlement.map((t, i) => (
-            <li
-              key={i}
-              className={`flex min-h-11 items-center gap-2 ${i > 0 ? "border-line border-t-2 border-dashed" : ""}`}
-            >
-              <Critter kind={animal(t.from)} size={30} />
-              <span className="font-extrabold">
-                {fill(en.summary.settleLine, {
-                  from: name(t.from),
-                  to: name(t.to),
-                })}
-              </span>
-              <span className="font-display ml-auto text-lg font-bold">
-                {money(t.amount)}
-              </span>
-            </li>
-          ))}
+          {settlement.map((t, i) => {
+            const on = Boolean(tracking) && isPaid(paid, t);
+            return (
+              <li
+                key={i}
+                className={`flex min-h-11 flex-wrap items-center gap-x-2 gap-y-1 py-1 ${i > 0 ? "border-line border-t-2 border-dashed" : ""}`}
+              >
+                <span
+                  className={`flex min-w-0 flex-1 items-center gap-2 ${on ? "opacity-55" : ""}`}
+                >
+                  <Critter kind={animal(t.from)} size={30} />
+                  <span className="font-extrabold">
+                    {fill(en.summary.settleLine, {
+                      from: name(t.from),
+                      to: name(t.to),
+                    })}
+                  </span>
+                  <span
+                    className={`font-display ml-auto text-lg font-bold ${on ? "line-through" : ""}`}
+                  >
+                    {money(t.amount)}
+                  </span>
+                </span>
+                {tracking && onTogglePaid ? (
+                  <button
+                    type="button"
+                    aria-pressed={on}
+                    aria-label={fill(en.summary.markPaidFor, {
+                      from: name(t.from),
+                      to: name(t.to),
+                    })}
+                    onClick={() => onTogglePaid(t)}
+                    className={`flex h-11 items-center gap-1 rounded-full border-2 px-3 text-[13px] font-extrabold ${
+                      on
+                        ? "border-ok-fg bg-ok-fg text-card"
+                        : "border-card-sub text-card-fg border-dashed"
+                    }`}
+                  >
+                    {on && <Icon name="check" size={16} strokeWidth={3} />}
+                    {en.summary.markPaid}
+                  </button>
+                ) : (
+                  on && (
+                    <span className="bg-ok-fg text-card flex h-7 items-center gap-1 rounded-full px-2.5 text-xs font-extrabold">
+                      <Icon name="check" size={14} strokeWidth={3} />
+                      {en.summary.markPaid}
+                    </span>
+                  )
+                )}
+              </li>
+            );
+          })}
         </ul>
       ) : (
         <p className="text-card-sub text-sm font-bold">{emptyText}</p>

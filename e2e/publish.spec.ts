@@ -132,3 +132,82 @@ test("a link that never existed shows the unavailable page", async ({
     page.getByRole("heading", { name: "This bill is no longer available" }),
   ).toBeVisible();
 });
+
+/** Builds Ayu + Budi sharing Nasi 40.000 (Ayu paid), with Ayu's BCA account, and publishes it. */
+async function publishWithPayTo(page: Page): Promise<string> {
+  await page.goto("/");
+  await page.getByRole("link", { name: /Start a new bill/ }).click();
+  await page.getByRole("button", { name: /Type it in/ }).click();
+  await page.getByLabel("Title (optional)").fill("Lunch");
+  for (const name of ["Ayu", "Budi"]) {
+    await page.getByPlaceholder("Add someone…").fill(name);
+    await page.getByRole("button", { name: "Add person" }).click();
+  }
+  await page.getByRole("link", { name: "Next: items" }).click();
+  await addItem(page, "Nasi", "40.000");
+  await page.getByRole("link", { name: "Next: extras & who paid" }).click();
+
+  const details = page.getByRole("group", { name: "Where to pay Ayu" });
+  await details.getByRole("button", { name: "Add bank or e-wallet" }).click();
+  await details.getByLabel("Bank or e-wallet").fill("BCA");
+  await details.getByLabel("Account / phone number").fill("1234 5678-90");
+  await details.getByLabel("Account name (optional)").fill("Ayu P");
+  await details.getByLabel("Account name (optional)").blur();
+  await expect(
+    page.getByText("Shown only on the view link, never on the image."),
+  ).toBeVisible();
+
+  await page.goto("/bill/share");
+  await expect(
+    page.getByRole("img", { name: "Bill image preview" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Create view link" }).click();
+  const panel = page.getByRole("region", { name: "View link" });
+  const linkText = panel.getByText(/\/b\/[0-9A-Za-z]{10}$/);
+  await expect(linkText).toBeVisible();
+  return (await linkText.textContent())!.trim();
+}
+
+/** Payment-info design: owner adds payment details and marks a transfer paid. */
+test("owner adds payment details and marks a transfer paid", async ({
+  page,
+  context,
+}) => {
+  const link = await publishWithPayTo(page);
+  await page.goto("/bill/summary");
+  const toggle = page.getByRole("button", { name: "Budi paid Ayu" });
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText("1 of 1 paid")).toBeVisible();
+  await expect(page.getByText(/link wasn't updated/)).toBeHidden();
+
+  const viewer = await context.newPage();
+  await viewer.goto(link);
+  await expect(viewer.getByText("1 of 1 paid")).toBeVisible();
+  await expect(
+    viewer
+      .getByRole("region", { name: "Who pays whom" })
+      .getByText("Paid", { exact: true }),
+  ).toBeVisible();
+});
+
+test("paid toggle offline keeps the mark and shows the notice", async ({
+  page,
+  context,
+}) => {
+  await publishWithPayTo(page);
+  await page.goto("/bill/summary");
+  const toggle = page.getByRole("button", { name: "Budi paid Ayu" });
+  await expect(toggle).toBeVisible();
+  await context.setOffline(true);
+  await toggle.click();
+  await expect(page.getByText(/link wasn't updated/)).toBeVisible();
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await context.setOffline(false);
+
+  await page.goto("/bill/share");
+  await expect(
+    page.getByText(/You changed the bill after sharing/),
+  ).toBeVisible();
+});

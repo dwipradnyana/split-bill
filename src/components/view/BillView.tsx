@@ -108,6 +108,7 @@ export function BillView({
           money={money}
           held={held}
           emptyText={held ? en.view.notFinal : en.summary.settleEmpty}
+          paid={snapshot.paid}
         >
           <div className="border-line mt-1.5 flex flex-col gap-1 border-t-2 border-dashed pt-2 text-sm font-bold">
             {total(en.card.subtotal, result.subtotal)}

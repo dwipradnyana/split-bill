@@ -14,6 +14,8 @@ import { en } from "@/i18n/en";
 import { fill } from "@/i18n/fill";
 import {
   addPerson,
+  nameKey,
+  setPersonPayTo,
   animalFor,
   animalStyle,
   assignmentCount,
@@ -79,12 +81,15 @@ export function SetupScreen() {
   }
 
   function add(raw: string, kind: AnimalKind) {
-    const r = addPerson(bill, raw, newId(), kind);
+    const personId = newId();
+    const r = addPerson(bill, raw, personId, kind);
     if (!r.ok) {
       setError(nameError(r, raw));
       return false;
     }
-    update(() => r.bill);
+    // Saved payment details come along (payment-info design).
+    const saved = friends.find((f) => nameKey(f.name) === nameKey(raw))?.payTo;
+    update(() => (saved ? setPersonPayTo(r.bill, personId, saved) : r.bill));
     setError(null);
     setPicked(null);
     void remember(raw, kind);
