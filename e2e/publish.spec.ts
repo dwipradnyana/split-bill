@@ -72,7 +72,10 @@ test("publish a bill, update it, then unpublish", async ({ page, context }) => {
     "content",
     /noindex/,
   );
-  await expect(viewer.getByRole("button")).toHaveCount(0);
+  // No editing controls (FR-28); Copy buttons are the only buttons.
+  await expect(
+    viewer.getByRole("button").filter({ hasNotText: "Copy" }),
+  ).toHaveCount(0);
 
   // Home marks it as shared (FR-36).
   await page.goto("/");
@@ -135,6 +138,10 @@ test("a link that never existed shows the unavailable page", async ({
 
 /** Builds Ayu + Budi sharing Nasi 40.000 (Ayu paid), with Ayu's BCA account, and publishes it. */
 async function publishWithPayTo(page: Page): Promise<string> {
+  // Each test is its own caller, so the publish limit (10/hour) isn't shared.
+  await page
+    .context()
+    .setExtraHTTPHeaders({ "x-forwarded-for": `e2e-${crypto.randomUUID()}` });
   await page.goto("/");
   await page.getByRole("link", { name: /Start a new bill/ }).click();
   await page.getByRole("button", { name: /Type it in/ }).click();
@@ -209,5 +216,43 @@ test("paid toggle offline keeps the mark and shows the notice", async ({
   await page.goto("/bill/share");
   await expect(
     page.getByText(/You changed the bill after sharing/),
+  ).toBeVisible();
+});
+
+test("view page shows payment details and copies the number", async ({
+  page,
+  context,
+  browserName,
+}) => {
+  if (browserName === "chromium")
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const link = await publishWithPayTo(page);
+
+  // The image never carries payment details (FR-23).
+  await page.goto("/bill/share");
+  await expect(
+    page.getByRole("img", { name: "Bill image preview" }),
+  ).toBeVisible();
+  await expect(page.getByText("1234 5678-90")).toHaveCount(0);
+
+  const viewer = await context.newPage();
+  await viewer.goto(link);
+  const pay = viewer.getByRole("region", { name: "Pay Ayu" });
+  await expect(pay.getByText("BCA")).toBeVisible();
+  await expect(pay.getByText("1234 5678-90")).toBeVisible();
+  await expect(pay.getByText("Account name: Ayu P")).toBeVisible();
+  // Budi receives nothing, so there is no "Pay Budi".
+  await expect(viewer.getByRole("region", { name: "Pay Budi" })).toHaveCount(0);
+
+  const copy = pay.getByRole("button", { name: "Copy BCA number" });
+  await copy.click();
+  if (browserName === "chromium") {
+    await expect(copy).toContainText("Copied");
+    expect(await viewer.evaluate(() => navigator.clipboard.readText())).toBe(
+      "1234567890",
+    );
+  }
+  await expect(
+    viewer.getByRole("button", { name: "Copy amount Budi pays Ayu" }),
   ).toBeVisible();
 });

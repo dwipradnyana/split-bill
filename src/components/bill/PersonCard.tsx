@@ -24,6 +24,7 @@ export function SettleSection({
   held = false,
   paid,
   onTogglePaid,
+  rowAction,
   children,
 }: {
   settlement: Transfer[];
@@ -37,6 +38,8 @@ export function SettleSection({
   paid?: readonly PaidMark[];
   /** Owner only: shows a Paid toggle per transfer. Without it, read-only. */
   onTogglePaid?: (t: Transfer) => void;
+  /** Read-only extra per row, e.g. Copy amount on the view page. */
+  rowAction?: (t: Transfer, isPaid: boolean, index: number) => ReactNode;
   /** Extra rows under the list (the view page adds bill totals). */
   children?: ReactNode;
 }) {
@@ -89,6 +92,7 @@ export function SettleSection({
                     })}
                   </span>
                   <span
+                    id={`settle-amount-${i}`}
                     className={`font-display ml-auto text-lg font-bold ${on ? "line-through" : ""}`}
                   >
                     {money(t.amount)}
@@ -112,13 +116,13 @@ export function SettleSection({
                     {on && <Icon name="check" size={16} strokeWidth={3} />}
                     {en.summary.markPaid}
                   </button>
+                ) : on ? (
+                  <span className="bg-ok-fg text-card flex h-7 items-center gap-1 rounded-full px-2.5 text-xs font-extrabold">
+                    <Icon name="check" size={14} strokeWidth={3} />
+                    {en.summary.markPaid}
+                  </span>
                 ) : (
-                  on && (
-                    <span className="bg-ok-fg text-card flex h-7 items-center gap-1 rounded-full px-2.5 text-xs font-extrabold">
-                      <Icon name="check" size={14} strokeWidth={3} />
-                      {en.summary.markPaid}
-                    </span>
-                  )
+                  !held && rowAction?.(t, on, i)
                 )}
               </li>
             );

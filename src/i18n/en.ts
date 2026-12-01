@@ -363,6 +363,12 @@ export const en = {
     ogDescription: "Total {amount} · {n}",
     notFinal:
       "Who pays whom isn't final yet. The payments recorded don't add up to the total.",
+    payTo: "Pay {name}",
+    holder: "Account name: {holder}",
+    copy: "Copy",
+    copied: "Copied",
+    copyNumber: "Copy {provider} number",
+    copyAmount: "Copy amount {from} pays {to}",
   },
   card: {
     subtotal: "Subtotal",

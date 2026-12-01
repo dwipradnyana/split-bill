@@ -8,6 +8,9 @@ import { calculateBill, type Item } from "@/lib/calc";
 import { formatAmount } from "@/lib/money";
 import { snapshotToBill } from "@/lib/publish/snapshot";
 import type { Snapshot } from "@/lib/publish/types";
+import { amountText } from "@/lib/share/copy";
+import { CopyButton } from "./CopyButton";
+import { PayToSection } from "./PayToSection";
 
 const LOCALE = "en-US";
 
@@ -109,6 +112,16 @@ export function BillView({
           held={held}
           emptyText={held ? en.view.notFinal : en.summary.settleEmpty}
           paid={snapshot.paid}
+          rowAction={(t, _paid, i) => (
+            <CopyButton
+              text={amountText(t.amount, bill.currency)}
+              label={fill(en.view.copyAmount, {
+                from: name(t.from),
+                to: name(t.to),
+              })}
+              targetId={`settle-amount-${i}`}
+            />
+          )}
         >
           <div className="border-line mt-1.5 flex flex-col gap-1 border-t-2 border-dashed pt-2 text-sm font-bold">
             {total(en.card.subtotal, result.subtotal)}
@@ -123,6 +136,10 @@ export function BillView({
             {total(en.view.grandTotal, result.total, true)}
           </div>
         </SettleSection>
+
+        {snapshot.payTo && (
+          <PayToSection payTo={snapshot.payTo} name={name} animal={animal} />
+        )}
 
         <footer className="text-sub mt-auto flex flex-col items-center gap-1 pt-2 text-center text-xs font-bold">
           <p>
