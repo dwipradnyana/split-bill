@@ -457,3 +457,66 @@ describe("expiresSoon (FR-31a, FR-31b)", () => {
     expect(expiresSoon(info(now - day), now)).toBe(false);
   });
 });
+
+describe("snapshot payment details and paid marks (payment-info design)", () => {
+  const bca = { provider: "BCA", number: "1234567890", holder: "Ayu P" };
+  // bill(): Ayu (first person) paid 55.000; Budi owes Ayu 11.000.
+  const owed = { from: "b", to: "a", amount: 11000 };
+
+  it("toSnapshot includes payTo only for receivers", () => {
+    const s = toSnapshot({ ...bill(), payTo: { a: [bca], b: [bca] } });
+    expect(s.payTo).toEqual([{ personId: "a", methods: [bca] }]);
+  });
+
+  it("toSnapshot leaves payTo and paid out when there are none", () => {
+    const s = toSnapshot(bill());
+    expect("payTo" in s).toBe(false);
+    expect("paid" in s).toBe(false);
+  });
+
+  it("toSnapshot keeps only paid marks that match the settlement", () => {
+    const s = toSnapshot({
+      ...bill(),
+      paid: [owed, { from: "b", to: "a", amount: 1 }],
+    });
+    expect(s.paid).toEqual([owed]);
+  });
+
+  it("parseSnapshot accepts a snapshot without payTo and paid", () => {
+    const s = toSnapshot(bill());
+    expect(parseSnapshot(JSON.parse(JSON.stringify(s)))).toEqual(s);
+  });
+
+  it("parseSnapshot keeps valid payTo and paid", () => {
+    const s = toSnapshot({ ...bill(), payTo: { a: [bca] }, paid: [owed] });
+    expect(parseSnapshot(JSON.parse(JSON.stringify(s)))).toEqual(s);
+  });
+
+  it("parseSnapshot rejects payTo for an unknown person, more than 3 methods, or a bad number", () => {
+    const s = toSnapshot(bill());
+    const bad = (payTo: unknown) => parseSnapshot({ ...s, payTo });
+    expect(bad([{ personId: "zz", methods: [bca] }])).toBeNull();
+    expect(bad([{ personId: "a", methods: [bca, bca, bca, bca] }])).toBeNull();
+    expect(
+      bad([{ personId: "a", methods: [{ ...bca, number: "12ab" }] }]),
+    ).toBeNull();
+    expect(bad("a")).toBeNull();
+  });
+
+  it("parseSnapshot rejects paid with a non-integer amount or unknown person ids", () => {
+    const s = toSnapshot(bill());
+    const bad = (paid: unknown) => parseSnapshot({ ...s, paid });
+    expect(bad([{ ...owed, amount: 1.5 }])).toBeNull();
+    expect(bad([{ ...owed, from: "zz" }])).toBeNull();
+    expect(bad([{ ...owed, to: "zz" }])).toBeNull();
+  });
+
+  it("parseSnapshot drops extra fields inside a method", () => {
+    const s = toSnapshot({ ...bill(), payTo: { a: [bca] } });
+    const raw = JSON.parse(JSON.stringify(s));
+    raw.payTo[0].methods[0].evil = "x";
+    raw.payTo[0].evil = "x";
+    raw.paid = [{ ...owed, evil: "x" }];
+    expect(parseSnapshot(raw)).toEqual({ ...s, paid: [owed] });
+  });
+});
