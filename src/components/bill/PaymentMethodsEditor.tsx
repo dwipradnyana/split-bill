@@ -5,22 +5,21 @@ import { Icon } from "@/components/ui/Icon";
 import { en } from "@/i18n/en";
 import {
   MAX_METHODS,
-  parseMethod,
+  methodsFromRows,
+  type MethodRow as Row,
   type PaymentMethod,
 } from "@/lib/bill/payment";
-
-type Row = { provider: string; number: string; holder: string };
 
 const toRow = (m: PaymentMethod): Row => ({
   provider: m.provider,
   number: m.number,
   holder: m.holder ?? "",
 });
-const isBlank = (r: Row) => !r.provider.trim() && !r.number.trim();
 
 /**
  * Up to three bank accounts or e-wallets for one person (payment-info
- * design). Reports the valid, non-blank rows on every blur and removal.
+ * design). Reports on every change, but only while every row is valid, so a
+ * half-typed or mistyped row never deletes what was saved. Errors show on blur.
  */
 export function PaymentMethodsEditor({
   label,
@@ -35,14 +34,19 @@ export function PaymentMethodsEditor({
   const [bad, setBad] = useState<boolean[]>([]);
   const id = useId();
 
-  function report(next: Row[]) {
-    const parsed = next.map((r) => (isBlank(r) ? null : parseMethod(r)));
-    setBad(next.map((r, i) => !isBlank(r) && parsed[i] === null));
-    onChange(parsed.filter((m): m is PaymentMethod => m !== null));
+  /** Saves the rows if they are all valid; `showErrors` on blur and removal. */
+  function report(next: Row[], showErrors: boolean) {
+    const { methods, invalid } = methodsFromRows(next);
+    if (showErrors) setBad(invalid);
+    else setBad((b) => b.map((was, i) => was && invalid[i]));
+    if (methods) onChange(methods);
   }
 
-  const set = (i: number, field: keyof Row, v: string) =>
-    setRows((rs) => rs.map((r, j) => (j === i ? { ...r, [field]: v } : r)));
+  function set(i: number, field: keyof Row, v: string) {
+    const next = rows.map((r, j) => (j === i ? { ...r, [field]: v } : r));
+    setRows(next);
+    report(next, false);
+  }
 
   const field =
     "border-line bg-field h-11 w-full min-w-0 rounded-full border-2 px-4 text-[15px] font-bold outline-none focus:border-current";
@@ -65,7 +69,7 @@ export function PaymentMethodsEditor({
               maxLength={30}
               autoComplete="off"
               onChange={(e) => set(i, "provider", e.target.value)}
-              onBlur={() => report(rows)}
+              onBlur={() => report(rows, true)}
               className={field}
             />
             <input
@@ -77,7 +81,7 @@ export function PaymentMethodsEditor({
               autoComplete="off"
               aria-invalid={bad[i] || undefined}
               onChange={(e) => set(i, "number", e.target.value)}
-              onBlur={() => report(rows)}
+              onBlur={() => report(rows, true)}
               className={field}
             />
           </div>
@@ -89,7 +93,7 @@ export function PaymentMethodsEditor({
               maxLength={100}
               autoComplete="off"
               onChange={(e) => set(i, "holder", e.target.value)}
-              onBlur={() => report(rows)}
+              onBlur={() => report(rows, true)}
               className={field}
             />
             <button
@@ -98,7 +102,7 @@ export function PaymentMethodsEditor({
               onClick={() => {
                 const next = rows.filter((_, j) => j !== i);
                 setRows(next);
-                report(next);
+                report(next, true);
               }}
               className="text-card-sub flex size-11 shrink-0 items-center justify-center rounded-full"
             >

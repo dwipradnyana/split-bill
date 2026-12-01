@@ -3,6 +3,7 @@ import { createBill, removePerson, type StoredBill } from "./model";
 import {
   cleanMethods,
   MAX_METHODS,
+  methodsFromRows,
   parseMethod,
   setPersonPayTo,
   type PaymentMethod,
@@ -79,5 +80,23 @@ describe("payTo on a bill", () => {
     const r = removePerson(b, "b");
     expect(r.payTo).toEqual({ a: [bca] });
     expect(r.paid).toBeUndefined();
+  });
+});
+
+describe("methodsFromRows (editor)", () => {
+  const row = (provider: string, number: string, holder = "") => ({
+    provider,
+    number,
+    holder,
+  });
+  it("gives the valid methods and skips blank rows", () => {
+    const r = methodsFromRows([row("BCA", "123"), row("", "")]);
+    expect(r.methods).toEqual([{ provider: "BCA", number: "123" }]);
+    expect(r.invalid).toEqual([false, false]);
+  });
+  it("gives no methods while any row is invalid, so nothing saved is lost", () => {
+    const r = methodsFromRows([row("BCA", "123"), row("OVO", "12ab")]);
+    expect(r.methods).toBeNull();
+    expect(r.invalid).toEqual([false, true]);
   });
 });

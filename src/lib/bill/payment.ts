@@ -62,3 +62,23 @@ export function setPersonPayTo(
   if (Object.keys(payTo).length === 0) delete next.payTo;
   return next;
 }
+
+/** What the editor shows per row: free text, possibly incomplete. */
+export type MethodRow = { provider: string; number: string; holder: string };
+
+/**
+ * Turns editor rows into methods. Blank rows are skipped. While any row is
+ * invalid, `methods` is null so callers keep what was saved before.
+ */
+export function methodsFromRows(rows: readonly MethodRow[]): {
+  methods: PaymentMethod[] | null;
+  invalid: boolean[];
+} {
+  const blank = (r: MethodRow) => !r.provider.trim() && !r.number.trim();
+  const parsed = rows.map((r) => (blank(r) ? null : parseMethod(r)));
+  const invalid = rows.map((r, i) => !blank(r) && parsed[i] === null);
+  const methods = invalid.some(Boolean)
+    ? null
+    : parsed.filter((m): m is PaymentMethod => m !== null);
+  return { methods, invalid };
+}
