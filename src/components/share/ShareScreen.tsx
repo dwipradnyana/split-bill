@@ -16,6 +16,7 @@ import {
   imageFileName,
   whatsappUrl,
 } from "@/lib/share/text";
+import { sharePixelRatio } from "@/lib/share/pixelRatio";
 import { BillCard, CARD_WIDTH } from "./BillCard";
 import { PublishPanel } from "./PublishPanel";
 import { viewLink } from "@/lib/publish/client";
@@ -53,7 +54,11 @@ export function ShareScreen() {
         await document.fonts?.ready;
         const node = cardRef.current;
         if (!node) throw new Error("no card");
-        const options = { pixelRatio: 1, cacheBust: true, width: CARD_WIDTH };
+        const options = {
+          pixelRatio: sharePixelRatio(CARD_WIDTH, node.offsetHeight),
+          cacheBust: true,
+          width: CARD_WIDTH,
+        };
         // Safari can return an empty first render; the second one is correct.
         await toBlob(node, options);
         const blob = await toBlob(node, options);

@@ -101,7 +101,7 @@ Before step 1, the **Start** screen asks how to begin: **Scan the receipt** (pho
 
 ### 5.7 Bill image
 
-- FR-21: The owner can generate **one image for the whole group** as a PNG, sized for phones (portrait, about 1080 px wide).
+- FR-21: The owner can generate **one image for the whole group** as a PNG, sized for phones (portrait, about 1080 px wide), rendered at up to 2× for sharp text (lower for very long bills so iPhones can still draw it).
 - FR-22: The image contains:
   - Title, date, currency
   - **Per person:** their items (shared items marked with a portion, e.g. "Nasi Goreng ½"), item subtotal, share of tax/service/discount, and **total owed** in large text
