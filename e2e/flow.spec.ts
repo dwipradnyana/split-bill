@@ -136,8 +136,9 @@ test("build a bill, reload, and see the right split", async ({ page }) => {
     w: el.naturalWidth,
     h: el.naturalHeight,
   }));
-  expect(size.w).toBe(1080);
-  expect(size.h).toBeGreaterThan(1080);
+  // Rendered at 2× for sharp text (FR-21).
+  expect(size.w).toBe(2160);
+  expect(size.h).toBeGreaterThan(2160);
   // The preview stands upright (portrait), not tilted.
   const tilt = await preview.evaluate(
     (el) =>
@@ -158,4 +159,32 @@ test("build a bill, reload, and see the right split", async ({ page }) => {
     () => document.documentElement.scrollWidth > window.innerWidth,
   );
   expect(overflow).toBe(false);
+});
+
+/** Assign-on-add design: pick who had an item right in the Add item sheet. */
+test("assigns people while adding an item", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: /Start a new bill/ }).click();
+  await page.getByRole("button", { name: /Type it in/ }).click();
+  for (const name of ["Ayu", "Budi"]) {
+    await page.getByPlaceholder("Add someone…").fill(name);
+    await page.getByRole("button", { name: "Add person" }).click();
+  }
+  await page.getByRole("link", { name: "Next: items" }).click();
+
+  await page.getByRole("button", { name: "Add item" }).click();
+  const sheet = page.getByRole("dialog", { name: "Add item" });
+  await sheet.getByLabel("Item name").fill("Nasi Goreng");
+  await sheet.getByLabel(/Price each/).fill("40.000");
+  await sheet.getByRole("button", { name: "Budi" }).click();
+  await sheet.getByRole("button", { name: "Save" }).click();
+  await expect(sheet).toBeHidden();
+
+  await expect(
+    page.getByRole("button", { name: "Budi had Nasi Goreng" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText(/needs? someone/)).toBeHidden();
+  await expect(
+    page.getByRole("link", { name: "Next: extras & who paid" }),
+  ).toBeVisible();
 });

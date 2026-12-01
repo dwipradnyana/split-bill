@@ -254,6 +254,7 @@ export const en = {
     errQuantity: "Quantity must be a whole number, 1 or more.",
     deleteItem: "Delete item",
     everyone: "Everyone",
+    forWho: "Who had it?",
     unassigned: "Pick who had this",
     each: "{amount} each",
     blockedOne: "1 item needs someone. Who had the {item}?",

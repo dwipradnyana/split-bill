@@ -24,7 +24,7 @@ import {
   type ItemFieldError,
   type StoredBill,
 } from "@/lib/bill";
-import type { Item } from "@/lib/calc";
+import type { Item, Person } from "@/lib/calc";
 import { newId } from "@/lib/id";
 import { formatAmount } from "@/lib/money";
 import { useBill } from "./BillProvider";
@@ -123,6 +123,7 @@ export function ItemsScreen() {
           <ItemSheet
             key={editing}
             currency={bill.currency}
+            people={bill.people}
             item={editingItem}
             onClose={() => setEditing(null)}
             onSave={(fields) => {
@@ -260,15 +261,19 @@ function ItemCard({
 /** Add or edit one item. Price opens the numeric keypad (NFR-3). */
 function ItemSheet({
   currency,
+  people,
   item,
   onClose,
   onSave,
   onDelete,
 }: {
   currency: string;
+  people: Person[];
   item?: Item;
   onClose: () => void;
-  onSave: (fields: Pick<Item, "name" | "unitPrice" | "quantity">) => void;
+  onSave: (
+    fields: Pick<Item, "name" | "unitPrice" | "quantity" | "assignedTo">,
+  ) => void;
   onDelete?: () => void;
 }) {
   const [name, setName] = useState(item?.name ?? "");
@@ -278,14 +283,28 @@ function ItemSheet({
       : "",
   );
   const [quantity, setQuantity] = useState(item ? String(item.quantity) : "1");
+  const [assigned, setAssigned] = useState<string[]>(
+    () => item?.assignedTo ?? [],
+  );
   const [error, setError] = useState<ItemFieldError | null>(null);
-  const ids = { name: useId(), price: useId(), qty: useId(), error: useId() };
+  const ids = {
+    name: useId(),
+    price: useId(),
+    qty: useId(),
+    error: useId(),
+    who: useId(),
+  };
+  const everyone = people.length > 0 && assigned.length === people.length;
+  const toggle = (id: string) =>
+    setAssigned((a) =>
+      a.includes(id) ? a.filter((x) => x !== id) : [...a, id],
+    );
 
   function onSubmit(e: FormEvent) {
     e.preventDefault();
     const r = parseItemDraft({ name, price, quantity }, currency);
     if (!r.ok) return setError(r.field);
-    onSave(r.item);
+    onSave({ ...r.item, assignedTo: assigned });
   }
 
   const field =
@@ -348,6 +367,52 @@ function ItemSheet({
             />
           </div>
         </div>
+        {people.length > 0 && (
+          <div
+            role="group"
+            aria-labelledby={ids.who}
+            className="flex flex-col gap-2"
+          >
+            <span id={ids.who} className={label}>
+              {en.items.forWho}
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              {people.map((p, i) => {
+                const on = assigned.includes(p.id);
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => toggle(p.id)}
+                    className={`flex h-11 items-center gap-1.5 rounded-full border-2 pr-3.5 pl-1.5 text-sm font-extrabold ${
+                      on
+                        ? "border-card-fg bg-card-fg text-card"
+                        : "border-line bg-field text-card-fg"
+                    }`}
+                  >
+                    <Critter kind={animalFor(p, i)} size={28} bg="#FFF6E9" />
+                    {p.name}
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                aria-pressed={everyone}
+                onClick={() =>
+                  setAssigned(everyone ? [] : people.map((p) => p.id))
+                }
+                className={`h-11 rounded-full border-2 px-3.5 text-sm font-extrabold ${
+                  everyone
+                    ? "border-card-fg bg-card-fg text-card"
+                    : "border-card-sub text-card-fg border-dashed"
+                }`}
+              >
+                {en.items.everyone}
+              </button>
+            </div>
+          </div>
+        )}
         <p
           id={ids.error}
           role="alert"
