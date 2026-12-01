@@ -86,6 +86,8 @@ export function duplicateBill(
   const copy = structuredClone(bill);
   // A copy is a new bill: it doesn't own the original's link.
   delete copy.published;
+  // Nobody has paid the copy yet.
+  delete copy.paid;
   return {
     ...copy,
     id,

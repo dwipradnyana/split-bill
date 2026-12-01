@@ -11,7 +11,7 @@ import {
   type ReactNode,
 } from "react";
 import { en } from "@/i18n/en";
-import { ensureAnimals, type StoredBill } from "@/lib/bill";
+import { ensureAnimals, prunePaid, type StoredBill } from "@/lib/bill";
 import { getBill, getSetting, putBill } from "@/lib/storage/db";
 import { clearPending, flushPending, savePending } from "@/lib/storage/pending";
 
@@ -68,7 +68,8 @@ export function BillProvider({ children }: { children: ReactNode }) {
   const update = useCallback((change: (bill: StoredBill) => StoredBill) => {
     const prev = latest.current;
     if (!prev) return;
-    const next = { ...change(prev), updatedAt: Date.now() };
+    // Paid marks follow the amounts: an edit that changes one un-marks it.
+    const next = prunePaid({ ...change(prev), updatedAt: Date.now() });
     latest.current = next;
     setState({ status: "ready", bill: next });
     // Synchronous copy first, so a reload right now can't lose this change.

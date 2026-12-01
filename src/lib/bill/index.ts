@@ -6,3 +6,4 @@ export * from "./compute";
 export * from "./items";
 export * from "./extras";
 export * from "./payment";
+export * from "./paid";
