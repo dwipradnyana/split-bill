@@ -3,6 +3,7 @@ import { minorDigits } from "../money";
 import type { PublishedInfo } from "../publish/types";
 import { isAnimal, nextAnimal, type AnimalKind } from "./animals";
 import { nameKey, normalizeName } from "./names";
+import type { PaidMark, PaymentMethod } from "./payment";
 
 /**
  * Who paid. "single" means one person paid the whole total, whatever it ends
@@ -19,6 +20,10 @@ export interface StoredBill extends Omit<Bill, "payers"> {
   published?: PublishedInfo;
   /** Set when the bill came from a receipt scan, for the Setup notice (FR-47). Never published. */
   fromReceipt?: { items: number };
+  /** Payment details per person id (payment-info design). */
+  payTo?: Record<string, PaymentMethod[]>;
+  /** Settlement transfers the owner marked as paid. */
+  paid?: PaidMark[];
   createdAt: number;
   updatedAt: number;
 }
@@ -175,7 +180,7 @@ export function removePerson(bill: StoredBill, personId: string): StoredBill {
           kind: "split",
           payers: bill.payment.payers.filter((p) => p.personId !== personId),
         };
-  return {
+  const next: StoredBill = {
     ...bill,
     people: bill.people.filter((p) => p.id !== personId),
     items: bill.items.map((i) => ({
@@ -184,6 +189,20 @@ export function removePerson(bill: StoredBill, personId: string): StoredBill {
     })),
     payment,
   };
+  if (next.payTo) {
+    const payTo = { ...next.payTo };
+    delete payTo[personId];
+    if (Object.keys(payTo).length > 0) next.payTo = payTo;
+    else delete next.payTo;
+  }
+  if (next.paid) {
+    const paid = next.paid.filter(
+      (m) => m.from !== personId && m.to !== personId,
+    );
+    if (paid.length > 0) next.paid = paid;
+    else delete next.paid;
+  }
+  return next;
 }
 
 /**
