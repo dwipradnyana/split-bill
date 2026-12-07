@@ -1,26 +1,42 @@
 # Split Bill
 
-A mobile-first web app for splitting a bill: one person enters the items, assigns them to friends, and shares a bill image plus a read-only link in WhatsApp. No sign-up, no payments in the app.
+A mobile-first web app for splitting a bill: one person enters the items (or scans the receipt), assigns them to friends, and shares a bill image plus a read-only link in WhatsApp. No sign-up, no payments in the app.
+
+**Live:** https://split-bill-blue.vercel.app
+
+## Features
+
+- **Bill editor:** people, items, discounts, service and tax, who paid (one person or several), and a receipt-total check. Saved on the phone (IndexedDB), so nothing needs an account.
+- **Receipt scan:** a photo is read by Google Gemini, reviewed, then turned into a pre-filled bill.
+- **Summary:** what each person owes and who pays whom, in at most one transfer fewer than the number of people.
+- **Sharing:** a bill image (up to 2×, never with payment details) and WhatsApp text.
+- **View link:** a read-only page for the group, valid for 90 days after the last update. The owner can update or unpublish it.
+- **Payment details and paid status (v1.2):** bank accounts or e-wallets per friend, shown only on the view link and only for people who receive money, with Copy buttons. The owner marks transfers paid on the Summary, and the link follows.
+- **Offline:** after one online visit, the installed app and the whole editor work without a connection.
+- **Design "Bill & friends":** Bill the toucan, animal avatars, one colour per screen.
 
 ## Docs
 
-- [Requirements](docs/REQUIREMENTS.md): full product requirements (v1.0)
+- [Requirements](docs/REQUIREMENTS.md): product requirements, including the v1.1 receipt scan and the v1.2 payment details (§5.13)
 - [Development phases](docs/DEVELOPMENT_PHASES.md): the build plan, phase by phase, and decisions
-- [Launch checklist and security review](docs/LAUNCH.md): what is left to go live
+- [Launch checklist and security review](docs/LAUNCH.md)
+- [Design specs and plans](docs/superpowers/): one spec and plan per feature
 
 ## Status
 
-- [x] **Phase 0: Foundation**
-- [x] **Phase 1: Calculation engine**
-- [x] **Phase 2: Bill editor (local)** (2a: home, setup, friends, theme · 2b: items, extras & who paid, summary)
-- [ ] Phase 3: Bill image & sharing ← built; still needs the real-phone check (iPhone Safari, Android Chrome → WhatsApp)
-- [ ] Phase 4: Publishing & view link ← built and tested with an in-memory store; still needs a real Upstash database and a phone check
-- [ ] Phase 5: Hardening & MVP launch ← code side done (accessibility, performance budgets, installable app, security headers); launch steps in [docs/LAUNCH.md](docs/LAUNCH.md)
-- [ ] Phase 6: v1.1 ← receipt scan (Gemini) and offline support built; needs a real-phone check
+- [x] **Phase 0–2:** foundation, calculation engine, bill editor
+- [x] **Phase 3–4:** bill image and sharing, publishing and view link (Upstash Redis)
+- [x] **Phase 5:** hardening and MVP launch: live on Vercel
+- [x] **Phase 6 (v1.1):** design V3, receipt scan, offline support
+- [x] **Phase 7 (v1.2):** payment details, paid status, sharper image, assign on add
+- [ ] **Still open:**
+  - a real-phone check: iPhone Safari, Android Chrome, Copy in WhatsApp's in-app browser, very long share images
+  - an optional custom domain
+  - later ideas: custom portions for shared items, more languages
 
 ## Stack
 
-Next.js 16 (App Router) · React 19 · TypeScript (strict) · Tailwind CSS 4 · Vitest · Playwright · IndexedDB (local bills) · Upstash Redis (published bills, Phase 4) · Vercel
+Next.js 16 (App Router) · React 19 · TypeScript (strict) · Tailwind CSS 4 · Vitest · Playwright · IndexedDB (bills on the phone) · Upstash Redis (published bills, rate limits) · Google Gemini (receipt scan) · Vercel
 
 ## Getting started
 
@@ -66,18 +82,23 @@ First time running e2e: `npx playwright install chromium webkit`.
 
 ```
 src/
-  app/          routes (App Router)
-  components/   screens and shared UI (ui/, bill/, home/, theme/)
-  i18n/en.ts    all UI text
-  lib/calc/     split engine: calculateBill, allocation, settlement
-  lib/money/    currencies, parse/format amounts (integer minor units)
-  lib/bill/     saved-bill model, people, saved friends
-  lib/storage/  IndexedDB on the device
-  lib/publish/  view links: snapshot checks, tokens, Upstash/in-memory store, API handlers
-  lib/scan/     receipt scan: Gemini reader, reply checks, review logic, photo shrinking
-  app/api/bills/  publish, update, unpublish endpoints
-  app/api/scan/   receipt scan endpoint
-  app/b/[slug]/   public read-only bill page
-e2e/            Playwright tests
-docs/           requirements and plan
+  app/              routes (App Router)
+    bill/           editor steps: setup, items, extras, summary, share
+    b/[slug]/       public read-only bill page (view link)
+    api/bills/      publish, update, unpublish endpoints
+    api/scan/       receipt scan endpoint
+    sw.js/          service worker script
+  components/       screens and shared UI
+                    (bill/, home/, start/, friends/, scan/, share/, view/, mascot/, pwa/, ui/)
+  i18n/en.ts        all UI text
+  lib/calc/         split engine: calculateBill, allocation, settlement
+  lib/money/        currencies, parse/format amounts (integer minor units)
+  lib/bill/         saved-bill model, people, friends, payment details, paid marks
+  lib/storage/      IndexedDB on the device
+  lib/publish/      view links: snapshot checks, tokens, Upstash/in-memory store, API handlers, link sync
+  lib/scan/         receipt scan: Gemini reader, reply checks, review logic, photo shrinking
+  lib/share/        share image size, share text, copy helpers
+  lib/offline/      service worker source
+e2e/                Playwright tests
+docs/               requirements, plan, launch checklist, design specs
 ```
