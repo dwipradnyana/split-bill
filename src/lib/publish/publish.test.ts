@@ -511,6 +511,31 @@ describe("snapshot payment details and paid marks (payment-info design)", () => 
     expect(bad([{ ...owed, to: "zz" }])).toBeNull();
   });
 
+  it("parseSnapshot rejects two payTo entries for the same person", () => {
+    const s = toSnapshot(bill());
+    const entry = { personId: "a", methods: [bca] };
+    expect(parseSnapshot({ ...s, payTo: [entry, entry] })).toBeNull();
+  });
+
+  it("toSnapshot sends the receipt total so the link knows it doesn't match", () => {
+    const off = toSnapshot({ ...bill(), receiptTotal: 55001 });
+    expect(off.receiptTotal).toBe(55001);
+    const parsed = parseSnapshot(JSON.parse(JSON.stringify(off)));
+    expect(parsed).toEqual(off);
+    const result = calculateBill(snapshotToBill(parsed!, "s"));
+    expect(result.issues.some((i) => i.type === "receiptMismatch")).toBe(true);
+  });
+
+  it("toSnapshot leaves the receipt total out when none was typed", () => {
+    expect("receiptTotal" in toSnapshot(bill())).toBe(false);
+  });
+
+  it("parseSnapshot rejects a receipt total that isn't whole minor units", () => {
+    const s = toSnapshot(bill());
+    expect(parseSnapshot({ ...s, receiptTotal: 1.5 })).toBeNull();
+    expect(parseSnapshot({ ...s, receiptTotal: -1 })).toBeNull();
+  });
+
   it("parseSnapshot drops extra fields inside a method", () => {
     const s = toSnapshot({ ...bill(), payTo: { a: [bca] } });
     const raw = JSON.parse(JSON.stringify(s));

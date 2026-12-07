@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   CURRENCY_CODES,
   assertMinor,
@@ -94,6 +94,21 @@ describe("formatAmount", () => {
     expect(formatAmount(5, "USD", "en-US")).toBe("0.05");
     expect(formatAmount(1234567, "KWD", "en-US")).toBe("1,234.567");
     expect(formatAmount(0, "JPY", "en-US")).toBe("0");
+  });
+
+  it("uses en-US when no locale is given, whatever the device's language", () => {
+    const Real = Intl.NumberFormat;
+    const spy = vi.spyOn(Intl, "NumberFormat").mockImplementation(function (
+      locale?: Intl.LocalesArgument,
+      options?: Intl.NumberFormatOptions,
+    ) {
+      return new Real(locale ?? "id-ID", options);
+    } as unknown as typeof Intl.NumberFormat);
+    try {
+      expect(formatAmount(50000, "IDR")).toBe("50,000");
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it("formats negatives and huge values exactly", () => {

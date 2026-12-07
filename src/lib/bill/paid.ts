@@ -34,10 +34,18 @@ export function togglePaid(bill: StoredBill, t: Transfer): StoredBill {
 /**
  * Keeps only marks that match a transfer in the current settlement, so an
  * edit that changes an amount un-marks it. Same object when nothing changes.
+ * While the settlement is held (payments don't add up, items unassigned)
+ * there is nothing to compare against, so marks are kept: typing a payer
+ * amount digit by digit must not wipe them.
  */
 export function prunePaid(bill: StoredBill): StoredBill {
   if (!bill.paid) return bill;
-  const settlement = computeBill(bill).settlement;
+  const result = computeBill(bill);
+  const held =
+    result.unallocated !== 0 ||
+    result.issues.some((i) => i.type === "payerMismatch");
+  if (held) return bill;
+  const settlement = result.settlement;
   const kept = bill.paid.filter((m) => settlement.some((t) => same(m, t)));
   return kept.length === bill.paid.length ? bill : withPaid(bill, kept);
 }

@@ -5,6 +5,7 @@ import {
   MAX_METHODS,
   methodsFromRows,
   parseMethod,
+  rowProblem,
   setPersonPayTo,
   type PaymentMethod,
 } from "./payment";
@@ -98,5 +99,24 @@ describe("methodsFromRows (editor)", () => {
     const r = methodsFromRows([row("BCA", "123"), row("OVO", "12ab")]);
     expect(r.methods).toBeNull();
     expect(r.invalid).toEqual([false, true]);
+  });
+});
+
+describe("rowProblem (editor)", () => {
+  const row = (provider: string, number: string, holder = "") => ({
+    provider,
+    number,
+    holder,
+  });
+  it("names the bank or e-wallet field when only it is empty", () => {
+    expect(rowProblem(row("", "123"))).toBe("provider");
+  });
+  it("names the number field when the number is empty or not digits", () => {
+    expect(rowProblem(row("BCA", ""))).toBe("number");
+    expect(rowProblem(row("BCA", "12ab"))).toBe("number");
+  });
+  it("is null for a valid row and for a blank row", () => {
+    expect(rowProblem(row("BCA", "123"))).toBeNull();
+    expect(rowProblem(row("", ""))).toBeNull();
   });
 });

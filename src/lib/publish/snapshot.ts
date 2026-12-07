@@ -46,6 +46,7 @@ export function toSnapshot(bill: StoredBill): Snapshot {
   return {
     ...(payTo.length > 0 ? { payTo } : {}),
     ...(paid.length > 0 ? { paid } : {}),
+    ...(bill.receiptTotal != null ? { receiptTotal: bill.receiptTotal } : {}),
     title: bill.title,
     date: bill.date,
     currency: bill.currency,
@@ -87,8 +88,8 @@ function asBill(bill: StoredBill): Bill {
 /** A calc-engine bill for rendering a snapshot (the slug stands in as id). */
 export function snapshotToBill(snapshot: Snapshot, id: string): Bill {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { payTo, paid, ...rest } = snapshot;
-  return { id, ...rest, receiptTotal: null };
+  const { payTo, paid, receiptTotal, ...rest } = snapshot;
+  return { id, ...rest, receiptTotal: receiptTotal ?? null };
 }
 
 type Obj = Record<string, unknown>;
@@ -221,9 +222,12 @@ export function parseSnapshot(input: unknown): Snapshot | null {
   if (input.payTo !== undefined) {
     if (!isList(input.payTo, LIMITS.people)) return null;
     payTo = [];
+    const seen = new Set<string>();
     for (const e of input.payTo) {
       if (!isObj(e) || typeof e.personId !== "string" || !ids.has(e.personId))
         return null;
+      if (seen.has(e.personId)) return null;
+      seen.add(e.personId);
       if (!isList(e.methods, MAX_METHODS) || e.methods.length === 0)
         return null;
       const methods = cleanMethods(e.methods);
@@ -251,9 +255,13 @@ export function parseSnapshot(input: unknown): Snapshot | null {
     }
   }
 
+  const { receiptTotal } = input;
+  if (receiptTotal !== undefined && !isMoney(receiptTotal)) return null;
+
   const snapshot: Snapshot = {
     ...(payTo && payTo.length > 0 ? { payTo } : {}),
     ...(paid && paid.length > 0 ? { paid } : {}),
+    ...(receiptTotal !== undefined ? { receiptTotal } : {}),
     title,
     date,
     currency,

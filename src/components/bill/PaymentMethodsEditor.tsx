@@ -6,9 +6,18 @@ import { en } from "@/i18n/en";
 import {
   MAX_METHODS,
   methodsFromRows,
+  rowProblem,
   type MethodRow as Row,
   type PaymentMethod,
 } from "@/lib/bill/payment";
+
+type Problem = ReturnType<typeof rowProblem>;
+
+const problemText: Record<NonNullable<Problem>, string> = {
+  provider: en.pay.invalidProvider,
+  number: en.pay.invalid,
+  holder: en.pay.invalidHolder,
+};
 
 const toRow = (m: PaymentMethod): Row => ({
   provider: m.provider,
@@ -31,14 +40,16 @@ export function PaymentMethodsEditor({
   onChange: (methods: PaymentMethod[]) => void;
 }) {
   const [rows, setRows] = useState<Row[]>(() => value.map(toRow));
-  const [bad, setBad] = useState<boolean[]>([]);
+  const [bad, setBad] = useState<Problem[]>([]);
   const id = useId();
 
   /** Saves the rows if they are all valid; `showErrors` on blur and removal. */
   function report(next: Row[], showErrors: boolean) {
-    const { methods, invalid } = methodsFromRows(next);
-    if (showErrors) setBad(invalid);
-    else setBad((b) => b.map((was, i) => was && invalid[i]));
+    const { methods } = methodsFromRows(next);
+    const problems = next.map(rowProblem);
+    if (showErrors) setBad(problems);
+    // While typing, only clear errors; new ones wait for blur.
+    else setBad((b) => b.map((was, i) => (was && problems[i]) || null));
     if (methods) onChange(methods);
   }
 
@@ -56,69 +67,76 @@ export function PaymentMethodsEditor({
       <span id={id} className="text-card-sub px-2 text-[13px] font-extrabold">
         {label}
       </span>
-      {rows.map((r, i) => (
-        <div
-          key={i}
-          className="border-line flex flex-col gap-1.5 rounded-[20px] border-2 border-dashed p-2"
-        >
-          <div className="grid grid-cols-[2fr_3fr] gap-1.5">
-            <input
-              aria-label={en.pay.provider}
-              placeholder={en.pay.providerHint}
-              value={r.provider}
-              maxLength={30}
-              autoComplete="off"
-              onChange={(e) => set(i, "provider", e.target.value)}
-              onBlur={() => report(rows, true)}
-              className={field}
-            />
-            <input
-              aria-label={en.pay.number}
-              placeholder={en.pay.number}
-              value={r.number}
-              maxLength={34}
-              inputMode="numeric"
-              autoComplete="off"
-              aria-invalid={bad[i] || undefined}
-              onChange={(e) => set(i, "number", e.target.value)}
-              onBlur={() => report(rows, true)}
-              className={field}
-            />
+      {rows.map((r, i) => {
+        // Several rows get numbered names, so each control is unique.
+        const n = (name: string) =>
+          rows.length > 1 ? `${name} ${i + 1}` : name;
+        return (
+          <div
+            key={i}
+            className="border-line flex flex-col gap-1.5 rounded-[20px] border-2 border-dashed p-2"
+          >
+            <div className="grid grid-cols-[2fr_3fr] gap-1.5">
+              <input
+                aria-label={n(en.pay.provider)}
+                aria-invalid={bad[i] === "provider" || undefined}
+                placeholder={en.pay.providerHint}
+                value={r.provider}
+                maxLength={30}
+                autoComplete="off"
+                onChange={(e) => set(i, "provider", e.target.value)}
+                onBlur={() => report(rows, true)}
+                className={field}
+              />
+              <input
+                aria-label={n(en.pay.number)}
+                placeholder={en.pay.number}
+                value={r.number}
+                maxLength={34}
+                inputMode="numeric"
+                autoComplete="off"
+                aria-invalid={bad[i] === "number" || undefined}
+                onChange={(e) => set(i, "number", e.target.value)}
+                onBlur={() => report(rows, true)}
+                className={field}
+              />
+            </div>
+            <div className="flex gap-1.5">
+              <input
+                aria-label={n(en.pay.holder)}
+                aria-invalid={bad[i] === "holder" || undefined}
+                placeholder={en.pay.holder}
+                value={r.holder}
+                maxLength={100}
+                autoComplete="off"
+                onChange={(e) => set(i, "holder", e.target.value)}
+                onBlur={() => report(rows, true)}
+                className={field}
+              />
+              <button
+                type="button"
+                aria-label={n(en.pay.remove)}
+                onClick={() => {
+                  const next = rows.filter((_, j) => j !== i);
+                  setRows(next);
+                  report(next, true);
+                }}
+                className="text-card-sub flex size-11 shrink-0 items-center justify-center rounded-full"
+              >
+                <Icon name="close" size={18} strokeWidth={2.6} />
+              </button>
+            </div>
+            {bad[i] && (
+              <p
+                role="alert"
+                className="text-bad-fg px-2 text-[13px] font-extrabold"
+              >
+                {problemText[bad[i]]}
+              </p>
+            )}
           </div>
-          <div className="flex gap-1.5">
-            <input
-              aria-label={en.pay.holder}
-              placeholder={en.pay.holder}
-              value={r.holder}
-              maxLength={100}
-              autoComplete="off"
-              onChange={(e) => set(i, "holder", e.target.value)}
-              onBlur={() => report(rows, true)}
-              className={field}
-            />
-            <button
-              type="button"
-              aria-label={en.pay.remove}
-              onClick={() => {
-                const next = rows.filter((_, j) => j !== i);
-                setRows(next);
-                report(next, true);
-              }}
-              className="text-card-sub flex size-11 shrink-0 items-center justify-center rounded-full"
-            >
-              <Icon name="close" size={18} strokeWidth={2.6} />
-            </button>
-          </div>
-          {bad[i] && (
-            <p
-              role="alert"
-              className="text-bad-fg px-2 text-[13px] font-extrabold"
-            >
-              {en.pay.invalid}
-            </p>
-          )}
-        </div>
-      ))}
+        );
+      })}
       {rows.length < MAX_METHODS && (
         <button
           type="button"

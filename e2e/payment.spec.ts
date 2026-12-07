@@ -72,3 +72,30 @@ test("an invalid edit keeps the saved details", async ({ page }) => {
       .getByLabel("Account / phone number"),
   ).toHaveValue("1234567890");
 });
+
+/** Review fix: the error names the field that's wrong, and each row has its own names. */
+test("the editor names the wrong field and numbers its rows", async ({
+  page,
+}) => {
+  await billToExtras(page);
+  const details = page.getByRole("group", { name: "Where to pay Ayu" });
+  await details.getByRole("button", { name: "Add bank or e-wallet" }).click();
+  await details.getByLabel("Account / phone number").fill("1234567890");
+  await details.getByLabel("Account / phone number").blur();
+  await expect(details.getByRole("alert")).toHaveText(
+    "Type the bank or e-wallet name.",
+  );
+  await expect(details.getByLabel("Bank or e-wallet")).toHaveAttribute(
+    "aria-invalid",
+    "true",
+  );
+
+  await details.getByLabel("Bank or e-wallet").fill("BCA");
+  await details.getByLabel("Bank or e-wallet").blur();
+  await expect(details.getByRole("alert")).toHaveCount(0);
+
+  await details.getByRole("button", { name: "Add another" }).click();
+  await expect(details.getByLabel("Bank or e-wallet 1")).toHaveValue("BCA");
+  await expect(details.getByLabel("Bank or e-wallet 2")).toHaveValue("");
+  await expect(details.getByRole("button", { name: "Remove 2" })).toBeVisible();
+});

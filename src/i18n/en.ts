@@ -363,6 +363,8 @@ export const en = {
     ogDescription: "Total {amount} · {n}",
     notFinal:
       "Who pays whom isn't final yet. The payments recorded don't add up to the total.",
+    receiptOff:
+      "The total doesn't match the receipt yet, so these amounts may still change.",
     payTo: "Pay {name}",
     holder: "Account name: {holder}",
     copy: "Copy",
@@ -382,6 +384,7 @@ export const en = {
     details: "Details: {link}",
     nobodyPays: "Nobody needs to pay anyone.",
     notFinal: "Who pays whom isn't final yet.",
+    receiptOff: "Not final: the total doesn't match the receipt yet.",
     footer: "Made with Split Bill",
   },
   share: {
@@ -423,8 +426,15 @@ export const en = {
     markPaid: "Paid",
     markPaidFor: "{from} paid {to}",
     paidCount: "{paid} of {total} paid",
-    paidNotSent:
-      "Saved here, but the link wasn't updated. Update it from Share.",
+    paidNotSent: "Saved here, but the link wasn't updated.",
+    paidNotSentOffline:
+      "No connection. Update it from Share once you're online.",
+    paidNotSentRateLimited:
+      "Too many updates in a row. Wait a minute, then update it from Share.",
+    paidNotSentGone: "That link no longer exists. Create a new one from Share.",
+    paidNotSentDown:
+      "Sharing links isn't working right now. Update it from Share in a few minutes.",
+    paidNotSentRetry: "Update it from Share.",
     settleEmpty: "Nobody needs to pay anyone.",
     settleHeld: "Fix the problems above to see who pays whom.",
     notFinalBadge: "not final yet",
@@ -451,6 +461,8 @@ export const en = {
     add: "Add another",
     remove: "Remove",
     invalid: "Check the number: digits only.",
+    invalidProvider: "Type the bank or e-wallet name.",
+    invalidHolder: "The account name is too long.",
     note: "Shown only on the view link, never on the image.",
   },
 } as const;

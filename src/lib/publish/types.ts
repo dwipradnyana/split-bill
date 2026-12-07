@@ -11,6 +11,11 @@ export type Snapshot = SnapshotBill & {
   payTo?: { personId: string; methods: PaymentMethod[] }[];
   /** Transfers the owner marked as paid. Left out when empty. */
   paid?: PaidMark[];
+  /**
+   * The total the owner typed from the receipt, so the link can say the
+   * split isn't final while it doesn't match. Left out when not typed.
+   */
+  receiptTotal?: number;
 };
 
 type SnapshotBill = Pick<

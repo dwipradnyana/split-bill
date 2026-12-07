@@ -53,6 +53,12 @@ export function parseAmount(input: string, currency: string): Minor | null {
 }
 
 /**
+ * The app is English only, and the view link is rendered on the server, so
+ * every screen, the image and the link use one number format: "50,000".
+ */
+export const AMOUNT_LOCALE = "en-US";
+
+/**
  * Formats minor units as a plain number with the currency's decimals, e.g.
  * formatAmount(34650, "IDR", "id-ID") → "34.650". No currency symbol: the UI
  * shows the code once per bill.
@@ -60,7 +66,7 @@ export function parseAmount(input: string, currency: string): Minor | null {
 export function formatAmount(
   minor: Minor,
   currency: string,
-  locale?: string,
+  locale: string = AMOUNT_LOCALE,
 ): string {
   if (!Number.isSafeInteger(minor)) {
     throw new RangeError(`amount must be a safe integer, got ${minor}`);
