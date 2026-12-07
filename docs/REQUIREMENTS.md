@@ -1,6 +1,6 @@
 # Split Bill Web App: Requirements
 
-_v1.1 · 2026-11-29 · MVP (v1.0) is live at https://split-bill-blue.vercel.app. This version records how the MVP was actually built, moves the UI to design Version 3 "Bill & friends" (animal avatars, Start screen, no theme picker) and adds the receipt scan (§5.12)._
+_v1.2 · 2026-12-07 · Live at https://split-bill-blue.vercel.app. v1.1 (2026-11-29) recorded how the MVP was actually built, moved the UI to design Version 3 "Bill & friends" (animal avatars, Start screen, no theme picker) and added the receipt scan (§5.12). v1.2 adds payment details and paid status (§5.13), a sharper share image and assign on add._
 
 ## 1. Overview
 
@@ -187,9 +187,9 @@ The owner takes a photo of the receipt, and an AI model reads it into the bill's
 
 - FR-52: Each saved friend can have up to 3 payment methods (bank or e-wallet name, account or phone number, optional account name), edited on the Friends page. Numbers allow digits, spaces, "-" and "+".
 - FR-53: When a saved friend is added to a bill, their payment details are copied in. In step 3 the owner can edit the details of whoever paid; the change is saved on the bill and on the saved friend. A note says the details show only on the view link, never on the image.
-- FR-54: On the Summary, the owner can mark each settlement transfer as **Paid**, with an "X of Y paid" count. For a published bill the link is updated right away; if that fails, the mark stays on the phone and the owner is told to update the link from Share. Only the phone that published the bill can change the link (FR-38).
-- FR-55: A paid mark belongs to one transfer (who, to whom, how much). If an edit changes that transfer, the mark is removed. A duplicated bill starts with no marks. While the settlement is not final, no marks are shown.
-- FR-56: The view page shows "Pay {name}" for each person who receives money and has details, with a **Copy** button per number (copied without spaces or dashes), a Copy button for the amount of each unpaid transfer, and a "Paid" badge on paid transfers. Nobody else's details are published.
+- FR-54: On the Summary, the owner can mark each settlement transfer as **Paid**, with an "X of Y paid" count. For a published bill the link is updated right away, one update at a time with the latest marks; if that fails, the mark stays on the phone and the owner is told why (no connection, too many updates, link gone, server down) and to update the link from Share. An answer for a link that was removed meanwhile is ignored. Only the phone that published the bill can change the link (FR-38).
+- FR-55: A paid mark belongs to one transfer (who, to whom, how much). If an edit changes that transfer, the mark is removed. A duplicated bill starts with no marks. While the settlement is not final (payments don't add up, items unassigned, or the receipt total doesn't match), marks are kept but not shown, so typing an amount never wipes them.
+- FR-56: The view page shows "Pay {name}" for each person who receives money and has details, with a **Copy** button per number (copied without spaces or dashes), a Copy button for the amount of each unpaid transfer, and a "Paid" badge on paid transfers. Nobody else's details are published. Like the owner's Summary, the view page marks who-pays-whom "not final yet" while payments or the receipt total don't match (the receipt total is published for this).
 
 ## 6. Non-Functional Requirements
 
@@ -318,4 +318,5 @@ With a scan, the owner photographs this receipt, the review sheet shows the four
 - **MVP (v1.0, live):** setup, saved friends, manual items, assignment with shared items, tax/service/discount, payers and settlement, group image, view link, WhatsApp share, local history, installable app.
 - **v1.0.1 (design):** Version 3 "Bill & friends" look, animal avatars, Start screen with the scan card disabled, theme picker removed.
 - **v1.1:** receipt scan with Gemini and a review screen (§5.12, built), offline support with a service worker (built).
-- **v1.2:** custom portions for shared items, more languages.
+- **v1.2:** payment details on the view link and paid status (§5.13), share image at up to 2×, assign on add (built).
+- **Later:** custom portions for shared items, more languages.
