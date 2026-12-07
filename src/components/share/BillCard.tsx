@@ -201,6 +201,12 @@ export function BillCard({
               </div>
             ))
           )}
+          {result.settlement.length > 0 &&
+            result.issues.some((i) => i.type === "receiptMismatch") && (
+              <div style={{ fontSize: 28, fontWeight: 700 }}>
+                {en.card.receiptOff}
+              </div>
+            )}
         </section>
 
         <section

@@ -215,7 +215,7 @@ The owner takes a photo of the receipt, and an AI model reads it into the bill's
 
 ### 6.4 Privacy & security
 
-- NFR-10: The server stores only what's needed to show a published bill: names, items, and amounts. Receipt photos are never stored.
+- NFR-10: The server stores only what's needed to show a published bill: names, items, amounts, the receipt total if the owner typed one (so the link can say the split isn't final yet), the transfers marked paid, and payment details for people who receive money when the owner added them (FR-23, FR-52 – FR-56). Receipt photos are never stored.
 - NFR-11: Link IDs are random and long enough that they can't be guessed. The view page is excluded from search engines (`noindex`), and bill links are not sent as a referrer.
 - NFR-12: Publishing, updating and scanning are rate-limited per caller (publish 10 per hour, update/unpublish 60 per hour, scan 10 per hour), and scanning also has an app-wide daily cap so the Gemini free tier is never exceeded. No cookies, no tracking.
 - NFR-12a: Input limits: 50 people, 300 items, 20 charges or discounts, 100 characters per text field, 100 000 bytes per publish request; scan uploads are images only, at most 4 MB.

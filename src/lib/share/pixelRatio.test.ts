@@ -12,7 +12,13 @@ describe("sharePixelRatio", () => {
     expect(1080 * r * 12000 * r).toBeLessThanOrEqual(MAX_IMAGE_PIXELS);
   });
 
-  it("never goes below 1", () => {
-    expect(sharePixelRatio(1080, 40000)).toBe(1);
+  it("goes below 1 for a card too tall even at 1x, so the image isn't blank", () => {
+    const r = sharePixelRatio(1080, 40000);
+    expect(r).toBeLessThan(1);
+    expect(1080 * r * 40000 * r).toBeLessThanOrEqual(MAX_IMAGE_PIXELS);
+  });
+
+  it("never goes below a quarter, where text would be unreadable", () => {
+    expect(sharePixelRatio(1080, 10_000_000)).toBe(0.25);
   });
 });

@@ -256,3 +256,55 @@ test("view page shows payment details and copies the number", async ({
     viewer.getByRole("button", { name: "Copy amount Budi pays Ayu" }),
   ).toBeVisible();
 });
+
+/** Review fix: a receipt total that doesn't match makes the link "not final" too. */
+test("view page says not final while the receipt total doesn't match", async ({
+  page,
+  context,
+}) => {
+  const link = await publishWithPayTo(page);
+  await page.goto("/bill/extras");
+  await page.getByLabel("Total on receipt (IDR)").fill("40.001");
+  await page.getByLabel("Total on receipt (IDR)").blur();
+  await page.goto("/bill/summary");
+  await expect(page.getByText("not final yet")).toBeVisible();
+  await page.goto("/bill/share");
+  await expect(page.getByText(/You changed the bill/)).toBeVisible();
+  await page.getByRole("button", { name: "Update link" }).click();
+  await expect(page.getByText("Link updated.")).toBeVisible();
+
+  const viewer = await context.newPage();
+  await viewer.goto(link);
+  const settle = viewer.getByRole("region", { name: "Who pays whom" });
+  await expect(settle.getByText("not final yet")).toBeVisible();
+  await expect(viewer.getByText(/doesn't match the receipt yet/)).toBeVisible();
+});
+
+/** Review fix: without the clipboard API, Copy still copies the plain number. */
+test("copy falls back to the plain number when the clipboard API fails", async ({
+  page,
+  context,
+  browserName,
+}) => {
+  test.skip(
+    browserName !== "chromium",
+    "Only Chrome lets the test read the clipboard",
+  );
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const link = await publishWithPayTo(page);
+
+  const viewer = await context.newPage();
+  await viewer.addInitScript(() => {
+    navigator.clipboard.writeText = () =>
+      Promise.reject(new DOMException("blocked", "NotAllowedError"));
+  });
+  await viewer.goto(link);
+  const copy = viewer
+    .getByRole("region", { name: "Pay Ayu" })
+    .getByRole("button", { name: "Copy BCA number" });
+  await copy.click();
+  await expect(copy).toContainText("Copied");
+  expect(await viewer.evaluate(() => navigator.clipboard.readText())).toBe(
+    "1234567890",
+  );
+});

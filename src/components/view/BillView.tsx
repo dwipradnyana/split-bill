@@ -46,7 +46,11 @@ export function BillView({
   const animal = (id: string) =>
     animalFor(bill.people[index(id)] ?? {}, Math.max(index(id), 0));
   const itemById = new Map<string, Item>(bill.items.map((i) => [i.id, i]));
-  const held = result.issues.some((i) => i.type === "payerMismatch");
+  // Same rule as the owner's Summary: not final while payments or the
+  // receipt total don't match.
+  const receiptOff = result.issues.some((i) => i.type === "receiptMismatch");
+  const held =
+    receiptOff || result.issues.some((i) => i.type === "payerMismatch");
   const total = (label: string, value: number, strong = false) =>
     value === 0 && !strong ? null : (
       <div
@@ -86,6 +90,12 @@ export function BillView({
           </div>
           <BillToucan pose="wave" size={120} />
         </header>
+
+        {receiptOff && (
+          <p className="bg-warn-bg text-warn-fg rounded-[20px] px-3.5 py-3 text-sm leading-[1.4] font-extrabold">
+            {en.view.receiptOff}
+          </p>
+        )}
 
         <p className="mx-1 text-sm font-extrabold">{en.view.findYourName}</p>
 

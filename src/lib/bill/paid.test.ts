@@ -51,14 +51,28 @@ describe("paid marks (payment-info design)", () => {
     expect(isPaid(pruned.paid, transfers(pruned)[0])).toBe(false);
   });
 
-  it("prunePaid drops all marks when the settlement is held", () => {
+  it("prunePaid keeps marks while the settlement is held", () => {
     const b = togglePaid(bill(), transfers(bill())[0]);
     const held: StoredBill = {
       ...b,
       payment: { kind: "split", payers: [{ personId: "a", amount: 1 }] },
     };
     expect(computeBill(held).settlement).toEqual([]);
-    expect(prunePaid(held).paid).toBeUndefined();
+    expect(prunePaid(held)).toBe(held);
+  });
+
+  it("a mark survives typing a payer amount through a held state", () => {
+    const split = (amount: number): StoredBill["payment"] => ({
+      kind: "split",
+      payers: [{ personId: "a", amount }],
+    });
+    const start = { ...bill(), payment: split(60000) };
+    const t = transfers(start)[0];
+    let b = prunePaid(togglePaid(start, t));
+    for (const amount of [6000, 600, 6000, 60000]) {
+      b = prunePaid({ ...b, payment: split(amount) });
+    }
+    expect(isPaid(b.paid, t)).toBe(true);
   });
 
   it("paidCount counts only matching marks", () => {

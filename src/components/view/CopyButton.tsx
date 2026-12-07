@@ -16,8 +16,34 @@ function selectText(id: string) {
 }
 
 /**
- * Copies `text` and says "Copied" for 2 s (payment-info design). Without a
- * clipboard, selects the shown text (`targetId`) for a manual copy.
+ * Copies `text` the old way, for in-app browsers (WhatsApp, Instagram) that
+ * block the clipboard API. Uses a hidden field holding the plain text, so the
+ * copy has no spaces or dashes. True if the browser says it copied.
+ */
+function legacyCopy(text: string): boolean {
+  const field = document.createElement("textarea");
+  field.value = text;
+  field.setAttribute("readonly", "");
+  field.style.position = "fixed";
+  field.style.top = "0";
+  field.style.opacity = "0";
+  document.body.appendChild(field);
+  field.select();
+  field.setSelectionRange(0, text.length);
+  let ok = false;
+  try {
+    ok = document.execCommand("copy");
+  } catch {
+    ok = false;
+  }
+  field.remove();
+  return ok;
+}
+
+/**
+ * Copies `text` and says "Copied" for 2 s (payment-info design). Without the
+ * clipboard API it copies the plain text the old way; if that fails too, it
+ * selects the shown text (`targetId`) for a manual copy.
  */
 export function CopyButton({
   text,
@@ -41,7 +67,8 @@ export function CopyButton({
       await navigator.clipboard.writeText(text);
       setCopied(true);
     } catch {
-      selectText(targetId);
+      if (legacyCopy(text)) setCopied(true);
+      else selectText(targetId);
     }
   }
 

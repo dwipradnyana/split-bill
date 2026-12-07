@@ -82,3 +82,15 @@ export function methodsFromRows(rows: readonly MethodRow[]): {
     : parsed.filter((m): m is PaymentMethod => m !== null);
   return { methods, invalid };
 }
+
+/** Which field of an editor row needs fixing, or null when the row is fine or blank. */
+export function rowProblem(
+  row: MethodRow,
+): "provider" | "number" | "holder" | null {
+  if (!row.provider.trim() && !row.number.trim()) return null;
+  if (parseMethod(row)) return null;
+  const provider = row.provider.trim();
+  if (!provider || provider.length > MAX_PROVIDER) return "provider";
+  if (row.holder.trim().length > MAX_HOLDER) return "holder";
+  return "number";
+}

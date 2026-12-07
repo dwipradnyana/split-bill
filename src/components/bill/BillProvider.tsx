@@ -19,6 +19,8 @@ interface BillContextValue {
   bill: StoredBill;
   /** Applies a change and saves it on the device right away (FR-35). */
   update: (change: (bill: StoredBill) => StoredBill) => void;
+  /** The bill with every change so far, even before the next render. */
+  latest: () => StoredBill | null;
   saveError: boolean;
 }
 
@@ -85,6 +87,8 @@ export function BillProvider({ children }: { children: ReactNode }) {
       );
   }, []);
 
+  const getLatest = useCallback(() => latest.current, []);
+
   if (state.status === "loading") {
     return <p className="p-6 font-bold">{en.common.loading}</p>;
   }
@@ -102,7 +106,9 @@ export function BillProvider({ children }: { children: ReactNode }) {
     );
   }
   return (
-    <BillContext value={{ bill: state.bill, update, saveError }}>
+    <BillContext
+      value={{ bill: state.bill, update, latest: getLatest, saveError }}
+    >
       {saveError && (
         <p
           role="alert"
