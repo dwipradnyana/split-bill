@@ -246,9 +246,9 @@ describe("service worker (NFR-4 offline)", () => {
   });
 
   it("a full cache never breaks loading a page", async () => {
-    const env = setup({ "/new": { body: "start page" } });
+    const env = setup({ "/friends": { body: "friends page" } });
     env.caches.failPut.on = true;
-    const r = await env.request("/new", { mode: "navigate" });
-    expect(await r!.text()).toBe("start page");
+    const r = await env.request("/friends", { mode: "navigate" });
+    expect(await r!.text()).toBe("friends page");
   });
 });

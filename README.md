@@ -13,7 +13,7 @@ A mobile-first web app for splitting a bill: one person enters the items (or sca
 - **View link:** a read-only page for the group, valid for 90 days after the last update. The owner can update or unpublish it.
 - **Payment details and paid status (v1.2):** bank accounts or e-wallets per friend, shown only on the view link and only for people who receive money, with Copy buttons. The owner marks transfers paid on the Summary, and the link follows.
 - **Offline:** after one online visit, the installed app and the whole editor work without a connection.
-- **Design "Bill & friends":** Bill the toucan, animal avatars, one colour per screen.
+- **Design "Bill & friends":** Bill the toucan, 16 animals with something to wear, one colour per screen, light and dark.
 
 ## Docs
 
@@ -29,6 +29,7 @@ A mobile-first web app for splitting a bill: one person enters the items (or sca
 - [x] **Phase 5:** hardening and MVP launch: live on Vercel
 - [x] **Phase 6 (v1.1):** design V3, receipt scan, offline support
 - [x] **Phase 7 (v1.2):** payment details, paid status, sharper image, assign on add
+- [x] **v1.3:** redesign: new colours and sizes, more animals, starting from Home, UX fixes
 - [ ] **Still open:**
   - a real-phone check: iPhone Safari, Android Chrome, Copy in WhatsApp's in-app browser, very long share images
   - an optional custom domain
@@ -52,7 +53,7 @@ npm run dev                  # http://localhost:3000
 
 Published bills are stored in Upstash Redis with a 90-day TTL. Set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` (see `.env.example`).
 
-Without them, `npm run dev` keeps published bills in memory (lost on restart), which is fine for trying it out. A production build without Upstash has no store, so "Create view link" says sharing isn't set up. The browser tests set `ALLOW_MEMORY_STORE=1` to run against the in-memory store.
+Without them, `npm run dev` keeps published bills in memory (lost on restart), which is fine for trying it out. A production build without Upstash has no store, so "Create bill link" says sharing isn't set up. The browser tests set `ALLOW_MEMORY_STORE=1` to run against the in-memory store.
 
 ## Receipt scan
 

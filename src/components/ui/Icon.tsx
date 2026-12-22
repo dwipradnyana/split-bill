@@ -6,6 +6,7 @@ const paths = {
   next: "M5 12h14M13 6l6 6-6 6",
   upRight: "M7 17L17 7M9 7h8v8",
   plus: "M12 5v14M5 12h14",
+  minus: "M5 12h14",
   check: "M5 12.5l4.5 4.5L19 7.5",
   close: "M6 6l12 12M18 6L6 18",
   search: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-3.5-3.5",
@@ -17,6 +18,7 @@ const paths = {
   chat: "M4 19l1.5-4A8 8 0 1 1 9 18.5z",
   camera:
     "M4 8h3l2-3h6l2 3h3v11H4zM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z",
+  link: "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1",
   pencil: "M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4",
   friends:
     "M9 11.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c.8-3.5 3.3-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c1.8.7 3 2.5 3.5 5.2",
@@ -24,7 +26,7 @@ const paths = {
 
 export type IconName = keyof typeof paths;
 
-/** Stroke icons (design Version 3). Decorative unless labelled. */
+/** Stroke icons . Decorative unless labelled. */
 export function Icon({
   name,
   size = 22,

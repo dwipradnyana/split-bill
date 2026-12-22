@@ -1,10 +1,12 @@
 import type { ReactNode } from "react";
-import { Critter } from "@/components/mascot/Critter";
+import { Critter, Gang } from "@/components/mascot/Critter";
 import { Icon } from "@/components/ui/Icon";
+import { AmountRow } from "@/components/ui/Parts";
+import { card, detailText, smallButton } from "@/components/ui/styles";
 import { en } from "@/i18n/en";
 import { fill } from "@/i18n/fill";
-import { animalStyle, type AnimalKind } from "@/lib/bill/animals";
-import { isPaid, paidCount } from "@/lib/bill/paid";
+import type { Look, Reward } from "@/lib/bill/animals";
+import { isPaid, paidCount, settledAmount } from "@/lib/bill/paid";
 import type { PaidMark } from "@/lib/bill/payment";
 import type { Item, PersonResult, Transfer } from "@/lib/calc";
 
@@ -14,139 +16,137 @@ export function portion(sharedBy: number): string {
   return sharedBy === 2 ? "½" : `1/${sharedBy}`;
 }
 
-/** Who pays whom (FR-20). Shared by the editor summary and the public view page. */
+/** Crown for whoever paid the bill, party hat once their share is paid back. */
+export function rewardFor(
+  person: PersonResult,
+  settlement: readonly Transfer[],
+  paid: readonly PaidMark[] | undefined,
+): Reward | undefined {
+  if (person.paid > 0) return "crown";
+  const done =
+    person.balance < 0 &&
+    settledAmount(paid, settlement, person.personId) >= -person.balance;
+  return done ? "party" : undefined;
+}
+
+/** Who pays whom, with a Paid button per transfer (FR-20, FR-54). */
 export function SettleSection({
   settlement,
   name,
-  animal,
+  look,
   money,
-  emptyText,
-  held = false,
+  held,
   paid,
   onTogglePaid,
-  rowAction,
-  children,
 }: {
   settlement: Transfer[];
   name: (id: string) => string;
-  animal: (id: string) => AnimalKind;
+  look: (id: string) => Look;
   money: (n: number) => string;
-  emptyText: string;
-  /** Payments don't add up yet, so the list isn't final (FR-20). */
-  held?: boolean;
-  /** Transfers marked paid (payment-info design). Ignored while held. */
+  /** The bill isn't right yet, so the list may still change (FR-20). */
+  held: boolean;
+  /** Transfers marked paid. Ignored while held. */
   paid?: readonly PaidMark[];
-  /** Owner only: shows a Paid toggle per transfer. Without it, read-only. */
-  onTogglePaid?: (t: Transfer) => void;
-  /** Read-only extra per row, e.g. Copy amount on the view page. */
-  rowAction?: (t: Transfer, isPaid: boolean, index: number) => ReactNode;
-  /** Extra rows under the list (the view page adds bill totals). */
-  children?: ReactNode;
+  onTogglePaid: (t: Transfer) => void;
 }) {
-  const tracking = !held && settlement.length > 0 && (onTogglePaid || paid);
-  const done = tracking ? paidCount(paid, settlement) : 0;
+  const total = settlement.length;
+  const done = held ? 0 : paidCount(paid, settlement);
+  const allDone = total > 0 && done === total;
+  const receivers = [...new Set(settlement.map((t) => t.to))];
+  const title = !allDone
+    ? en.summary.settleTitle
+    : receivers.length === 1
+      ? fill(en.summary.settleDone, { name: name(receivers[0]) })
+      : en.summary.settleDoneMany;
+  const people = [...new Set(settlement.flatMap((t) => [t.to, t.from]))];
   return (
-    <section
-      aria-labelledby="settle-h"
-      className="bg-card text-card-fg shadow-chunk flex flex-col gap-0.5 rounded-3xl px-4 py-3.5"
-    >
-      <h2
-        id="settle-h"
-        className="font-display mb-1 flex flex-wrap items-center gap-2 text-[19px] font-semibold"
-      >
-        {en.summary.settleTitle}
-        {held && (
-          <span className="bg-warn-bg text-warn-fg rounded-full px-2 py-0.5 font-sans text-xs font-extrabold">
-            {en.summary.notFinalBadge}
-          </span>
-        )}
-        {tracking && (
-          <span
-            aria-live="polite"
-            className="text-card-sub ml-auto font-sans text-[13px] font-extrabold"
-          >
-            {fill(en.summary.paidCount, {
-              paid: done,
-              total: settlement.length,
-            })}
-          </span>
-        )}
-      </h2>
-      {settlement.length > 0 ? (
-        <ul className="flex flex-col">
-          {settlement.map((t, i) => {
-            const on = Boolean(tracking) && isPaid(paid, t);
-            return (
-              <li
-                key={i}
-                className={`flex min-h-11 flex-wrap items-center gap-x-2 gap-y-1 py-1 ${i > 0 ? "border-line border-t-2 border-dashed" : ""}`}
-              >
-                <span
-                  className={`flex min-w-0 flex-1 items-center gap-2 ${on ? "opacity-55" : ""}`}
-                >
-                  <Critter kind={animal(t.from)} size={30} />
-                  <span className="font-extrabold">
-                    {fill(en.summary.settleLine, {
-                      from: name(t.from),
-                      to: name(t.to),
-                    })}
-                  </span>
-                  <span
-                    id={`settle-amount-${i}`}
-                    className={`font-display ml-auto text-lg font-bold ${on ? "line-through" : ""}`}
-                  >
-                    {money(t.amount)}
-                  </span>
-                </span>
-                {tracking && onTogglePaid ? (
-                  <button
-                    type="button"
-                    aria-pressed={on}
-                    aria-label={fill(en.summary.markPaidFor, {
-                      from: name(t.from),
-                      to: name(t.to),
-                    })}
-                    onClick={() => onTogglePaid(t)}
-                    className={`flex h-11 items-center gap-1 rounded-full border-2 px-3 text-[13px] font-extrabold ${
-                      on
-                        ? "border-ok-fg bg-ok-fg text-card"
-                        : "border-card-sub text-card-fg border-dashed"
-                    }`}
-                  >
-                    {on && <Icon name="check" size={16} strokeWidth={3} />}
-                    {en.summary.markPaid}
-                  </button>
-                ) : on ? (
-                  <span className="bg-ok-fg text-card flex h-7 items-center gap-1 rounded-full px-2.5 text-xs font-extrabold">
-                    <Icon name="check" size={14} strokeWidth={3} />
-                    {en.summary.markPaid}
-                  </span>
-                ) : (
-                  !held && rowAction?.(t, on, i)
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      ) : (
-        <p className="text-card-sub text-sm font-bold">{emptyText}</p>
+    <div className="flex flex-col">
+      {allDone && (
+        <div className="pt-3">
+          <Gang
+            looks={people.map((id) => ({
+              ...look(id),
+              reward: receivers.includes(id) ? "crown" : "party",
+            }))}
+          />
+        </div>
       )}
-      {children}
-    </section>
+      <section aria-labelledby="settle-h" className={`${card} px-4 py-3`}>
+        <div className="flex flex-wrap items-center justify-between gap-x-2">
+          <h2
+            id="settle-h"
+            className="font-display text-head font-semibold [overflow-wrap:anywhere]"
+          >
+            {title}
+          </h2>
+          {held ? (
+            <span className="bg-warn-bg text-warn-fg text-cap rounded-full px-2 py-0.5 font-semibold">
+              {en.summary.notFinalBadge}
+            </span>
+          ) : (
+            total > 0 && (
+              <span aria-live="polite" className={detailText}>
+                {fill(en.summary.paidCount, { paid: done, total })}
+              </span>
+            )
+          )}
+        </div>
+        {total === 0 ? (
+          <p className={`${detailText} pt-1`}>{en.summary.settleEmpty}</p>
+        ) : (
+          <ul className="flex flex-col">
+            {settlement.map((t, i) => {
+              const on = !held && isPaid(paid, t);
+              return (
+                <li key={i} className="flex min-h-14 items-center gap-2 py-1">
+                  <Critter
+                    {...look(t.from)}
+                    reward={on ? "party" : undefined}
+                    size={36}
+                  />
+                  <span
+                    className={`flex min-w-0 flex-1 flex-col ${on ? "text-card-sub" : ""}`}
+                  >
+                    <span className="text-detail font-medium [overflow-wrap:anywhere]">
+                      {fill(en.summary.settleLine, {
+                        from: name(t.from),
+                        to: name(t.to),
+                      })}
+                    </span>
+                    <span
+                      id={`settle-amount-${i}`}
+                      className={`font-display text-body self-start font-semibold ${on ? "line-through" : ""}`}
+                    >
+                      {money(t.amount)}
+                    </span>
+                  </span>
+                  {!held && (
+                    <button
+                      type="button"
+                      aria-pressed={on}
+                      aria-label={fill(en.summary.markPaidFor, {
+                        from: name(t.from),
+                        to: name(t.to),
+                      })}
+                      onClick={() => onTogglePaid(t)}
+                      className={
+                        on
+                          ? "bg-ok-bg text-ok-fg text-detail flex h-11 shrink-0 items-center gap-1.5 rounded-full px-4 font-semibold"
+                          : `${smallButton} shrink-0`
+                      }
+                    >
+                      {on && <Icon name="check" size={16} strokeWidth={3} />}
+                      {on ? en.summary.paid : en.summary.markPaid}
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+    </div>
   );
-}
-
-/** "Paid … · Gets back …" (FR-19). */
-export function balanceText(
-  person: PersonResult,
-  money: (n: number) => string,
-): string {
-  const paid = money(person.paid);
-  if (person.balance > 0)
-    return fill(en.summary.paidGets, { paid, amount: money(person.balance) });
-  if (person.balance < 0)
-    return fill(en.summary.paidOwes, { paid, amount: money(-person.balance) });
-  return fill(en.summary.paidEven, { paid });
 }
 
 /** Item, discount, service and tax lines for one person (FR-22). */
@@ -181,78 +181,69 @@ export function breakdown(
 }
 
 /**
- * One person's share in their animal's color (design Version 3). On the
- * summary it is a plain card; on the view page it expands to the breakdown.
+ * One person's share. The card is the same for everyone; only the circle
+ * behind the face has the person's color. Tap it to see the breakdown.
  */
 export function PersonCard({
   person,
   name,
-  animal,
+  look,
+  reward,
+  note,
   itemById,
   money,
-  expandable = false,
   open = false,
+  children,
 }: {
   person: PersonResult;
   name: string;
-  animal: AnimalKind;
+  look: Look;
+  reward?: Reward;
+  /** The line under the name: "Owes 28,875". */
+  note: string;
   itemById: Map<string, Item>;
-  /** Formats an amount with its currency, e.g. "IDR 51.975". */
+  /** Formats an amount without its currency, e.g. "28,875". */
   money: (n: number) => string;
-  expandable?: boolean;
   open?: boolean;
+  /** Extra content under the breakdown (the link adds where to pay). */
+  children?: ReactNode;
 }) {
-  const lines = breakdown(person, itemById, money);
-  const gets = person.balance > 0;
-  const pill = (
-    <span
-      className={`self-start rounded-full px-2.5 py-1 text-xs font-extrabold ${
-        gets ? "bg-[#1C1530] text-white" : "bg-[rgba(28,21,48,0.12)]"
-      }`}
-    >
-      {balanceText(person, money)}
-    </span>
-  );
-  const header = (
-    <span className="flex items-center gap-2.5">
-      <Critter kind={animal} size={42} bg="#FFF6E9" />
-      <span className="font-display min-w-0 flex-1 truncate text-[19px] font-semibold">
-        {name}
-      </span>
-      <span className="font-display text-[26px] font-bold">
-        {money(person.total)}
-      </span>
-    </span>
-  );
-  const style = { background: animalStyle(animal).card };
-  const box = "rounded-3xl text-[#1C1530] shadow-[0_5px_0_rgba(28,21,48,0.2)]";
-
-  if (expandable) {
-    return (
-      <details open={open} style={style} className={box}>
-        <summary className="flex min-h-[62px] cursor-pointer list-none flex-col justify-center px-3.5 py-2.5 [&::-webkit-details-marker]:hidden">
-          {header}
+  return (
+    <article>
+      <details open={open} className={`${card} group block`}>
+        <summary className="flex cursor-pointer list-none items-center gap-3 px-3 py-2.5 [&::-webkit-details-marker]:hidden">
+          <Critter {...look} reward={reward} size={44} />
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="text-body truncate font-bold">{name}</span>{" "}
+            <span className={`${detailText} [overflow-wrap:anywhere]`}>
+              {note}
+            </span>
+          </span>{" "}
+          <span className="font-display text-head shrink-0 font-semibold">
+            {money(person.total)}
+          </span>
+          <Icon
+            name="chevronRight"
+            size={20}
+            className="shrink-0 transition-transform group-open:rotate-90"
+          />
         </summary>
-        <div className="flex flex-col gap-1 px-4 pb-3.5 text-sm font-bold">
-          {lines.map((l, i) => (
-            <div key={i} className="flex justify-between gap-3">
-              <span className="min-w-0 truncate">{l.label}</span>
-              <span>{l.amount}</span>
-            </div>
-          ))}
-          <span className="mt-1.5">{pill}</span>
+        <div className="flex flex-col gap-3 px-3 pt-0.5 pb-3.5">
+          <div className="flex flex-col gap-1">
+            {breakdown(person, itemById, money).map((l, i) => (
+              <AmountRow key={i} {...l} />
+            ))}
+            {person.paid > 0 && (
+              <AmountRow
+                label={en.summary.paidLine}
+                amount={money(person.paid)}
+                strong
+              />
+            )}
+          </div>
+          {children}
         </div>
       </details>
-    );
-  }
-
-  return (
-    <article style={style} className={`${box} flex flex-col gap-1.5 p-3.5`}>
-      {header}
-      <span className="text-xs font-bold">
-        {lines.map((l) => `${l.label} ${l.amount}`).join(" · ")}
-      </span>
-      {pill}
     </article>
   );
 }

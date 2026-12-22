@@ -1,12 +1,32 @@
 "use client";
 
-import { useState } from "react";
-import { BillToucan } from "@/components/mascot/BillToucan";
+import { useId, useState } from "react";
+import { ItemSheet } from "@/components/bill/ItemSheet";
+import { StickyActionBar } from "@/components/StickyActionBar";
 import { Icon } from "@/components/ui/Icon";
+import {
+  AmountRow,
+  Note,
+  SaysTitle,
+  ScreenNote,
+  SettingRow,
+} from "@/components/ui/Parts";
+import { PrimaryAction } from "@/components/ui/PrimaryAction";
 import { Screen } from "@/components/ui/Screen";
+import { Sheet } from "@/components/ui/Sheet";
+import { Stepper } from "@/components/ui/Stepper";
+import {
+  addButton,
+  card,
+  detailText,
+  field,
+  labelText,
+  sheetMain,
+} from "@/components/ui/styles";
 import { en } from "@/i18n/en";
 import { fill } from "@/i18n/fill";
-import { formatBillDate } from "@/lib/bill";
+import { inputText } from "@/components/bill/extrasText";
+import { formatBillDate, looksOf, parseItemDraft } from "@/lib/bill";
 import { newId } from "@/lib/id";
 import { formatAmount } from "@/lib/money";
 import type { DraftExtra, ScanDraft } from "@/lib/scan/draft";
@@ -16,16 +36,11 @@ import {
   toRows,
   type ReviewRow,
 } from "@/lib/scan/review";
-
-const grid =
-  "grid grid-cols-[minmax(0,1fr)_52px_96px_44px] items-center gap-1.5";
-const field =
-  "border-line bg-field text-card-fg h-11 min-w-0 rounded-xl border-2 text-[15px] font-bold outline-none focus:border-current";
-const percent = (bp: number) => `${bp / 100}%`;
+import { ScanHeader } from "./ScanScreen";
 
 /**
- * "Check what I read" (FR-45 – FR-48): the owner fixes the title and the
- * rows before anything becomes a bill. Nothing is saved until Continue.
+ * "Check what I read" (FR-45 – FR-48): the owner fixes the title, date and
+ * rows before anything becomes a bill. Nothing is saved until "Looks right".
  */
 export function ReviewSheet({
   draft,
@@ -39,297 +54,340 @@ export function ReviewSheet({
   onContinue: (checked: ScanDraft) => void;
 }) {
   const [place, setPlace] = useState(draft.place);
+  const [date, setDate] = useState(draft.date);
   const [rows, setRows] = useState<ReviewRow[]>(() => toRows(draft, newId));
-  const [focusKey, setFocusKey] = useState<string | null>(null);
+  // null = closed, "new" = adding, otherwise the key of the row being edited.
+  const [editing, setEditing] = useState<string | null>(null);
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const cur = draft.currency;
-  const money = (n: number) => `${cur} ${formatAmount(n, cur)}`;
+  const money = (n: number) => formatAmount(n, cur);
 
   const parsed = rowsToItems(rows, cur);
   const bad = new Set(parsed.ok ? [] : parsed.badKeys);
   const checked: ScanDraft | null =
     parsed.ok && parsed.items.length > 0
-      ? { ...draft, place, items: parsed.items }
+      ? { ...draft, place, date, items: parsed.items }
       : null;
   const check = checked ? draftCheck(checked) : null;
+  const editingRow = rows.find((r) => r.key === editing);
 
-  const edit = (key: string, patch: Partial<ReviewRow>) =>
-    setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...patch } : r)));
-
-  const n = rows.length;
-  const count =
-    (n === 1 ? en.scan.reviewCountOne : fill(en.scan.reviewCountOther, { n })) +
-    (draft.service && draft.tax
-      ? en.scan.reviewExtras
-      : draft.service
-        ? en.scan.reviewService
-        : draft.tax
-          ? en.scan.reviewTax
-          : "");
+  const patch = (key: string, change: Partial<ReviewRow>) =>
+    setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...change } : r)));
 
   const discount = draft.discounts.reduce((s, d) => s + d.amount, 0);
-  const extraLine = (label: string, x: DraftExtra | null) =>
+  const extra = (label: string, x: DraftExtra | null) =>
     x && (
-      <div className="flex justify-between gap-2">
-        <span>
-          {label}
-          {x.basisPoints ? ` ${percent(x.basisPoints)}` : ""}
-        </span>
-        <span>{money(x.amount)}</span>
-      </div>
+      <AmountRow
+        label={x.basisPoints ? `${label} ${x.basisPoints / 100}%` : label}
+        amount={money(x.amount)}
+      />
     );
 
   return (
     <Screen color="scan">
-      <main className="flex flex-1 flex-col pt-10">
-        <section className="bg-card text-card-fg flex flex-1 flex-col gap-2.5 rounded-t-[32px] px-4 pt-3 pb-6 tabular-nums">
-          <div className="flex items-center gap-1.5">
-            <BillToucan pose="receipt" size={76} />
-            <div className="flex-1">
-              <h1 className="font-display text-2xl leading-[1.1] font-bold">
-                {en.scan.reviewTitle}
-              </h1>
-              <p className="text-card-sub mt-0.5 text-[13px] font-bold">
-                {fill(en.scan.reviewFix, { count })}
-              </p>
-            </div>
+      <main className="flex flex-1 flex-col gap-3 px-4 pt-4">
+        <ScanHeader onClose={onDiscard} />
+        <SaysTitle
+          title={en.scan.reviewTitle}
+          says={en.scan.reviewSays}
+          pose="receipt"
+        />
+
+        <section className={`${card} px-4 py-1`}>
+          <SettingRow
+            prefix={en.scan.details}
+            title={place.trim() || en.scan.noPlace}
+            sub={fill(
+              draft.currencyFromReceipt
+                ? en.scan.metaFromReceipt
+                : en.scan.metaGuess,
+              {
+                date: date ? formatBillDate(date) : en.scan.today,
+                currency: cur,
+              },
+            )}
+            value={en.scan.edit}
+            onClick={() => setDetailsOpen(true)}
+          />
+        </section>
+
+        {draft.currencyFromReceipt && cur !== lastCurrency && (
+          <ScreenNote>
+            {fill(en.scan.currencyNote, { receipt: cur, last: lastCurrency })}
+          </ScreenNote>
+        )}
+
+        <section className={`${card} gap-1 px-4 py-3`}>
+          <div className="flex items-baseline justify-between">
+            <h2 className="font-display text-head font-semibold">
+              {rows.length === 1
+                ? en.scan.countOne
+                : fill(en.scan.countOther, { n: rows.length })}
+            </h2>
+            <span className={detailText}>{en.scan.tapToEdit}</span>
           </div>
-
-          <div className="bg-field flex flex-col gap-1.5 rounded-[18px] p-3">
-            <label
-              htmlFor="scan-place"
-              className="text-card-sub text-[11px] font-extrabold tracking-[0.06em] uppercase"
-            >
-              {en.scan.placeLabel}
-            </label>
-            <input
-              id="scan-place"
-              value={place}
-              maxLength={100}
-              onChange={(e) => setPlace(e.target.value)}
-              autoComplete="off"
-              className="border-line bg-card text-card-fg font-display h-11 rounded-xl border-2 px-3 text-lg font-semibold outline-none focus:border-current"
-            />
-            <dl className="grid grid-cols-2 gap-1.5">
-              <div className="border-line flex flex-col rounded-xl border-2 px-2.5 py-1.5">
-                <dt className="text-card-sub text-[11px] font-extrabold uppercase">
-                  {en.scan.dateLabel}
-                </dt>
-                <dd className="text-sm font-extrabold">
-                  {draft.date ? formatBillDate(draft.date) : en.scan.dateNone}
-                </dd>
-              </div>
-              <div className="border-line flex flex-col rounded-xl border-2 px-2.5 py-1.5">
-                <dt className="text-card-sub text-[11px] font-extrabold uppercase">
-                  {en.scan.currencyLabel}
-                </dt>
-                <dd className="text-sm font-extrabold">
-                  {fill(
-                    draft.currencyFromReceipt
-                      ? en.scan.currencyFromReceipt
-                      : en.scan.currencyGuess,
-                    { currency: cur },
-                  )}
-                </dd>
-              </div>
-            </dl>
-          </div>
-
-          {draft.currencyFromReceipt && cur !== lastCurrency && (
-            <p className="bg-warn-bg text-warn-fg rounded-2xl px-3 py-2.5 text-[13px] leading-snug font-extrabold">
-              {fill(en.scan.currencyNote, {
-                receipt: cur,
-                last: lastCurrency,
-              })}
-            </p>
-          )}
-
-          <div
-            aria-hidden="true"
-            className={`${grid} text-card-sub px-0.5 text-[11px] font-extrabold tracking-[0.06em] uppercase`}
-          >
-            <span>{en.scan.colItem}</span>
-            <span>{en.scan.colQty}</span>
-            <span>{fill(en.scan.colPrice, { currency: cur })}</span>
-            <span />
-          </div>
-
-          <ul className="flex flex-col gap-1.5">
-            {rows.map((r, i) => {
-              const num = i + 1;
-              const isBad = bad.has(r.key);
-              const warn = r.unsure && !isBad;
-              return (
-                <li
-                  key={r.key}
-                  className={`flex flex-col gap-1.5 rounded-2xl ${
-                    isBad ? "bg-bad-bg p-2" : warn ? "bg-warn-bg p-2" : ""
-                  }`}
-                >
-                  <div className={grid}>
-                    <input
-                      aria-label={fill(en.scan.itemName, { n: num })}
-                      value={r.name}
-                      maxLength={100}
-                      autoFocus={r.key === focusKey}
-                      onChange={(e) =>
-                        edit(r.key, { name: e.target.value, unsure: undefined })
-                      }
-                      autoComplete="off"
-                      className={`${field} px-2.5`}
-                    />
-                    <input
-                      aria-label={fill(en.scan.quantity, { n: num })}
-                      value={r.quantity}
-                      inputMode="numeric"
-                      onChange={(e) =>
-                        edit(r.key, {
-                          quantity: e.target.value,
-                          unsure: undefined,
-                        })
-                      }
-                      autoComplete="off"
-                      className={`${field} px-1.5 text-center ${
-                        r.unsure === "quantity" ? "border-warn-fg" : ""
-                      }`}
-                    />
-                    <input
-                      aria-label={fill(en.scan.price, {
-                        currency: cur,
-                        n: num,
-                      })}
-                      value={r.price}
-                      inputMode="decimal"
-                      onChange={(e) =>
-                        edit(r.key, {
-                          price: e.target.value,
-                          unsure: undefined,
-                        })
-                      }
-                      autoComplete="off"
-                      className={`${field} px-2 text-right ${
-                        r.unsure === "price" ? "border-warn-fg" : ""
-                      }`}
-                    />
-                    <button
-                      type="button"
-                      aria-label={
-                        r.name.trim()
-                          ? fill(en.scan.removeRow, { name: r.name.trim() })
-                          : fill(en.scan.removeRowEmpty, { n: num })
-                      }
-                      onClick={() =>
-                        setRows((rs) => rs.filter((x) => x.key !== r.key))
-                      }
-                      className="text-card-sub grid size-11 place-items-center rounded-xl"
-                    >
-                      <Icon name="close" size={18} />
-                    </button>
-                  </div>
-                  {isBad ? (
-                    <span className="text-bad-fg text-xs font-extrabold">
-                      {en.scan.badRow}
-                    </span>
-                  ) : (
-                    warn && (
-                      <span className="text-warn-fg text-xs font-extrabold">
-                        {en.scan.unsure[r.unsure!]}
-                      </span>
-                    )
-                  )}
-                </li>
-              );
-            })}
+          <ul className="flex flex-col gap-1">
+            {rows.map((r, i) => (
+              <li key={r.key}>
+                <Row
+                  row={r}
+                  n={i + 1}
+                  bad={bad.has(r.key)}
+                  currency={cur}
+                  onEdit={() => setEditing(r.key)}
+                  onQuantity={(quantity) => patch(r.key, { quantity })}
+                />
+              </li>
+            ))}
           </ul>
           <button
             type="button"
-            onClick={() => {
-              const key = newId();
-              setFocusKey(key);
-              setRows((rs) => [
-                ...rs,
-                { key, name: "", quantity: "1", price: "" },
-              ]);
-            }}
-            className="border-line text-card-fg flex h-11 items-center justify-center gap-1.5 rounded-[14px] border-2 border-dashed text-sm font-extrabold"
+            onClick={() => setEditing("new")}
+            className={`${addButton} mt-2`}
           >
-            <Icon name="plus" size={18} />
+            <Icon name="plus" size={16} strokeWidth={2.6} />
             {en.scan.addRow}
           </button>
+        </section>
 
-          <div className="bg-field flex flex-col gap-1 rounded-[18px] px-3.5 py-3 text-sm font-bold">
-            <div className="flex justify-between gap-2">
-              <span>{en.scan.items}</span>
-              <span>{check ? money(check.itemsTotal) : "–"}</span>
-            </div>
-            {extraLine(en.scan.service, draft.service)}
-            {extraLine(en.scan.tax, draft.tax)}
-            {discount > 0 && (
-              <div className="flex justify-between gap-2">
-                <span>{en.scan.discount}</span>
-                <span>−{money(discount)}</span>
-              </div>
-            )}
-            <div className="border-line flex justify-between gap-2 border-t-2 border-dashed pt-1.5 font-extrabold">
-              <span>{en.scan.printedTotal}</span>
-              <span>{draft.total === null ? "–" : money(draft.total)}</span>
-            </div>
-          </div>
+        <section className={`${card} gap-1 px-4 py-3`}>
+          <AmountRow
+            label={en.scan.items}
+            amount={check ? money(check.itemsTotal) : "–"}
+          />
+          {extra(en.scan.service, draft.service)}
+          {extra(en.scan.tax, draft.tax)}
+          {discount > 0 && (
+            <AmountRow
+              label={en.scan.discount}
+              amount={`−${money(discount)}`}
+            />
+          )}
+          <AmountRow
+            label={en.scan.printedTotal}
+            amount={draft.total === null ? "–" : `${cur} ${money(draft.total)}`}
+            strong
+          />
           {check && (
-            <p
-              role="status"
-              className={`rounded-[14px] px-3.5 py-2.5 text-sm font-extrabold ${
-                check.difference === null
-                  ? "bg-field text-card-sub"
-                  : check.difference === 0
-                    ? "bg-ok-bg text-ok-fg"
-                    : "bg-bad-bg text-bad-fg"
-              }`}
-            >
-              {check.difference === null
-                ? en.scan.noTotal
-                : check.difference === 0
-                  ? `✓ ${en.extras.receiptMatch}`
-                  : fill(
-                      check.difference > 0
-                        ? en.extras.receiptMismatchMore
-                        : en.extras.receiptMismatchLess,
-                      { diff: money(Math.abs(check.difference)) },
-                    )}
+            <div className="flex flex-col pt-2">
+              {check.difference === null ? (
+                <p role="status" className={detailText}>
+                  {en.scan.noTotal}
+                </p>
+              ) : check.difference === 0 ? (
+                <Note kind="ok">✓ {en.extras.receiptMatch}</Note>
+              ) : (
+                <Note>
+                  {fill(
+                    check.difference > 0
+                      ? en.extras.receiptMismatchMore
+                      : en.extras.receiptMismatchLess,
+                    { diff: `${cur} ${money(Math.abs(check.difference))}` },
+                  )}
+                </Note>
+              )}
+            </div>
+          )}
+        </section>
+
+        <StickyActionBar>
+          {!checked && (
+            <p role="status" className="text-detail text-center font-medium">
+              {parsed.ok ? en.scan.needRow : en.scan.fixRows}
             </p>
           )}
-
-          <div className="mt-auto flex flex-col gap-2 pt-2">
-            {!checked && (
-              <p
-                role="status"
-                className="text-card-sub text-center text-sm font-bold"
-              >
-                {parsed.ok ? en.scan.needRow : en.scan.fixRows}
-              </p>
-            )}
-            <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-2">
-              <button
-                type="button"
-                onClick={onDiscard}
-                className="border-line text-card-fg font-display h-[58px] rounded-full border-2 text-[17px] font-semibold"
-              >
-                {en.scan.discard}
-              </button>
-              <button
-                type="button"
-                disabled={!checked}
-                onClick={() => checked && onContinue(checked)}
-                className="bg-card-fg text-card font-display h-[58px] rounded-full text-lg font-semibold shadow-[0_5px_0_rgba(28,21,48,0.22)] disabled:opacity-60"
-              >
-                {en.scan.continue}
-              </button>
-            </div>
-            <p className="text-card-sub text-center text-xs font-bold">
-              {en.scan.next}
-            </p>
+          <div className="flex gap-2">
+            <PrimaryAction second className="shrink-0" onClick={onDiscard}>
+              {en.scan.discard}
+            </PrimaryAction>
+            <PrimaryAction
+              className="min-w-0 flex-1"
+              disabled={!checked}
+              onClick={() => checked && onContinue(checked)}
+            >
+              {en.scan.continue}
+            </PrimaryAction>
           </div>
-        </section>
+        </StickyActionBar>
+
+        {detailsOpen && (
+          <ReceiptDetails
+            place={place}
+            date={date}
+            onClose={() => setDetailsOpen(false)}
+            onSave={(newPlace, newDate) => {
+              setPlace(newPlace);
+              setDate(newDate);
+              setDetailsOpen(false);
+            }}
+          />
+        )}
+        {editing && (
+          <ItemSheet
+            key={editing}
+            currency={cur}
+            people={[]}
+            look={looksOf([])}
+            start={editingRow && { ...editingRow, assignedTo: [] }}
+            onClose={() => setEditing(null)}
+            onSave={(f, another) => {
+              const fields = {
+                name: f.name,
+                price: inputText(f.unitPrice, cur),
+                quantity: String(f.quantity),
+                unsure: undefined,
+              };
+              if (editingRow) patch(editingRow.key, fields);
+              else setRows((rs) => [...rs, { key: newId(), ...fields }]);
+              if (!another) setEditing(null);
+            }}
+            onDelete={() => {
+              setRows((rs) => rs.filter((r) => r.key !== editing));
+              setEditing(null);
+            }}
+          />
+        )}
       </main>
     </Screen>
+  );
+}
+
+/** One line of the receipt. Yellow asks for a look, red has to be fixed. */
+function Row({
+  row,
+  n,
+  bad,
+  currency,
+  onEdit,
+  onQuantity,
+}: {
+  row: ReviewRow;
+  n: number;
+  bad: boolean;
+  currency: string;
+  onEdit: () => void;
+  onQuantity: (quantity: string) => void;
+}) {
+  const money = (x: number) => formatAmount(x, currency);
+  const item = parseItemDraft(row, currency);
+  const name = row.name.trim() || en.scan.noName;
+  const askQuantity = row.unsure === "quantity";
+  const question = bad
+    ? en.scan.badRow
+    : row.unsure && fill(en.scan.unsure[row.unsure], { n: row.quantity });
+  const quiet = question ? "text-detail font-medium" : detailText;
+  const line = (
+    <button
+      type="button"
+      onClick={onEdit}
+      className="flex min-h-[52px] w-full items-center gap-3 text-left"
+    >
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="sr-only">{fill(en.scan.editRow, { name, n })}</span>
+        <span
+          aria-hidden="true"
+          className="text-body font-bold [overflow-wrap:anywhere]"
+        >
+          {name}
+        </span>
+        {item.ok && (
+          <span className={quiet}>
+            {askQuantity
+              ? fill(en.scan.rowEach, { price: money(item.item.unitPrice) })
+              : fill(en.scan.rowMeta, {
+                  quantity: item.item.quantity,
+                  price: money(item.item.unitPrice),
+                })}
+          </span>
+        )}
+      </span>{" "}
+      <span className="font-display text-body shrink-0 font-semibold">
+        {item.ok ? money(item.item.unitPrice * item.item.quantity) : "–"}
+      </span>
+      <Icon name="pencil" size={18} className="shrink-0" />
+    </button>
+  );
+  if (!question) return line;
+  return (
+    <div
+      className={`rounded-inner flex flex-col gap-1 px-3 py-2 ${
+        bad ? "bg-bad-bg text-bad-fg" : "bg-warn-bg text-warn-fg"
+      }`}
+    >
+      {line}
+      <div className="flex min-h-8 items-center justify-between gap-2">
+        <span className="text-detail font-semibold">{question}</span>
+        {askQuantity && (
+          <Stepper
+            label={fill(en.scan.quantityOf, { name })}
+            value={row.quantity}
+            onChange={onQuantity}
+            less={fill(en.scan.less, { name })}
+            more={fill(en.scan.more, { name })}
+            invalid={bad}
+            warn
+          />
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Title and date of the receipt. The currency is settled on Setup (FR-48). */
+function ReceiptDetails({
+  place: startPlace,
+  date: startDate,
+  onClose,
+  onSave,
+}: {
+  place: string;
+  date: string | null;
+  onClose: () => void;
+  onSave: (place: string, date: string | null) => void;
+}) {
+  const [place, setPlace] = useState(startPlace);
+  const [date, setDate] = useState(startDate ?? "");
+  const ids = { place: useId(), date: useId() };
+  return (
+    <Sheet open onClose={onClose} title={en.scan.details} keepTyped>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          onSave(place, date || null);
+        }}
+        className="flex flex-col gap-4"
+      >
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor={ids.place} className={labelText}>
+            {en.scan.placeLabel}
+          </label>
+          <input
+            id={ids.place}
+            value={place}
+            maxLength={100}
+            autoComplete="off"
+            onChange={(e) => setPlace(e.target.value)}
+            className={field}
+          />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor={ids.date} className={labelText}>
+            {en.scan.dateLabel}
+          </label>
+          <input
+            id={ids.date}
+            type="date"
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+            className={`${field} appearance-none`}
+          />
+        </div>
+        <div className="flex">
+          <button type="submit" className={sheetMain}>
+            {en.common.save}
+          </button>
+        </div>
+      </form>
+    </Sheet>
   );
 }

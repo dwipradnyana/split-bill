@@ -1,22 +1,20 @@
 import { expect, test, type Page } from "@playwright/test";
+import {
+  addItem,
+  addPeople,
+  newBill,
+  openPayTo,
+  toItems,
+  toPayments,
+} from "./helpers";
 
-/** A bill with Ayu and Budi, so both become saved friends; ends on extras. */
-async function billToExtras(page: Page) {
-  await page.goto("/");
-  await page.getByRole("link", { name: /Start a new bill/ }).click();
-  await page.getByRole("button", { name: /Type it in/ }).click();
-  for (const name of ["Ayu", "Budi"]) {
-    await page.getByPlaceholder("Add someone…").fill(name);
-    await page.getByRole("button", { name: "Add person" }).click();
-  }
-  await page.getByRole("link", { name: "Next: items" }).click();
-  await page.getByRole("button", { name: "Add item" }).click();
-  const sheet = page.getByRole("dialog", { name: "Add item" });
-  await sheet.getByLabel("Item name").fill("Nasi");
-  await sheet.getByLabel(/Price each/).fill("40.000");
-  await sheet.getByRole("button", { name: "Everyone" }).click();
-  await sheet.getByRole("button", { name: "Save" }).click();
-  await page.getByRole("link", { name: "Next: extras & who paid" }).click();
+/** A bill with Ayu and Budi, so both become saved friends; ends on Who paid. */
+async function billToPayments(page: Page) {
+  await newBill(page);
+  await addPeople(page, "Ayu", "Budi");
+  await toItems(page);
+  await addItem(page, "Nasi", "40.000", "All");
+  await toPayments(page);
 }
 
 async function openFriend(page: Page, name: string) {
@@ -25,63 +23,63 @@ async function openFriend(page: Page, name: string) {
   return page.getByRole("dialog", { name: `Edit ${name}` });
 }
 
-/** Review fix: Enter in the Friends sheet saves what was just typed. */
-test("pressing Enter in the friend sheet keeps the typed details", async ({
+/** Review fix: Enter in a payment sheet saves what was just typed. */
+test("pressing Enter in the payment sheet keeps the typed details", async ({
   page,
 }) => {
-  await billToExtras(page);
-  let sheet = await openFriend(page, "Budi");
-  const details = sheet.getByRole("group", { name: "Where to pay Budi" });
-  await details.getByRole("button", { name: "Add bank or e-wallet" }).click();
+  await billToPayments(page);
+  await openFriend(page, "Budi");
+  let details = await openPayTo(page, "Budi");
   await details.getByLabel("Bank or e-wallet").fill("GoPay");
-  await details.getByLabel("Account / phone number").fill("0812 3456");
+  await details.getByLabel("Account or phone number").fill("0812 3456");
   await details.getByLabel("Account name (optional)").fill("Budi S");
   await details.getByLabel("Account name (optional)").press("Enter");
-  await expect(sheet).toBeHidden();
+  await expect(details).toBeHidden();
 
-  sheet = await openFriend(page, "Budi");
-  await expect(sheet.getByLabel("Account / phone number")).toHaveValue(
+  // Saved right away, even when the person's own sheet is just closed.
+  const sheet = await openFriend(page, "Budi");
+  await expect(sheet).toContainText("GoPay 0812 3456");
+  details = await openPayTo(page, "Budi");
+  await expect(details.getByLabel("Account or phone number")).toHaveValue(
     "0812 3456",
   );
-  await expect(sheet.getByLabel("Account name (optional)")).toHaveValue(
+  await expect(details.getByLabel("Account name (optional)")).toHaveValue(
     "Budi S",
   );
 });
 
 /** Review fix: a mistyped edit never deletes the saved details. */
 test("an invalid edit keeps the saved details", async ({ page }) => {
-  await billToExtras(page);
-  const details = page.getByRole("group", { name: "Where to pay Ayu" });
-  await details.getByRole("button", { name: "Add bank or e-wallet" }).click();
+  await billToPayments(page);
+  let details = await openPayTo(page, "Ayu");
   await details.getByLabel("Bank or e-wallet").fill("BCA");
-  await details.getByLabel("Account / phone number").fill("1234567890");
-  await details.getByLabel("Account / phone number").blur();
+  await details.getByLabel("Account or phone number").fill("1234567890");
+  await details.getByRole("button", { name: "Save" }).click();
+  await expect(details).toBeHidden();
 
-  await details.getByLabel("Account / phone number").fill("12ab");
-  await details.getByLabel("Account / phone number").blur();
-  await expect(details.getByRole("alert")).toBeVisible();
+  details = await openPayTo(page, "Ayu");
+  await details.getByLabel("Account or phone number").fill("12ab");
+  await details.getByRole("button", { name: "Save" }).click();
+  await expect(details.getByRole("alert")).toHaveText(
+    "Check the number: digits only.",
+  );
 
   const sheet = await openFriend(page, "Ayu");
-  await expect(sheet.getByLabel("Account / phone number")).toHaveValue(
-    "1234567890",
-  );
+  await expect(sheet).toContainText("BCA 1234567890");
   await page.goto("/bill/extras");
   await expect(
-    page
-      .getByRole("group", { name: "Where to pay Ayu" })
-      .getByLabel("Account / phone number"),
-  ).toHaveValue("1234567890");
+    page.getByRole("button", { name: /^Where to pay Ayu/ }),
+  ).toContainText("BCA 1234567890");
 });
 
-/** Review fix: the error names the field that's wrong, and each row has its own names. */
-test("the editor names the wrong field and numbers its rows", async ({
+/** Review fix: the error names the field that's wrong, and each account has its own names. */
+test("the editor names the wrong field and numbers its accounts", async ({
   page,
 }) => {
-  await billToExtras(page);
-  const details = page.getByRole("group", { name: "Where to pay Ayu" });
-  await details.getByRole("button", { name: "Add bank or e-wallet" }).click();
-  await details.getByLabel("Account / phone number").fill("1234567890");
-  await details.getByLabel("Account / phone number").blur();
+  await billToPayments(page);
+  const details = await openPayTo(page, "Ayu");
+  await details.getByLabel("Account or phone number").fill("1234567890");
+  await details.getByLabel("Account or phone number").blur();
   await expect(details.getByRole("alert")).toHaveText(
     "Type the bank or e-wallet name.",
   );
@@ -98,4 +96,9 @@ test("the editor names the wrong field and numbers its rows", async ({
   await expect(details.getByLabel("Bank or e-wallet 1")).toHaveValue("BCA");
   await expect(details.getByLabel("Bank or e-wallet 2")).toHaveValue("");
   await expect(details.getByRole("button", { name: "Remove 2" })).toBeVisible();
+  // Three at most (FR-52).
+  await details.getByRole("button", { name: "Add another" }).click();
+  await expect(
+    details.getByRole("button", { name: "Add another" }),
+  ).toHaveCount(0);
 });

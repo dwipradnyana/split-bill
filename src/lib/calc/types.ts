@@ -1,4 +1,4 @@
-import type { AnimalKind } from "../bill/animals";
+import type { AnimalKind, Wear } from "../bill/animals";
 import type { Minor } from "../money";
 
 /** A person on the bill. `name` is shown as typed. */
@@ -7,6 +7,8 @@ export interface Person {
   name: string;
   /** Avatar (FR-3b). The math ignores it. */
   animal?: AnimalKind;
+  /** Something their animal wears (FR-3b). The math ignores it. */
+  wear?: Wear;
 }
 
 export interface Item {

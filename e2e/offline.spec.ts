@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { addItem, addPeople, preview, toItems, toPayments } from "./helpers";
 
 /**
  * Offline support (NFR-4, v1.1): after one online visit, the service worker
@@ -29,27 +30,15 @@ test("the app opens and the editor works with no connection (NFR-4)", async ({
       page.getByRole("heading", { level: 1, name: /Split it\s*with Bill/ }),
     ).toBeVisible();
 
-    await page.getByRole("link", { name: /Start a new bill/ }).click();
-    await page.getByRole("button", { name: /Type it in/ }).click();
+    await page.getByRole("button", { name: "Type it in" }).click();
     await expect(page).toHaveURL(/\/bill\/setup$/);
-    for (const name of ["Ayu", "Budi"]) {
-      await page.getByPlaceholder("Add someone…").fill(name);
-      await page.getByRole("button", { name: "Add person" }).click();
-    }
-    await page.getByRole("link", { name: "Next: items" }).click();
-    await expect(page).toHaveURL(/\/bill\/items$/);
-
-    await page.getByRole("button", { name: "Add item" }).click();
-    const sheet = page.getByRole("dialog", { name: "Add item" });
-    await sheet.getByLabel("Item name").fill("Nasi");
-    await sheet.getByLabel(/Price each/).fill("50000");
-    await sheet.getByRole("button", { name: "Save" }).click();
-    await page.getByRole("button", { name: "Everyone" }).click();
-
-    await page.getByRole("link", { name: "Next: extras & who paid" }).click();
+    await addPeople(page, "Ayu", "Budi");
+    await toItems(page);
+    await addItem(page, "Nasi", "50000", "All");
+    await toPayments(page);
     await page.getByRole("link", { name: "Next: summary" }).click();
     await expect(
-      page.getByRole("heading", { level: 1, name: /Here's the\s*damage!/ }),
+      page.getByRole("heading", { level: 1, name: "Here's the damage!" }),
     ).toBeVisible();
 
     await page.reload();
@@ -59,9 +48,7 @@ test("the app opens and the editor works with no connection (NFR-4)", async ({
 
     // The image is made on the phone, so Share works offline too.
     await page.getByRole("link", { name: "Next: share" }).click();
-    await expect(
-      page.getByRole("img", { name: "Bill image preview" }),
-    ).toBeVisible({ timeout: 15_000 });
+    await expect(preview(page)).toBeVisible({ timeout: 15_000 });
   } finally {
     await context.setOffline(false);
   }

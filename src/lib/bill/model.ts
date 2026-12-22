@@ -1,7 +1,13 @@
 import type { Bill, Payer } from "../calc";
 import { minorDigits } from "../money";
 import type { PublishedInfo } from "../publish/types";
-import { isAnimal, nextAnimal, type AnimalKind } from "./animals";
+import {
+  isAnimal,
+  nextAnimal,
+  type AnimalKind,
+  type Look,
+  type Wear,
+} from "./animals";
 import { nameKey, normalizeName } from "./names";
 import type { PaidMark, PaymentMethod } from "./payment";
 
@@ -46,6 +52,14 @@ export function formatBillDate(isoDate: string): string {
 export function toIsoDate(date: Date): string {
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/** "22 Mar 2027" for a moment in time, in this phone's time zone. */
+export function formatDay(ms: number): string {
+  const d = new Date(ms);
+  return formatBillDate(
+    toIsoDate(new Date(d.getFullYear(), d.getMonth(), d.getDate())),
+  );
 }
 
 /** The title to show: what the owner typed, or "Bill <date>" (FR-1). */
@@ -108,6 +122,7 @@ export function addPerson(
   rawName: string,
   id: string,
   animal?: AnimalKind,
+  wear?: Wear,
 ): NameResult {
   const name = normalizeName(rawName);
   if (!name) return { ok: false, reason: "empty" };
@@ -115,19 +130,30 @@ export function addPerson(
   const kind = animal ?? nextAnimal(bill.people.map((p) => p.animal));
   return {
     ok: true,
-    bill: { ...bill, people: [...bill.people, { id, name, animal: kind }] },
+    bill: {
+      ...bill,
+      people: [
+        ...bill.people,
+        { id, name, animal: kind, ...(wear ? { wear } : {}) },
+      ],
+    },
   };
 }
 
-/** Changes a person's animal avatar (FR-3b). */
-export function setPersonAnimal(
+/** Changes a person's animal and what it wears (FR-3b). */
+export function setPersonLook(
   bill: StoredBill,
   personId: string,
-  animal: AnimalKind,
+  look: Look,
 ): StoredBill {
   return {
     ...bill,
-    people: bill.people.map((p) => (p.id === personId ? { ...p, animal } : p)),
+    people: bill.people.map((p) => {
+      if (p.id !== personId) return p;
+      const next = { ...p, animal: look.kind, wear: look.wear };
+      if (!look.wear) delete next.wear;
+      return next;
+    }),
   };
 }
 

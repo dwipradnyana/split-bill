@@ -77,10 +77,10 @@ export function CopyButton({
       type="button"
       aria-label={label}
       onClick={copy}
-      className={`flex h-11 shrink-0 items-center gap-1 rounded-full border-2 px-3 text-[13px] font-extrabold ${
+      className={`text-detail flex h-11 shrink-0 items-center gap-1.5 rounded-full border-2 px-3.5 font-semibold ${
         copied
-          ? "border-ok-fg bg-ok-fg text-card"
-          : "border-card-fg text-card-fg"
+          ? "border-ok-bg bg-ok-bg text-ok-fg"
+          : "border-card-sub text-card-fg"
       }`}
     >
       <Icon name={copied ? "check" : "copy"} size={16} strokeWidth={2.6} />

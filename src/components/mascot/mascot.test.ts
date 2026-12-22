@@ -2,7 +2,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { BillToucan } from "./BillToucan";
-import { Critter } from "./Critter";
+import { ANIMALS, WEARS } from "@/lib/bill/animals";
+import { Critter, Sitter } from "./Critter";
 import { CritterStack } from "./CritterStack";
 
 const html = (el: Parameters<typeof renderToStaticMarkup>[0]) =>
@@ -55,35 +56,56 @@ describe("Bill the toucan", () => {
 });
 
 describe("Critter", () => {
-  it("uses the animal's tint by default", () => {
+  it("sits on the animal's tint", () => {
     const out = html(createElement(Critter, { kind: "owl", size: 40 }));
-    expect(out).toContain("#DDE8FA");
+    expect(out).toContain("#7DB9F7");
     expect(out).toContain('data-animal="owl"');
   });
 
-  it("takes a background and a label", () => {
+  it("takes a label", () => {
     const out = html(
       createElement(Critter, {
         kind: "fox",
         size: 40,
-        bg: "#FFF6E9",
         label: "Ayu",
       }),
     );
-    expect(out).toContain("#FFF6E9");
     expect(out).toContain('aria-label="Ayu"');
   });
 });
 
+describe("what animals wear (FR-3b)", () => {
+  it("draws all 16 animals with everything on, all of them different", () => {
+    const drawings = ANIMALS.flatMap((a) =>
+      WEARS.map((w) =>
+        html(createElement(Sitter, { kind: a.kind, wear: w.kind, size: 72 })),
+      ),
+    );
+    expect(new Set(drawings).size).toBe(16 * 6);
+  });
+
+  it("says what is on, so a crown never hides under a hat", () => {
+    const out = html(
+      createElement(Critter, {
+        kind: "bear",
+        wear: "cap",
+        reward: "crown",
+        size: 40,
+      }),
+    );
+    expect(out).toContain('data-worn="crown"');
+  });
+});
+
 describe("CritterStack", () => {
-  it("shows up to max faces, then +N", () => {
+  it("gives the last place to +N when not everyone fits", () => {
     const out = html(
       createElement(CritterStack, {
-        kinds: ["fox", "bear", "cat", "frog", "owl"],
+        looks: ANIMALS.slice(0, 5).map((a) => ({ kind: a.kind })),
         max: 3,
       }),
     );
-    expect(out.match(/data-animal=/g)).toHaveLength(3);
-    expect(out).toContain("+2");
+    expect(out.match(/data-animal=/g)).toHaveLength(2);
+    expect(out).toContain("+3");
   });
 });

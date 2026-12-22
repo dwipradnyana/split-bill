@@ -1,5 +1,6 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 import { WORKED_DRAFT } from "./fixtures/scan";
+import { addPeople, toItems } from "./helpers";
 
 /**
  * Receipt scan (FR-41 – FR-51). The real Gemini call is replaced by a fake
@@ -12,10 +13,10 @@ const PHOTO = "e2e/fixtures/receipt.jpg";
 const answer = (status: number, body: unknown) => (route: Route) =>
   route.fulfill({ status, json: body });
 
-async function openStart(page: Page) {
-  await page.goto("/new");
+async function openHome(page: Page) {
+  await page.goto("/");
   await expect(
-    page.getByRole("heading", { level: 1, name: /How do you want/ }),
+    page.getByRole("heading", { level: 1, name: /Split it\s*with Bill/ }),
   ).toBeVisible();
 }
 
@@ -36,8 +37,7 @@ test("scan, review, fix and continue to Setup (FR-45 – FR-47)", async ({
     await answer(200, { draft: WORKED_DRAFT })(route);
   });
 
-  await page.goto("/");
-  await page.getByRole("link", { name: /Start a new bill/ }).click();
+  await openHome(page);
   await choosePhoto(page);
 
   await expect(
@@ -47,59 +47,96 @@ test("scan, review, fix and continue to Setup (FR-45 – FR-47)", async ({
   expect(bodies[0].size).toBeGreaterThan(0);
 
   await expect(
-    page.getByLabel("Restaurant · becomes the bill title"),
-  ).toHaveValue("Warung X");
-  await expect(page.getByLabel(/^Item name, row/)).toHaveCount(4);
-  await expect(
-    page.getByText("Not sure about the quantity. Please check."),
-  ).toBeVisible();
-  await expect(page.getByText("✓ Matches the receipt.")).toBeVisible();
+    page.getByRole("button", { name: /^Bill details: Warung X/ }),
+  ).toContainText("20 Nov 2026 · IDR, from the receipt");
+  const rows = page.getByRole("button", { name: /^Edit .*, row / });
+  await expect(rows).toHaveCount(4);
+  await expect(page.getByText("Is it really 4?")).toBeVisible();
+  await expect(page.getByText("✓ Matches the receipt")).toBeVisible();
+
+  // The unsure quantity can be fixed right in its row.
+  await page.getByRole("button", { name: "One less Es Teh" }).click();
+  await expect(page.getByText(/lower than the receipt/)).toBeVisible();
+  await page.getByRole("button", { name: "One more Es Teh" }).click();
+  await expect(page.getByText("✓ Matches the receipt")).toBeVisible();
 
   // Removing an item shows how far off the printed total is (FR-46).
-  await page.getByRole("button", { name: "Remove Sate" }).click();
+  await page.getByRole("button", { name: "Edit Sate, row 3" }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Delete" })
+    .click();
+  await expect(rows).toHaveCount(3);
   await expect(
     page.getByText(/40[.,]000 lower than the receipt/),
   ).toBeVisible();
 
-  // A bad price blocks Continue and says why.
-  await page.getByLabel("Unit price in IDR, row 1").fill("abc");
-  await expect(
-    page.getByText("Fix the highlighted rows to continue"),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Looks right, continue" }),
-  ).toBeDisabled();
-  await page.getByLabel("Unit price in IDR, row 1").fill("50.000");
-
-  // Discard goes back to Start with nothing saved.
+  // Discard goes back to Home with nothing saved.
   await page.getByRole("button", { name: "Discard" }).click();
   await expect(
-    page.getByRole("heading", { level: 1, name: /How do you want/ }),
+    page.getByRole("heading", { level: 1, name: /Split it\s*with Bill/ }),
   ).toBeVisible();
+  await expect(page.getByText("No bills yet")).toBeVisible();
 
   await choosePhoto(page);
-  await page.getByRole("button", { name: "Add a row" }).click();
-  await page.getByLabel("Item name, row 5").fill("Kerupuk");
-  await page.getByLabel("Unit price in IDR, row 5").fill("5000");
-  await page.getByRole("button", { name: "Looks right, continue" }).click();
+  await page.getByRole("button", { name: "Add an item" }).click();
+  const sheet = page.getByRole("dialog", { name: "Add item" });
+  await sheet.getByLabel("Item name").fill("Kerupuk");
+  await sheet.getByLabel(/Price each/).fill("5000");
+  await sheet.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("button", { name: /^Bill details/ }).click();
+  await page.getByLabel("Title (optional)").fill("Warung Y");
+  await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Looks right" }).click();
 
   await expect(page).toHaveURL(/\/bill\/setup$/);
-  await expect(page.getByLabel("Title (optional)")).toHaveValue("Warung X");
+  await expect(
+    page.getByRole("button", { name: /^Bill details: Warung Y/ }),
+  ).toBeVisible();
   await expect(
     page.getByText(
       "Filled in from your receipt: title, 5 items, service and tax.",
     ),
   ).toBeVisible();
 
-  for (const name of ["Ayu", "Budi"]) {
-    await page.getByPlaceholder("Add someone…").fill(name);
-    await page.getByRole("button", { name: "Add person" }).click();
-  }
+  await addPeople(page, "Ayu", "Budi");
   await expect(page.getByText(/from your receipt/)).toBeHidden();
-  await page.getByRole("link", { name: "Next: items" }).click();
+  await toItems(page);
+  await expect(page.getByRole("button", { name: "5 to assign" })).toBeVisible();
+});
+
+test("a row that can't be used blocks Continue until it's fixed (FR-46)", async ({
+  page,
+}) => {
+  await page.route(
+    "**/api/scan",
+    answer(200, {
+      draft: {
+        ...WORKED_DRAFT,
+        items: [
+          { name: "", quantity: 1, unitPrice: 50000 },
+          ...WORKED_DRAFT.items.slice(1),
+        ],
+      },
+    }),
+  );
+  await openHome(page);
+  await choosePhoto(page);
+  await expect(page.getByText("Fix the red rows to continue")).toBeVisible();
   await expect(
-    page.getByText("5 items need someone. Tap who had them."),
-  ).toBeVisible();
+    page.getByRole("button", { name: "Looks right" }),
+  ).toBeDisabled();
+
+  await page.getByRole("button", { name: "Edit No name, row 1" }).click();
+  const sheet = page.getByRole("dialog", { name: "Edit item" });
+  await sheet.getByLabel(/Price each/).fill("abc");
+  await sheet.getByLabel("Item name").fill("Nasi Goreng");
+  await sheet.getByRole("button", { name: "Save" }).click();
+  await expect(sheet.getByRole("alert")).toHaveText("Enter a valid price.");
+  await sheet.getByLabel(/Price each/).fill("50.000");
+  await sheet.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Fix the red rows to continue")).toBeHidden();
+  await expect(page.getByRole("button", { name: "Looks right" })).toBeEnabled();
 });
 
 const failures: [string, (route: Route) => Promise<void>, string, boolean][] = [
@@ -125,7 +162,7 @@ const failures: [string, (route: Route) => Promise<void>, string, boolean][] = [
   [
     "daily limit",
     answer(429, { error: "daily_limit" }),
-    "Scans are resting for today",
+    "No more scans today",
     false,
   ],
   [
@@ -139,7 +176,7 @@ const failures: [string, (route: Route) => Promise<void>, string, boolean][] = [
 for (const [name, handler, title, canRetry] of failures) {
   test(`scan failure: ${name} (FR-51)`, async ({ page }) => {
     await page.route("**/api/scan", handler);
-    await openStart(page);
+    await openHome(page);
     await choosePhoto(page);
     await expect(
       page.getByRole("heading", { level: 1, name: title }),
@@ -150,9 +187,15 @@ for (const [name, handler, title, canRetry] of failures) {
     await expect(
       page.getByRole("button", { name: /^Try (again|another photo)$/ }),
     ).toHaveCount(canRetry ? 1 : 0);
-    await page.getByRole("button", { name: "Type it in instead" }).click();
+    await page
+      .getByRole("button", {
+        name: canRetry ? "Type it in instead" : "Type it in",
+      })
+      .click();
     await expect(page).toHaveURL(/\/bill\/setup$/);
-    await expect(page.getByLabel("Title (optional)")).toHaveValue("");
+    await expect(
+      page.getByRole("button", { name: /^Bill details: New bill/ }),
+    ).toBeVisible();
   });
 }
 
@@ -168,7 +211,7 @@ test("Try again resends the same photo without a new pick", async ({
         : answer(200, { draft: WORKED_DRAFT })
     )(route);
   });
-  await openStart(page);
+  await openHome(page);
   await choosePhoto(page);
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(
@@ -188,12 +231,12 @@ test("Cancel stops the scan; a late answer is ignored (FR-44)", async ({
       .fulfill({ status: 200, json: { draft: WORKED_DRAFT } })
       .catch(() => undefined);
   });
-  await openStart(page);
+  await openHome(page);
   await choosePhoto(page);
   await expect(page.getByText("Reading the receipt…")).toBeVisible();
   await page.getByRole("button", { name: "Cancel" }).click();
   await expect(
-    page.getByRole("heading", { level: 1, name: /How do you want/ }),
+    page.getByRole("heading", { level: 1, name: /Split it\s*with Bill/ }),
   ).toBeVisible();
   release();
   await page.waitForTimeout(500);
@@ -218,28 +261,30 @@ test("warns when the receipt currency differs from the last one (FR-48)", async 
       },
     }),
   );
-  await openStart(page);
+  await openHome(page);
   await choosePhoto(page);
   await expect(
     page.getByText(
       "This receipt looks like USD, but your last bills used IDR. Pick the currency on the next screen. Amounts won't be converted.",
     ),
   ).toBeVisible();
-  await expect(page.getByLabel("Unit price in USD, row 1")).toHaveValue(
-    "12.50",
-  );
+  await expect(
+    page.getByRole("button", { name: "Edit Burger, row 1" }),
+  ).toContainText(/2 × 12[.,]50.*25[.,]00/);
 });
 
 test("the privacy note explains where the photo goes (FR-49)", async ({
   page,
 }) => {
-  await openStart(page);
+  await openHome(page);
   await expect(
-    page.getByText(/Your photo goes to our server and to Google/),
+    page.getByText(/Scanned photos go to our server and to Google/),
   ).toBeVisible();
   await page.getByRole("button", { name: "How it works" }).click();
   const sheet = page.getByRole("dialog", { name: "How scanning works" });
-  await expect(sheet.getByText(/Google's free tier may use/)).toBeVisible();
+  await expect(
+    sheet.getByText(/Google may use photos to improve its products/),
+  ).toBeVisible();
 });
 
 /** Width and height from a JPEG's start-of-frame marker. */
@@ -269,7 +314,7 @@ test("a big photo is shrunk to a small JPEG before upload (FR-42)", async ({
     uploads.push(route.request().postDataBuffer() ?? Buffer.alloc(0));
     await route.fulfill({ status: 503, json: { error: "scan_error" } });
   });
-  await openStart(page);
+  await openHome(page);
   await page
     .locator("#scan-photo")
     .setInputFiles("e2e/fixtures/receipt-large.jpg");
@@ -295,7 +340,7 @@ test("a file the browser can't open shows 'couldn't read' (FR-51)", async ({
     calls += 1;
     await route.fulfill({ status: 200, json: { draft: WORKED_DRAFT } });
   });
-  await openStart(page);
+  await openHome(page);
   await page
     .locator("#scan-photo")
     .setInputFiles("e2e/fixtures/not-a-photo.jpg");
@@ -307,12 +352,11 @@ test("a file the browser can't open shows 'couldn't read' (FR-51)", async ({
 
 test("a double tap on Continue makes one bill, not two", async ({ page }) => {
   await page.route("**/api/scan", answer(200, { draft: WORKED_DRAFT }));
-  await openStart(page);
+  await openHome(page);
   await choosePhoto(page);
-  await page.getByRole("button", { name: "Looks right, continue" }).dblclick();
+  await page.getByRole("button", { name: "Looks right" }).dblclick();
   await expect(page).toHaveURL(/\/bill\/setup$/);
-  await page.getByPlaceholder("Add someone…").fill("Ayu");
-  await page.getByRole("button", { name: "Add person" }).click();
+  await addPeople(page, "Ayu");
   await page.getByRole("link", { name: "Back to home" }).click();
   await expect(page.getByRole("button", { name: /^Warung X/ })).toHaveCount(1);
 });
@@ -322,11 +366,18 @@ test("leaving the screen mid-scan stops the request", async ({ page }) => {
   const failed = page.waitForEvent("requestfailed", (r) =>
     r.url().endsWith("/api/scan"),
   );
-  await page.goto("/");
-  await page.getByRole("link", { name: /Start a new bill/ }).click();
+  // Coming from another screen inside the app, so Back stays in the app.
+  await page.goto("/friends");
+  await page.getByRole("link", { name: "Back to home" }).click();
+  await expect(page).toHaveURL(/\/$/);
   await choosePhoto(page);
   await expect(page.getByText("Reading the receipt…")).toBeVisible();
   await page.goBack();
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/friends$/);
   await failed;
+  // Coming back finds Home ready for a new scan.
+  await page.goForward();
+  await expect(
+    page.getByRole("heading", { level: 1, name: /Split it\s*with Bill/ }),
+  ).toBeVisible();
 });
