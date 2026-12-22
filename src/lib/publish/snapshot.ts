@@ -1,6 +1,6 @@
 import { calculateBill, type Bill, type Payer } from "../calc";
 import { isCurrencyCode } from "../money";
-import { isAnimal } from "../bill/animals";
+import { isAnimal, isWear } from "../bill/animals";
 import type { StoredBill } from "../bill/model";
 import { cleanMethods, MAX_METHODS } from "../bill/payment";
 import type { Snapshot } from "./types";
@@ -50,11 +50,12 @@ export function toSnapshot(bill: StoredBill): Snapshot {
     title: bill.title,
     date: bill.date,
     currency: bill.currency,
-    people: bill.people.map((p) =>
-      p.animal
-        ? { id: p.id, name: p.name, animal: p.animal }
-        : { id: p.id, name: p.name },
-    ),
+    people: bill.people.map((p) => ({
+      id: p.id,
+      name: p.name,
+      ...(p.animal ? { animal: p.animal } : {}),
+      ...(p.wear ? { wear: p.wear } : {}),
+    })),
     items: bill.items.map((i) => ({
       id: i.id,
       name: i.name,
@@ -140,11 +141,12 @@ export function parseSnapshot(input: unknown): Snapshot | null {
   const people: Snapshot["people"] = [];
   for (const p of input.people) {
     if (!isObj(p) || !isStr(p.id, 64) || !isStr(p.name)) return null;
-    people.push(
-      isAnimal(p.animal)
-        ? { id: p.id, name: p.name, animal: p.animal }
-        : { id: p.id, name: p.name },
-    );
+    people.push({
+      id: p.id,
+      name: p.name,
+      ...(isAnimal(p.animal) ? { animal: p.animal } : {}),
+      ...(isWear(p.wear) ? { wear: p.wear } : {}),
+    });
   }
 
   const items: Snapshot["items"] = [];

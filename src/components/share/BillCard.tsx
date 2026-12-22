@@ -1,42 +1,40 @@
+import { payersText, payText } from "@/components/bill/notes";
+import { breakdown, rewardFor } from "@/components/bill/PersonCard";
 import { BillToucan } from "@/components/mascot/BillToucan";
 import { Critter } from "@/components/mascot/Critter";
-import { breakdown } from "@/components/bill/PersonCard";
 import { en } from "@/i18n/en";
 import { fill } from "@/i18n/fill";
 import {
-  animalFor,
-  animalStyle,
   displayTitle,
   formatBillDate,
+  looksOf,
   type StoredBill,
 } from "@/lib/bill";
 import type { BillResult, Item } from "@/lib/calc";
 import { formatAmount } from "@/lib/money";
+import { CREAM, HUES, INK, LINE } from "@/lib/theme";
 
 /** Width of the generated image in px (FR-21). */
 export const CARD_WIDTH = 1080;
 
-/**
- * Fixed light palette (design Version 3): the image always uses a light
- * theme so it reads well in chat (NFR-5). Text sizes never shrink; long
- * bills just get taller (FR-25).
- */
-const C = {
-  bg: "#FFF6E9",
-  card: "#FFFFFF",
-  ink: "#1C1530",
-  sub: "#5A5170",
-  line: "#E5DCCB",
-  header: "#138A55",
-};
-
+const WHITE = "#FFFFFF";
 const display = "var(--font-fredoka), system-ui, sans-serif";
 const body = "var(--font-nunito), system-ui, sans-serif";
 
+const column = (gap: number) =>
+  ({ display: "flex", flexDirection: "column", gap }) as const;
+const panel = {
+  background: WHITE,
+  border: `5px solid ${LINE}`,
+  borderRadius: 56,
+  padding: "28px 34px",
+};
+
 /**
  * The shareable bill card (FR-21, FR-22). Rendered off-screen and turned
- * into a PNG. Inline styles only, so the image never depends on the screen
- * colors or on Tailwind classes. No payment details (FR-23).
+ * into a PNG. Always light, so it reads well in chat (NFR-5), and inline
+ * styles only, so it never depends on the screen's colors. Text never
+ * shrinks; long bills just get taller (FR-25). No payment details (FR-23).
  */
 export function BillCard({
   bill,
@@ -46,30 +44,37 @@ export function BillCard({
 }: {
   bill: StoredBill;
   result: BillResult;
-  /** The view link, when there is one. */
+  /** The bill link, when there is one. */
   footer?: string;
   locale?: string;
 }) {
-  const money = (n: number) =>
-    `${bill.currency} ${formatAmount(n, bill.currency, locale)}`;
-  const index = (id: string) => bill.people.findIndex((p) => p.id === id);
-  const name = (id: string) => bill.people[index(id)]?.name ?? "?";
-  const animal = (id: string) =>
-    animalFor(bill.people[index(id)] ?? {}, Math.max(index(id), 0));
+  const { settlement } = result;
+  const money = (n: number) => formatAmount(n, bill.currency, locale);
+  const withCode = (n: number) => `${bill.currency} ${money(n)}`;
+  const name = (id: string) =>
+    bill.people.find((p) => p.id === id)?.name ?? "?";
+  const look = looksOf(bill.people);
   const itemById = new Map<string, Item>(bill.items.map((i) => [i.id, i]));
+  const paymentsOff = result.issues.some((i) => i.type === "payerMismatch");
+  const receiptOff = result.issues.some((i) => i.type === "receiptMismatch");
+  const held = paymentsOff || receiptOff;
+  const paid = held ? undefined : bill.paid;
+  const payers = result.people
+    .filter((p) => p.paid > 0)
+    .map((p) => ({ personId: p.personId, amount: p.paid }));
 
-  const row = (label: string, value: string, bold = false) => (
+  const row = (label: string, value: string, strong = false) => (
     <div
       style={{
         display: "flex",
         justifyContent: "space-between",
-        gap: 24,
-        fontSize: 32,
-        lineHeight: 1.35,
-        fontWeight: bold ? 800 : 700,
+        gap: 28,
+        fontSize: 38,
+        lineHeight: 1.4,
+        fontWeight: strong ? 700 : 500,
       }}
     >
-      <span style={{ overflowWrap: "anywhere" }}>{label}</span>
+      <span style={{ overflowWrap: "anywhere", minWidth: 0 }}>{label}</span>
       <span style={{ whiteSpace: "nowrap" }}>{value}</span>
     </div>
   );
@@ -77,78 +82,83 @@ export function BillCard({
   return (
     <div
       style={{
+        ...column(32),
         width: CARD_WIDTH,
         boxSizing: "border-box",
-        background: C.bg,
-        color: C.ink,
+        background: CREAM,
+        color: INK,
         fontFamily: body,
         fontVariantNumeric: "tabular-nums",
-        display: "flex",
-        flexDirection: "column",
-        gap: 28,
-        paddingBottom: 48,
+        paddingBottom: 44,
       }}
     >
       <header
         style={{
           display: "flex",
           alignItems: "center",
-          gap: 20,
-          padding: "40px 48px",
-          background: C.header,
-          color: "#FFFFFF",
+          justifyContent: "space-between",
+          gap: 24,
+          padding: "52px 56px 44px",
+          background: HUES.ocean.light,
+          color: WHITE,
         }}
       >
-        <BillToucan pose="party" size={200} />
-        <div style={{ minWidth: 0 }}>
+        <div style={{ ...column(10), minWidth: 0 }}>
           <div
             style={{
               fontFamily: display,
-              fontSize: 64,
-              fontWeight: 700,
-              lineHeight: 1.1,
+              fontSize: 78,
+              fontWeight: 600,
+              lineHeight: 1.12,
               overflowWrap: "anywhere",
             }}
           >
             {displayTitle(bill)}
           </div>
-          <div style={{ fontSize: 34, fontWeight: 700, marginTop: 10 }}>
-            {formatBillDate(bill.date)} · {money(result.total)}
+          <div style={{ fontFamily: display, fontSize: 60, fontWeight: 600 }}>
+            {withCode(result.total)}
+          </div>
+          <div
+            style={{ fontSize: 38, fontWeight: 500, overflowWrap: "anywhere" }}
+          >
+            {fill(en.view.meta, {
+              date: formatBillDate(bill.date),
+              who: payersText(payers, name, bill.people.length, held),
+            })}
           </div>
         </div>
+        <BillToucan pose={held ? "think" : "party"} size={250} />
       </header>
 
-      <div
-        style={{
-          display: "flex",
-          flexDirection: "column",
-          gap: 24,
-          padding: "0 48px",
-        }}
-      >
-        {result.people.map((p) => {
-          const kind = animal(p.personId);
-          return (
-            <section
-              key={p.personId}
-              style={{
-                background: animalStyle(kind).card,
-                borderRadius: 48,
-                padding: 36,
-                display: "flex",
-                flexDirection: "column",
-                gap: 14,
-              }}
-            >
-              <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
-                <Critter kind={kind} size={88} bg={C.bg} />
+      <div style={{ ...column(24), padding: "0 44px" }}>
+        {held && (
+          <div
+            style={{
+              background: "#FFEBC2",
+              color: "#7A4A00",
+              borderRadius: 34,
+              padding: "24px 34px",
+              fontSize: 38,
+              fontWeight: 600,
+            }}
+          >
+            {paymentsOff ? en.card.notFinal : en.card.receiptOff}
+          </div>
+        )}
+        {result.people.map((p) => (
+          <section key={p.personId} style={{ ...panel, ...column(20) }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 32 }}>
+              <Critter
+                {...look(p.personId)}
+                reward={rewardFor(p, settlement, paid)}
+                size={122}
+              />
+              <div style={{ ...column(2), flex: 1, minWidth: 0 }}>
                 <span
                   style={{
-                    flex: 1,
-                    minWidth: 0,
-                    fontFamily: display,
                     fontSize: 46,
-                    fontWeight: 600,
+                    fontWeight: 700,
+                    lineHeight: 1.3,
                     overflowWrap: "anywhere",
                   }}
                 >
@@ -156,95 +166,57 @@ export function BillCard({
                 </span>
                 <span
                   style={{
-                    fontFamily: display,
-                    fontSize: 54,
-                    fontWeight: 700,
-                    whiteSpace: "nowrap",
+                    fontSize: 38,
+                    fontWeight: 500,
+                    overflowWrap: "anywhere",
                   }}
                 >
-                  {money(p.total)}
+                  {paymentsOff
+                    ? en.summary.soFar
+                    : payText(p, {
+                        settlement,
+                        paid,
+                        name,
+                        money,
+                        voice: "they",
+                      })}
                 </span>
               </div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-                {breakdown(p, itemById, money).map((l, i) => (
-                  <div key={i}>{row(l.label, l.amount)}</div>
-                ))}
-              </div>
-            </section>
-          );
-        })}
-
-        <section
-          style={{
-            background: C.ink,
-            color: "#FFFFFF",
-            borderRadius: 40,
-            padding: 36,
-            display: "flex",
-            flexDirection: "column",
-            gap: 10,
-          }}
-        >
-          <div style={{ fontFamily: display, fontSize: 40, fontWeight: 600 }}>
-            {en.card.settle}
-          </div>
-          {result.settlement.length === 0 ? (
-            <div style={{ fontSize: 32, fontWeight: 700 }}>
-              {result.issues.some((i) => i.type === "payerMismatch")
-                ? en.card.notFinal
-                : en.card.nobodyPays}
+              <span
+                style={{
+                  fontFamily: display,
+                  fontSize: 52,
+                  fontWeight: 600,
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {money(p.total)}
+              </span>
             </div>
-          ) : (
-            result.settlement.map((t, i) => (
-              <div key={i}>
-                {row(`${name(t.from)} → ${name(t.to)}`, money(t.amount), true)}
-              </div>
-            ))
-          )}
-          {result.settlement.length > 0 &&
-            result.issues.some((i) => i.type === "receiptMismatch") && (
-              <div style={{ fontSize: 28, fontWeight: 700 }}>
-                {en.card.receiptOff}
-              </div>
-            )}
-        </section>
+            <div style={column(4)}>
+              {breakdown(p, itemById, money).map((l, i) => (
+                <div key={i}>{row(l.label, l.amount)}</div>
+              ))}
+            </div>
+          </section>
+        ))}
 
-        <section
-          style={{
-            background: C.card,
-            borderRadius: 40,
-            padding: 36,
-            display: "flex",
-            flexDirection: "column",
-            gap: 6,
-          }}
-        >
-          <div style={{ fontFamily: display, fontSize: 40, fontWeight: 600 }}>
-            {en.card.billTotals}
-          </div>
+        <section style={{ ...panel, ...column(4) }}>
           {row(en.card.subtotal, money(result.subtotal))}
           {result.discount > 0 &&
             row(en.card.discount, `−${money(result.discount)}`)}
           {result.service > 0 && row(en.card.service, money(result.service))}
           {result.tax > 0 && row(en.card.tax, money(result.tax))}
-          <div
-            style={{
-              borderTop: `3px dashed ${C.line}`,
-              marginTop: 8,
-              paddingTop: 12,
-            }}
-          >
-            {row(en.card.total, money(result.total), true)}
-          </div>
+          {row(en.card.total, withCode(result.total), true)}
         </section>
       </div>
 
       <footer
         style={{
           padding: "0 56px",
-          fontSize: 28,
-          fontWeight: 800,
-          color: C.sub,
+          fontSize: 33,
+          fontWeight: 500,
+          textAlign: "center",
           overflowWrap: "anywhere",
         }}
       >

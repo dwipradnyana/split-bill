@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { en } from "@/i18n/en";
+import { HUES } from "@/lib/theme";
 
 /** Makes the app installable to the home screen (NFR-4). */
 export default function manifest(): MetadataRoute.Manifest {
@@ -11,8 +12,8 @@ export default function manifest(): MetadataRoute.Manifest {
     scope: "/",
     display: "standalone",
     orientation: "portrait",
-    background_color: "#138A55",
-    theme_color: "#138A55",
+    background_color: HUES.ocean.light,
+    theme_color: HUES.ocean.light,
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
       { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },

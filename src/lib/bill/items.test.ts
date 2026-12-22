@@ -3,7 +3,9 @@ import {
   addItem,
   itemsSubtotal,
   parseItemDraft,
+  removedItem,
   removeItem,
+  restoreItem,
   toggleAssignment,
   toggleEveryone,
   unassignedItems,
@@ -135,5 +137,52 @@ describe("assign while adding (assign-on-add design)", () => {
       updateItem(start, "i1", { ...fields, assignedTo: ["b"] }).items[0]
         .assignedTo,
     ).toEqual(["b"]);
+  });
+});
+
+describe("undoing a deleted item", () => {
+  const three = () =>
+    ["i1", "i2", "i3"].reduce(
+      (b, id) =>
+        addItem(b, {
+          id,
+          name: id,
+          unitPrice: 1000,
+          quantity: 1,
+          assignedTo: ["a", "b"],
+        }),
+      base(),
+    );
+
+  it("puts the item back in its place", () => {
+    const b = three();
+    const removed = removedItem(b, "i2")!;
+    expect(restoreItem(removeItem(b, "i2"), removed)).toEqual(b);
+  });
+
+  it("does nothing twice, and knows a missing item", () => {
+    const b = three();
+    expect(restoreItem(b, removedItem(b, "i2")!)).toBe(b);
+    expect(removedItem(b, "nope")).toBeNull();
+  });
+
+  it("leaves out people who are no longer on the bill", () => {
+    const b = three();
+    const removed = removedItem(b, "i1")!;
+    const later = removeItem(b, "i1");
+    const back = restoreItem(
+      { ...later, people: later.people.filter((p) => p.id !== "a") },
+      removed,
+    );
+    expect(back.items[0].assignedTo).toEqual(["b"]);
+  });
+
+  it("brings back paid marks the delete dropped", () => {
+    const paid = [{ from: "b", to: "a", amount: 1500 }];
+    const b = { ...three(), paid };
+    const removed = removedItem(b, "i3")!;
+    const later = removeItem(b, "i3");
+    delete later.paid;
+    expect(restoreItem(later, removed).paid).toEqual(paid);
   });
 });

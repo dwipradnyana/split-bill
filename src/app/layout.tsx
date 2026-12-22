@@ -2,9 +2,10 @@ import type { Metadata, Viewport } from "next";
 import { Fredoka, Nunito } from "next/font/google";
 import { RegisterWorker } from "@/components/pwa/RegisterWorker";
 import { en } from "@/i18n/en";
+import { HUES } from "@/lib/theme";
 import "./globals.css";
 
-// Fredoka for titles and amounts, Nunito for everything else (design V3).
+// Fredoka for titles and amounts, Nunito for everything else (NFR-5).
 const fredoka = Fredoka({
   variable: "--font-fredoka",
   subsets: ["latin"],
@@ -31,7 +32,10 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#138A55",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: HUES.ocean.light },
+    { media: "(prefers-color-scheme: dark)", color: HUES.ocean.dark.bg },
+  ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

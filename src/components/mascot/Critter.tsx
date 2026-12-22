@@ -1,292 +1,332 @@
-import { animalStyle, type AnimalKind } from "@/lib/bill/animals";
+import {
+  animalTint,
+  worn,
+  type AnimalKind,
+  type Reward,
+  type Wear as WearKind,
+} from "@/lib/bill/animals";
+import { Face, INK, Line } from "./faces";
 
-/** Animal avatar for a person (FR-3b; design board V3Critter). */
+/** Animal avatars for people (FR-3b): a face in a circle, or sitting down. */
 
-const INK = "#1C1530";
-const BLUSH = "#FF7AB8";
+/** Body colors, where a hat sits (`top`) and the eyes (left x, right x, y). */
+const BODY: Record<
+  AnimalKind,
+  { fur: string; belly: string; top: number; eyes: [number, number, number] }
+> = {
+  fox: { fur: "#FF8A3D", belly: "#FFF6E9", top: 24, eyes: [38, 62, 52] },
+  bear: { fur: "#B9773F", belly: "#E7B887", top: 23, eyes: [37, 63, 50] },
+  cat: { fur: "#9C86FF", belly: "#D9CFFF", top: 24, eyes: [38, 62, 54] },
+  frog: { fur: "#4CC46B", belly: "#C9F0CF", top: 32, eyes: [30, 70, 35] },
+  panda: { fur: "#1C1530", belly: "#FFFFFF", top: 23, eyes: [37, 63, 53] },
+  bunny: { fur: "#E9E3F2", belly: "#FFFFFF", top: 33, eyes: [40, 60, 59] },
+  owl: { fur: "#5A8DDB", belly: "#C9DBF6", top: 23, eyes: [36, 64, 50] },
+  koala: { fur: "#A3A9B8", belly: "#DDE1E9", top: 27, eyes: [37, 63, 52] },
+  tiger: { fur: "#FFBE3D", belly: "#FFF6E9", top: 23, eyes: [38, 62, 52] },
+  penguin: { fur: "#34457D", belly: "#FFFFFF", top: 22, eyes: [40, 60, 54] },
+  pig: { fur: "#FFA9BE", belly: "#FFD3DD", top: 23, eyes: [37, 63, 51] },
+  chick: { fur: "#FFDB4D", belly: "#FFF1B0", top: 23, eyes: [37, 63, 52] },
+  monkey: { fur: "#8A5A3C", belly: "#F0C9A0", top: 22, eyes: [40, 60, 51] },
+  elephant: { fur: "#8FB3D9", belly: "#C6DAEE", top: 26, eyes: [37, 63, 50] },
+  capybara: { fur: "#B98355", belly: "#D9AE84", top: 27, eyes: [32, 68, 49] },
+  axolotl: { fur: "#FFB8D6", belly: "#FFE0EC", top: 31, eyes: [30, 70, 55] },
+};
 
-function Face({ kind }: { kind: AnimalKind }) {
-  switch (kind) {
-    case "fox":
+const outline = {
+  stroke: INK,
+  strokeWidth: 2.4,
+  strokeLinejoin: "round" as const,
+};
+
+/** One worn thing, placed for this animal's head. */
+function Worn({ item, kind }: { item: WearKind | Reward; kind: AnimalKind }) {
+  const { top: t, eyes } = BODY[kind];
+  const [left, right, eye] = eyes;
+  switch (item) {
+    case "crown":
       return (
         <g>
-          <path d="M18 46 L24 10 L46 30 Z" fill="#FF8A3D" />
-          <path d="M82 46 L76 10 L54 30 Z" fill="#FF8A3D" />
-          <path d="M25 36 L28 20 L38 30 Z" fill={INK} />
-          <path d="M75 36 L72 20 L62 30 Z" fill={INK} />
-          <circle cx="50" cy="56" r="34" fill="#FF8A3D" />
           <path
-            d="M22 60 C32 56 44 62 50 74 C56 62 68 56 78 60 C74 78 62 90 50 90 C38 90 26 78 22 60 Z"
-            fill="#FFF6E9"
+            d={`M33 ${t + 6} L30 ${t - 14} L41 ${t - 5} L50 ${t - 18} L59 ${t - 5} L70 ${t - 14} L67 ${t + 6} Z`}
+            fill="#FFCB3D"
+            {...outline}
           />
-          <circle cx="38" cy="52" r="4.5" fill={INK} />
-          <circle cx="62" cy="52" r="4.5" fill={INK} />
-          <ellipse cx="50" cy="74" rx="5" ry="3.6" fill={INK} />
-          <ellipse cx="29" cy="64" rx="5" ry="3" fill={BLUSH} opacity="0.8" />
-          <ellipse cx="71" cy="64" rx="5" ry="3" fill={BLUSH} opacity="0.8" />
+          <circle cx="50" cy={t - 1} r="3" fill="#FF5A7E" />
         </g>
       );
-    case "bear":
+    case "party":
       return (
         <g>
-          <circle cx="24" cy="28" r="13" fill="#B9773F" />
-          <circle cx="76" cy="28" r="13" fill="#B9773F" />
-          <circle cx="24" cy="28" r="6" fill="#E7B887" />
-          <circle cx="76" cy="28" r="6" fill="#E7B887" />
-          <circle cx="50" cy="56" r="34" fill="#B9773F" />
-          <ellipse cx="50" cy="68" rx="17" ry="13" fill="#E7B887" />
-          <circle cx="37" cy="50" r="4.5" fill={INK} />
-          <circle cx="63" cy="50" r="4.5" fill={INK} />
-          <ellipse cx="50" cy="63" rx="6" ry="4.2" fill={INK} />
           <path
-            d="M44 72 Q50 77 56 72"
-            fill="none"
-            stroke={INK}
-            strokeWidth="2.6"
-            strokeLinecap="round"
+            d={`M35 ${t + 6} L50 ${t - 24} L65 ${t + 6} Z`}
+            fill="#FF5A9E"
+            {...outline}
           />
-          <ellipse cx="27" cy="62" rx="5" ry="3" fill={BLUSH} opacity="0.8" />
-          <ellipse cx="73" cy="62" rx="5" ry="3" fill={BLUSH} opacity="0.8" />
-        </g>
-      );
-    case "cat":
-      return (
-        <g>
-          <path d="M18 46 L22 12 L44 30 Z" fill="#9C86FF" />
-          <path d="M82 46 L78 12 L56 30 Z" fill="#9C86FF" />
-          <path d="M24 36 L26 22 L36 30 Z" fill={BLUSH} />
-          <path d="M76 36 L74 22 L64 30 Z" fill={BLUSH} />
-          <circle cx="50" cy="56" r="34" fill="#9C86FF" />
-          <ellipse cx="38" cy="54" rx="4.5" ry="6" fill={INK} />
-          <ellipse cx="62" cy="54" rx="4.5" ry="6" fill={INK} />
-          <circle cx="39.5" cy="51.5" r="1.6" fill="#FFFFFF" />
-          <circle cx="63.5" cy="51.5" r="1.6" fill="#FFFFFF" />
-          <path d="M46 65 L54 65 L50 70 Z" fill={BLUSH} />
-          <path
-            d="M44 74 Q47 77 50 73 Q53 77 56 74"
-            fill="none"
-            stroke={INK}
-            strokeWidth="2.4"
-            strokeLinecap="round"
-          />
-          <path
-            d="M16 64 L32 66 M16 72 L32 70 M84 64 L68 66 M84 72 L68 70"
-            stroke={INK}
-            strokeWidth="2"
-            strokeLinecap="round"
-          />
-        </g>
-      );
-    case "frog":
-      return (
-        <g>
-          <circle cx="30" cy="34" r="15" fill="#4CC46B" />
-          <circle cx="70" cy="34" r="15" fill="#4CC46B" />
-          <ellipse cx="50" cy="62" rx="38" ry="28" fill="#4CC46B" />
-          <circle cx="30" cy="34" r="9" fill="#FFFFFF" />
-          <circle cx="70" cy="34" r="9" fill="#FFFFFF" />
-          <circle cx="31" cy="35" r="5" fill={INK} />
-          <circle cx="69" cy="35" r="5" fill={INK} />
-          <path
-            d="M32 66 Q50 80 68 66"
-            fill="none"
-            stroke={INK}
-            strokeWidth="3.2"
-            strokeLinecap="round"
-          />
-          <circle cx="44" cy="54" r="1.8" fill={INK} />
-          <circle cx="56" cy="54" r="1.8" fill={INK} />
-          <ellipse
-            cx="22"
-            cy="66"
-            rx="6"
-            ry="3.4"
-            fill={BLUSH}
-            opacity="0.85"
-          />
-          <ellipse
-            cx="78"
-            cy="66"
-            rx="6"
-            ry="3.4"
-            fill={BLUSH}
-            opacity="0.85"
-          />
-        </g>
-      );
-    case "panda":
-      return (
-        <g>
-          <circle cx="24" cy="28" r="12" fill={INK} />
-          <circle cx="76" cy="28" r="12" fill={INK} />
+          <circle cx="46" cy={t - 1} r="2.6" fill="#FFFFFF" />
+          <circle cx="54" cy={t - 6} r="2.6" fill="#FFE14D" />
           <circle
             cx="50"
-            cy="56"
-            r="34"
-            fill="#FFFFFF"
+            cy={t - 25}
+            r="5"
+            fill="#FFE14D"
             stroke={INK}
-            strokeWidth="2.5"
+            strokeWidth="2"
           />
-          <ellipse
-            cx="36"
-            cy="54"
-            rx="8"
-            ry="11"
-            fill={INK}
-            transform="rotate(-30 36 54)"
-          />
-          <ellipse
-            cx="64"
-            cy="54"
-            rx="8"
-            ry="11"
-            fill={INK}
-            transform="rotate(30 64 54)"
-          />
-          <circle cx="37" cy="53" r="3.4" fill="#FFFFFF" />
-          <circle cx="63" cy="53" r="3.4" fill="#FFFFFF" />
-          <ellipse cx="50" cy="67" rx="5.5" ry="3.8" fill={INK} />
-          <path
-            d="M45 74 Q50 78 55 74"
-            fill="none"
-            stroke={INK}
-            strokeWidth="2.4"
-            strokeLinecap="round"
-          />
-          <ellipse cx="26" cy="68" rx="5" ry="3" fill={BLUSH} opacity="0.8" />
-          <ellipse cx="74" cy="68" rx="5" ry="3" fill={BLUSH} opacity="0.8" />
         </g>
       );
-    case "bunny":
+    case "glasses":
+      return (
+        <g fill="none" stroke={INK} strokeWidth="3.2">
+          <circle cx={left} cy={eye} r="11" />
+          <circle cx={right} cy={eye} r="11" />
+          <Line w={3.2} d={`M${left + 11} ${eye} L${right - 11} ${eye}`} />
+        </g>
+      );
+    case "cap":
       return (
         <g>
-          <ellipse
-            cx="36"
-            cy="22"
-            rx="9"
-            ry="21"
-            fill="#E9E3F2"
-            transform="rotate(-8 36 22)"
-          />
-          <ellipse
-            cx="64"
-            cy="22"
-            rx="9"
-            ry="21"
-            fill="#E9E3F2"
-            transform="rotate(8 64 22)"
-          />
-          <ellipse
-            cx="36"
-            cy="24"
-            rx="4"
-            ry="14"
-            fill="#FF9ACB"
-            transform="rotate(-8 36 24)"
-          />
-          <ellipse
-            cx="64"
-            cy="24"
-            rx="4"
-            ry="14"
-            fill="#FF9ACB"
-            transform="rotate(8 64 24)"
-          />
-          <circle cx="50" cy="62" r="30" fill="#E9E3F2" />
-          <circle cx="40" cy="59" r="4.2" fill={INK} />
-          <circle cx="60" cy="59" r="4.2" fill={INK} />
-          <path d="M47 67 L53 67 L50 70.5 Z" fill={BLUSH} />
           <path
-            d="M45 74 Q47.5 77 50 74 Q52.5 77 55 74"
-            fill="none"
+            d={`M27 ${t + 11} Q28 ${t - 10} 50 ${t - 10} Q72 ${t - 10} 73 ${t + 11} Z`}
+            fill="#E5484D"
+            {...outline}
+          />
+          <path
+            d={`M58 ${t + 11} Q80 ${t + 3} 92 ${t + 13} Q78 ${t + 17} 58 ${t + 11} Z`}
+            fill="#B93238"
+            {...outline}
+          />
+        </g>
+      );
+    case "bow":
+      return (
+        <g transform={`rotate(-14 30 ${t + 6})`}>
+          <path
+            d={`M30 ${t + 6} L14 ${t - 4} L14 ${t + 16} Z M30 ${t + 6} L46 ${t - 4} L46 ${t + 16} Z`}
+            fill="#FF4F8B"
+            {...outline}
+          />
+          <circle
+            cx="30"
+            cy={t + 6}
+            r="4.6"
+            fill="#FFC2DD"
             stroke={INK}
             strokeWidth="2.2"
-            strokeLinecap="round"
           />
-          <ellipse cx="30" cy="70" rx="5" ry="3" fill={BLUSH} opacity="0.8" />
-          <ellipse cx="70" cy="70" rx="5" ry="3" fill={BLUSH} opacity="0.8" />
         </g>
       );
-    case "owl":
+    case "flower":
       return (
         <g>
-          <path d="M20 34 L26 14 L40 28 Z" fill="#5A8DDB" />
-          <path d="M80 34 L74 14 L60 28 Z" fill="#5A8DDB" />
-          <circle cx="50" cy="56" r="34" fill="#5A8DDB" />
-          <ellipse cx="50" cy="74" rx="20" ry="14" fill="#C9DBF6" />
-          <circle cx="36" cy="50" r="13" fill="#FFFFFF" />
-          <circle cx="64" cy="50" r="13" fill="#FFFFFF" />
-          <circle cx="36" cy="50" r="6.5" fill={INK} />
-          <circle cx="64" cy="50" r="6.5" fill={INK} />
-          <circle cx="38" cy="48" r="2" fill="#FFFFFF" />
-          <circle cx="66" cy="48" r="2" fill="#FFFFFF" />
-          <path d="M45 62 L55 62 L50 71 Z" fill="#FFB020" />
+          {/* Five petals around the middle, starting at the top. */}
+          {[
+            [0, -7],
+            [6.66, -2.16],
+            [4.11, 5.66],
+            [-4.11, 5.66],
+            [-6.66, -2.16],
+          ].map(([x, y]) => (
+            <circle
+              key={x}
+              cx={70 + x}
+              cy={t + 4 + y}
+              r="5.6"
+              fill="#FFFFFF"
+              stroke={INK}
+              strokeWidth="1.8"
+            />
+          ))}
+          <circle cx="70" cy={t + 4} r="4.6" fill="#FFB938" />
         </g>
       );
-    case "koala":
+    case "orange":
       return (
         <g>
-          <circle cx="20" cy="40" r="16" fill="#A3A9B8" />
-          <circle cx="80" cy="40" r="16" fill="#A3A9B8" />
-          <circle cx="20" cy="40" r="9" fill="#F3D5E2" />
-          <circle cx="80" cy="40" r="9" fill="#F3D5E2" />
-          <circle cx="50" cy="58" r="32" fill="#A3A9B8" />
-          <circle cx="37" cy="52" r="4.2" fill={INK} />
-          <circle cx="63" cy="52" r="4.2" fill={INK} />
-          <ellipse cx="50" cy="64" rx="8" ry="11" fill={INK} />
-          <ellipse
-            cx="47"
-            cy="60"
-            rx="2.2"
-            ry="3"
-            fill="#FFFFFF"
-            opacity="0.5"
+          <circle
+            cx="50"
+            cy={t - 5}
+            r="10"
+            fill="#FF8A1F"
+            stroke={INK}
+            strokeWidth="2.2"
           />
-          <ellipse cx="29" cy="66" rx="5" ry="3" fill={BLUSH} opacity="0.8" />
-          <ellipse cx="71" cy="66" rx="5" ry="3" fill={BLUSH} opacity="0.8" />
+          <path
+            d={`M50 ${t - 15} Q54 ${t - 23} 62 ${t - 20} Q59 ${t - 13} 50 ${t - 15} Z`}
+            fill="#3DAA57"
+            stroke={INK}
+            strokeWidth="1.8"
+            strokeLinejoin="round"
+          />
+        </g>
+      );
+    case "phones":
+      return (
+        <g fill="#5B4BE0" stroke={INK} strokeWidth="2.2">
+          <Line
+            w={5}
+            c="#5B4BE0"
+            d={`M17 54 Q14 ${t - 6} 50 ${t - 6} Q86 ${t - 6} 83 54`}
+          />
+          <rect x="9" y="46" width="13" height="22" rx="6" />
+          <rect x="78" y="46" width="13" height="22" rx="6" />
         </g>
       );
   }
 }
 
+interface LookProps {
+  kind: AnimalKind;
+  wear?: WearKind;
+  /** Crown or party hat, given by the app. */
+  reward?: Reward;
+  size: number;
+  className?: string;
+}
+
+/**
+ * A face in a circle of the person's color. Hats may stick out of the
+ * circle. Inline styles only: the bill image is drawn from it too.
+ */
 export function Critter({
   kind,
+  wear,
+  reward,
   size,
-  bg,
   label,
-  className = "",
-}: {
-  kind: AnimalKind;
-  size: number;
-  /** Round background; defaults to the animal's tint. */
-  bg?: string;
+  className,
+}: LookProps & {
   /** Give a label when the face stands alone; next to a name it is decoration. */
   label?: string;
-  className?: string;
 }) {
+  const items = worn(wear, reward);
   const a11y = label
     ? { role: "img" as const, "aria-label": label }
     : { "aria-hidden": true as const };
   return (
     <span
       data-animal={kind}
-      className={`inline-block shrink-0 rounded-full ${className}`}
+      data-worn={items.join(" ") || undefined}
+      className={className}
       style={{
+        display: "inline-block",
+        flexShrink: 0,
+        borderRadius: "50%",
         width: size,
         height: size,
-        background: bg ?? animalStyle(kind).tint,
+        background: animalTint(kind),
       }}
       {...a11y}
     >
       <svg
-        viewBox="0 0 100 100"
+        viewBox="-6 -8 112 112"
         width={size}
         height={size}
         focusable="false"
         aria-hidden="true"
+        style={{ display: "block", overflow: "visible" }}
       >
         <Face kind={kind} />
+        {items.map((item) => (
+          <Worn key={item} item={item} kind={kind} />
+        ))}
       </svg>
     </span>
   );
 }
+
+/** The whole animal sitting at the table, on a chair in the person's color. */
+export function Sitter({
+  kind,
+  wear,
+  reward,
+  size,
+  chair = true,
+  className,
+}: LookProps & { chair?: boolean }) {
+  const { fur, belly } = BODY[kind];
+  const items = worn(wear, reward);
+  return (
+    <svg
+      data-animal={kind}
+      data-worn={items.join(" ") || undefined}
+      viewBox="0 -18 100 134"
+      width={size}
+      height={size * 1.34}
+      focusable="false"
+      aria-hidden="true"
+      className={className}
+    >
+      {chair && (
+        <path
+          d="M5 116 L5 44 Q5 6 50 6 Q95 6 95 44 L95 116 Z"
+          fill={animalTint(kind)}
+        />
+      )}
+      <path d="M16 116 C16 92 30 82 50 82 C70 82 84 92 84 116 Z" fill={fur} />
+      <path d="M34 116 C34 98 41 91 50 91 C59 91 66 98 66 116 Z" fill={belly} />
+      <Face kind={kind} />
+      {[25, 75].map((x) => (
+        <ellipse
+          key={x}
+          cx={x}
+          cy="111"
+          rx="10"
+          ry="6.5"
+          fill={fur}
+          stroke={INK}
+          strokeWidth="1.6"
+        />
+      ))}
+      {items.map((item) => (
+        <Worn key={item} item={item} kind={kind} />
+      ))}
+    </svg>
+  );
+}
+
+/** The outline of a chair nobody sits on yet. */
+export function EmptyChair({ size }: { size: number }) {
+  return (
+    <svg
+      viewBox="0 -18 100 134"
+      width={size}
+      height={size * 1.34}
+      focusable="false"
+      aria-hidden="true"
+    >
+      <path
+        d="M7 116 L7 46 Q7 8 50 8 Q93 8 93 46 L93 116"
+        fill="none"
+        stroke="currentColor"
+        strokeOpacity="0.75"
+        strokeWidth="3"
+        strokeDasharray="7 6"
+      />
+    </svg>
+  );
+}
+
+/** A few animals standing in a row, on top of a card or a button. */
+export function Gang({
+  looks,
+  size = 66,
+}: {
+  looks: readonly Pick<LookProps, "kind" | "wear" | "reward">[];
+  size?: number;
+}) {
+  return (
+    <div className="flex justify-center gap-1" aria-hidden="true">
+      {looks.slice(0, 4).map((look, i) => (
+        <Sitter key={i} {...look} size={size} chair={false} />
+      ))}
+    </div>
+  );
+}
+
+/** Stand-ins for empty screens, before there are real people to show. */
+export const REGULARS = [
+  { kind: "fox", wear: "glasses" },
+  { kind: "bear", wear: "cap" },
+  { kind: "cat", wear: "bow" },
+  { kind: "frog", wear: "flower" },
+] as const satisfies readonly { kind: AnimalKind; wear: WearKind }[];

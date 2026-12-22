@@ -1,4 +1,4 @@
-import type { AnimalKind } from "./animals";
+import type { AnimalKind, Look, Wear } from "./animals";
 import { nameKey, normalizeName } from "./names";
 import type { PaymentMethod } from "./payment";
 
@@ -11,6 +11,8 @@ export interface Friend {
   lastUsed: number;
   /** The animal this friend gets on new bills (FR-3b). */
   animal?: AnimalKind;
+  /** What that animal wears, if anything. */
+  wear?: Wear;
   /** Saved payment details, copied into new bills (payment-info design). */
   payTo?: PaymentMethod[];
 }
@@ -50,24 +52,31 @@ export function recordFriend(
   rawName: string,
   now: number,
   newId: () => string,
-  animal?: AnimalKind,
+  look?: Look,
 ): Friend | null {
   const name = normalizeName(rawName);
   if (!name) return null;
   const existing = friends.find((f) => nameKey(f.name) === nameKey(name));
-  const extra = animal ? { animal } : {};
-  return existing
-    ? { ...existing, uses: existing.uses + 1, lastUsed: now, ...extra }
-    : { id: newId(), name, uses: 1, lastUsed: now, ...extra };
+  const friend: Friend = existing
+    ? { ...existing, uses: existing.uses + 1, lastUsed: now }
+    : { id: newId(), name, uses: 1, lastUsed: now };
+  return look ? withLook(friend, look) : friend;
 }
 
-/** The animal saved for a friend with this name, if any (FR-3b). */
-export function friendAnimal(
+/** The friend with this look; no `wear` key when they wear nothing. */
+export function withLook(friend: Friend, look: Look): Friend {
+  const next: Friend = { ...friend, animal: look.kind, wear: look.wear };
+  if (!look.wear) delete next.wear;
+  return next;
+}
+
+/** The saved friend with this name, if any: they bring their look (FR-3b). */
+export function findFriend(
   friends: readonly Friend[],
   rawName: string,
-): AnimalKind | undefined {
+): Friend | undefined {
   const key = nameKey(rawName);
-  return friends.find((f) => nameKey(f.name) === key)?.animal;
+  return friends.find((f) => nameKey(f.name) === key);
 }
 
 /** Renames a saved friend; past bills keep the old name (FR-6). */

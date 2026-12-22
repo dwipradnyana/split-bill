@@ -1,45 +1,47 @@
 "use client";
 
-import { useEffect, useId, useState, type FormEvent } from "react";
+import { useId, useRef, useState, type FormEvent } from "react";
 import { StickyActionBar } from "@/components/StickyActionBar";
-import { AnimalPicker } from "@/components/mascot/AnimalPicker";
-import { BillToucan } from "@/components/mascot/BillToucan";
-import { Critter } from "@/components/mascot/Critter";
+import { Critter, EmptyChair, Sitter } from "@/components/mascot/Critter";
 import { Icon } from "@/components/ui/Icon";
+import { SaysTitle, ScreenNote, SettingRow } from "@/components/ui/Parts";
 import { PrimaryAction } from "@/components/ui/PrimaryAction";
 import { Screen } from "@/components/ui/Screen";
-import { ConfirmSheet, Sheet } from "@/components/ui/Sheet";
+import { ConfirmSheet } from "@/components/ui/Sheet";
 import { StepHeader } from "@/components/ui/StepHeader";
+import { card, detailText, errorText, field } from "@/components/ui/styles";
 import { en } from "@/i18n/en";
 import { fill } from "@/i18n/fill";
 import {
   addPerson,
-  nameKey,
-  setPersonPayTo,
-  animalFor,
-  animalStyle,
   assignmentCount,
   changeCurrency,
-  displayTitle,
+  findFriend,
   formatBillDate,
-  friendAnimal,
+  lookFor,
+  looksOf,
   nextAnimal,
-  recordFriend,
+  normalizeName,
   removePerson,
   renamePerson,
-  setPersonAnimal,
+  setPersonLook,
+  setPersonPayTo,
   suggestFriends,
-  type AnimalKind,
-  type Friend,
+  type Look,
   type NameResult,
   type StoredBill,
 } from "@/lib/bill";
 import { newId } from "@/lib/id";
-import { listFriends, setSetting } from "@/lib/storage/db";
-import { saveFriend } from "@/lib/storage/pending";
-import { receiptNotice } from "./receiptNotice";
+import { setSetting } from "@/lib/storage/db";
 import { useBill } from "./BillProvider";
-import { CurrencySheet, currencyLabel } from "./CurrencySheet";
+import { DetailsSheet } from "./DetailsSheet";
+import { PersonSheet } from "./PersonSheet";
+import { receiptNotice } from "./receiptNotice";
+import { useFriends } from "./useFriends";
+
+/** Seats in one row at the table. */
+const ROW = 4;
+const FULL_HOUSE = 8;
 
 function nameError(
   r: Extract<NameResult, { ok: false }>,
@@ -50,58 +52,74 @@ function nameError(
     : fill(en.errors.nameTaken, { name: name.trim() });
 }
 
-const fieldBox =
-  "border-line bg-field text-card-fg rounded-2xl border-2 text-left";
-const smallLabel = "text-card-sub text-[11px] font-extrabold uppercase";
+function saysFor(n: number): string {
+  if (n === 0) return en.setup.saysEmpty;
+  if (n === 1) return en.setup.saysOne;
+  return fill(n === FULL_HOUSE ? en.setup.saysFull : en.setup.saysSome, { n });
+}
 
-/** Setup (step 1, "Who was there?"): title, date, currency, people (FR-1 – FR-5, FR-3b). */
+/** Everyone who paid something so far; by default the first person (FR-17). */
+function payerIds(bill: StoredBill): string[] {
+  if (bill.payment.kind === "split")
+    return bill.payment.payers.map((p) => p.personId);
+  const id = bill.payment.personId ?? bill.people[0]?.id;
+  return id ? [id] : [];
+}
+
+/** Setup (step 1, "Who was there?"): people, then the bill's details (FR-1 – FR-5, FR-3b). */
 export function SetupScreen() {
   const { bill, update } = useBill();
+  const { friends, remember, savePayTo } = useFriends();
   const notice = receiptNotice(bill);
-  const [friends, setFriends] = useState<Friend[]>([]);
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [currencyOpen, setCurrencyOpen] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
-  // null = the next free animal; set when the owner picks one.
-  const [picked, setPicked] = useState<AnimalKind | null>(null);
-  const ids = { title: useId(), date: useId(), name: useId(), error: useId() };
-  const animal = picked ?? nextAnimal(bill.people.map((p) => p.animal));
+  const [removing, setRemoving] = useState<string | null>(null);
+  const ids = { name: useId(), error: useId() };
+  const nameRef = useRef<HTMLInputElement>(null);
+  const count = bill.people.length;
+  const next = nextAnimal(bill.people.map((p) => p.animal));
+  const payers = payerIds(bill);
+  const look = looksOf(bill.people);
 
-  useEffect(() => {
-    listFriends().then(setFriends, () => setFriends([]));
-  }, []);
-
-  /** Saves the name and its animal for quick reuse (FR-4, FR-3b). */
-  async function remember(raw: string, kind?: AnimalKind) {
-    const friend = recordFriend(friends, raw, Date.now(), newId, kind);
-    if (!friend) return;
-    setFriends((fs) => [...fs.filter((f) => f.id !== friend.id), friend]);
-    await saveFriend(friend).catch(() => undefined);
-  }
-
-  function add(raw: string, kind: AnimalKind) {
+  /** A saved friend brings their look and payment details along. */
+  function add(raw: string) {
     const personId = newId();
-    const r = addPerson(bill, raw, personId, kind);
+    const friend = findFriend(friends, raw);
+    const looks: Look = {
+      kind: friend?.animal ?? next,
+      ...(friend?.wear ? { wear: friend.wear } : {}),
+    };
+    const r = addPerson(bill, raw, personId, looks.kind, looks.wear);
     if (!r.ok) {
       setError(nameError(r, raw));
       return false;
     }
-    // Saved payment details come along (payment-info design).
-    const saved = friends.find((f) => nameKey(f.name) === nameKey(raw))?.payTo;
-    update(() => (saved ? setPersonPayTo(r.bill, personId, saved) : r.bill));
+    const payTo = friend?.payTo;
+    update(() => (payTo ? setPersonPayTo(r.bill, personId, payTo) : r.bill));
     setError(null);
-    setPicked(null);
-    void remember(raw, kind);
+    remember(raw, looks);
+    return true;
+  }
+
+  /** Adds the name in the field. False when it can't be added. */
+  function addTyped(): boolean {
+    if (!add(name)) return false;
+    setName("");
     return true;
   }
 
   function onSubmit(e: FormEvent) {
     e.preventDefault();
-    // A typed name that matches a saved friend brings their animal,
-    // unless the owner picked a different one (FR-3b).
-    const kind = picked ?? friendAnimal(friends, name) ?? animal;
-    if (add(name, kind)) setName("");
+    addTyped();
+  }
+
+  /** A name typed but not added yet comes along instead of being lost. */
+  function onNext(e: { preventDefault: () => void }) {
+    if (!normalizeName(name) || addTyped()) return;
+    e.preventDefault();
+    nameRef.current?.focus();
   }
 
   const suggestions = suggestFriends(
@@ -109,336 +127,244 @@ export function SetupScreen() {
     bill.people.map((p) => p.name),
     name,
   ).slice(0, 8);
-  const editingPerson = bill.people.find((p) => p.id === editing) ?? null;
+  const person = (id: string | null) => bill.people.find((p) => p.id === id);
+  const editingPerson = person(editing);
+  const removingPerson = person(removing);
+  const removeCount = removingPerson
+    ? assignmentCount(bill, removingPerson.id)
+    : 0;
+  const rows = Array.from({ length: Math.max(1, Math.ceil(count / ROW)) });
 
   return (
     <Screen color="setup">
-      <main className="flex flex-1 flex-col gap-3 px-4 pt-[18px]">
-        <StepHeader step={1} backHref="/new" />
+      <main className="flex flex-1 flex-col gap-3 px-4 pt-4">
+        <StepHeader step={1} backHref="/" />
 
-        <div className="flex items-end justify-between gap-1">
-          <h1 className="font-display mb-3 ml-1 text-[36px] leading-[1.02] font-bold">
-            {en.setup.titleTop}
-            <br />
-            {en.setup.titleBottom}
-          </h1>
-          <BillToucan pose="think" size={112} />
-        </div>
+        <SaysTitle
+          title={en.setup.title}
+          says={saysFor(count)}
+          pose={count === 0 ? "wave" : count === FULL_HOUSE ? "party" : "think"}
+        />
 
-        {notice && bill.people.length === 0 && (
-          <p
-            role="status"
-            className="bg-card text-card-fg shadow-chunk rounded-[22px] px-4 py-3 text-sm font-bold"
-          >
-            {notice}
-          </p>
-        )}
+        {notice && count === 0 && <ScreenNote kind="ok">{notice}</ScreenNote>}
 
-        <section className="bg-card text-card-fg shadow-chunk flex flex-col gap-2.5 rounded-[26px] p-3.5">
-          <label
-            htmlFor={ids.title}
-            className="text-card-sub text-[13px] font-extrabold"
-          >
-            {en.setup.titleLabel}
-          </label>
-          <input
-            id={ids.title}
-            value={bill.title}
-            onChange={(e) => update((b) => ({ ...b, title: e.target.value }))}
-            placeholder={displayTitle({ title: "", date: bill.date })}
-            enterKeyHint="done"
-            className={`${fieldBox} font-display placeholder:text-card-sub h-[50px] px-4 text-[19px] font-semibold outline-none focus:border-current`}
-          />
-          <div className="grid grid-cols-2 gap-2">
-            <label
-              className={`${fieldBox} relative flex h-14 flex-col justify-center px-3.5`}
-            >
-              <span className={smallLabel}>{en.setup.date}</span>
-              <span className="text-[15px] font-extrabold" aria-hidden="true">
-                {formatBillDate(bill.date)}
-              </span>
-              <input
-                id={ids.date}
-                type="date"
-                value={bill.date}
-                required
-                aria-label={en.setup.date}
-                onChange={(e) =>
-                  e.target.value &&
-                  update((b) => ({ ...b, date: e.target.value }))
-                }
-                className="absolute inset-0 opacity-0"
-              />
-            </label>
-            <button
-              type="button"
-              onClick={() => setCurrencyOpen(true)}
-              className={`${fieldBox} flex h-14 items-center justify-between pr-3 pl-3.5`}
-            >
-              <span className="flex min-w-0 flex-col">
-                <span className={smallLabel}>{en.setup.currency}</span>{" "}
-                <span className="truncate text-[15px] font-extrabold">
-                  {currencyLabel(bill.currency)}
-                </span>
-              </span>
-              <Icon name="chevronDown" size={18} />
-            </button>
-          </div>
-          <span className="text-card-sub text-xs font-bold">
-            {en.setup.currencyNote}
-          </span>
+        <section className="flex flex-col gap-3">
+          {rows.map((_, r) => {
+            const seated = bill.people.slice(r * ROW, (r + 1) * ROW);
+            return (
+              <div key={r} className="relative flex flex-col">
+                {/* The table top starts where the chairs end. */}
+                <div className="bg-card shadow-card rounded-card absolute inset-x-0 top-[96px] bottom-0" />
+                <ul className="relative grid grid-cols-4">
+                  {seated.map((p) => {
+                    const pays = payers.includes(p.id);
+                    return (
+                      <li key={p.id} className="min-w-0">
+                        <button
+                          type="button"
+                          onClick={() => setEditing(p.id)}
+                          className="flex w-full flex-col items-center"
+                        >
+                          <Sitter
+                            {...look(p.id)}
+                            reward={pays ? "crown" : undefined}
+                            size={72}
+                          />
+                          <span className="text-card-fg flex h-[50px] w-full flex-col items-center px-1 pt-1.5">
+                            <span className="sr-only">
+                              {fill(en.setup.editPerson, { name: p.name })}{" "}
+                            </span>
+                            <span
+                              aria-hidden="true"
+                              className="text-detail max-w-full truncate font-bold"
+                            >
+                              {p.name}
+                            </span>
+                            {pays && (
+                              <span className="text-card-sub text-cap font-medium whitespace-nowrap">
+                                {en.setup.paidTheBill}
+                              </span>
+                            )}
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                  {Array.from({ length: ROW - seated.length }, (_, i) => (
+                    <li
+                      key={`empty-${i}`}
+                      aria-hidden="true"
+                      className="flex flex-col items-center"
+                    >
+                      <EmptyChair size={72} />
+                      <span
+                        className={`${detailText} flex h-[50px] items-start pt-1.5`}
+                      >
+                        {en.setup.emptyChair}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                {r === rows.length - 1 && (
+                  <div className="text-card-fg relative flex flex-col gap-3 px-4 pt-1 pb-4">
+                    <form onSubmit={onSubmit} className="flex flex-col gap-1.5">
+                      <div className="flex gap-2">
+                        <label htmlFor={ids.name} className="sr-only">
+                          {en.setup.addName}
+                        </label>
+                        <input
+                          ref={nameRef}
+                          id={ids.name}
+                          value={name}
+                          onChange={(e) => {
+                            setName(e.target.value);
+                            setError(null);
+                          }}
+                          placeholder={en.setup.addName}
+                          autoComplete="off"
+                          enterKeyHint="enter"
+                          aria-invalid={error ? true : undefined}
+                          aria-describedby={error ? ids.error : undefined}
+                          className={field}
+                        />
+                        <button
+                          type="submit"
+                          aria-label={en.setup.addPerson}
+                          className="bg-card-fg text-card grid size-12 shrink-0 place-items-center rounded-full"
+                        >
+                          <Icon name="plus" size={22} strokeWidth={2.6} />
+                        </button>
+                      </div>
+                      <p
+                        id={ids.error}
+                        role="alert"
+                        className={`${errorText} pl-1`}
+                      >
+                        {error}
+                      </p>
+                    </form>
+                    {suggestions.length > 0 && (
+                      <div className="flex flex-col gap-2">
+                        <span className={detailText}>{en.setup.quickAdd}</span>
+                        <div className="flex flex-wrap gap-2">
+                          {suggestions.map((f) => (
+                            <button
+                              key={f.id}
+                              type="button"
+                              onClick={() => {
+                                // Typing only narrowed the list down to this.
+                                if (add(f.name)) setName("");
+                              }}
+                              aria-label={fill(en.setup.quickAddName, {
+                                name: f.name,
+                              })}
+                              className="border-line bg-field text-detail flex h-11 max-w-full items-center gap-2 rounded-full border-2 pr-3 pl-1 font-semibold"
+                            >
+                              <Critter
+                                kind={f.animal ?? next}
+                                wear={f.wear}
+                                size={34}
+                              />
+                              <span className="truncate">{f.name}</span>
+                              <Icon name="plus" size={16} strokeWidth={2.6} />
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </section>
 
-        {bill.people.length > 0 && (
-          <ul className="grid grid-cols-2 gap-2.5">
-            {bill.people.map((p, i) => {
-              const kind = animalFor(p, i);
-              return (
-                <li key={p.id}>
-                  <button
-                    type="button"
-                    onClick={() => setEditing(p.id)}
-                    style={{ background: animalStyle(kind).card }}
-                    className="flex w-full items-center gap-2.5 rounded-[22px] py-2.5 pr-3 pl-2.5 text-left text-[#1C1530] shadow-[0_5px_0_rgba(28,21,48,0.22)]"
-                  >
-                    <Critter kind={kind} size={48} bg="#FFF6E9" />
-                    <span className="flex min-w-0 flex-col">
-                      <span className="sr-only">
-                        {fill(en.setup.editPerson, { name: p.name })}
-                      </span>
-                      <span
-                        aria-hidden="true"
-                        className="font-display truncate text-lg font-semibold"
-                      >
-                        {p.name}
-                      </span>
-                      {i === 0 && (
-                        <span className="text-[11px] font-extrabold">
-                          {en.setup.paysByDefault}
-                        </span>
-                      )}
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-
-        <section className="bg-card text-card-fg shadow-chunk flex flex-col gap-2.5 rounded-[26px] p-3.5">
-          {bill.people.length === 0 && (
-            <p className="text-card-sub text-sm font-bold">
-              {en.setup.noPeople}
-            </p>
-          )}
-          <form onSubmit={onSubmit} className="flex gap-2">
-            <label htmlFor={ids.name} className="sr-only">
-              {en.setup.addName}
-            </label>
-            <input
-              id={ids.name}
-              value={name}
-              onChange={(e) => {
-                setName(e.target.value);
-                setError(null);
-              }}
-              placeholder={en.setup.addName}
-              autoComplete="off"
-              enterKeyHint="enter"
-              aria-invalid={error ? true : undefined}
-              aria-describedby={error ? ids.error : undefined}
-              className="border-line bg-field placeholder:text-card-sub h-[50px] min-w-0 flex-1 rounded-full border-2 px-[18px] text-base font-bold outline-none focus:border-current"
-            />
-            <button
-              type="submit"
-              aria-label={en.setup.addPerson}
-              className="bg-card-fg text-card grid size-[50px] shrink-0 place-items-center rounded-full"
-            >
-              <Icon name="plus" strokeWidth={2.6} />
-            </button>
-          </form>
-          <p
-            id={ids.error}
-            role="alert"
-            className="text-bad-fg -mt-1 text-[13px] font-extrabold empty:hidden"
-          >
-            {error}
-          </p>
-          <span className="text-card-sub text-xs font-extrabold">
-            {en.setup.animalHint}
-          </span>
-          <AnimalPicker
-            label={en.setup.animalGroup}
-            value={animal}
-            onChange={setPicked}
+        <section className={`${card} px-4 py-1`}>
+          <SettingRow
+            prefix={en.setup.details}
+            title={bill.title.trim() || en.setup.newBill}
+            sub={`${formatBillDate(bill.date)} · ${bill.currency}`}
+            value={en.setup.detailsEdit}
+            onClick={() => setDetailsOpen(true)}
           />
-
-          {suggestions.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-card-sub text-[13px] font-extrabold">
-                {en.setup.quickAdd}
-              </span>
-              {suggestions.map((f) => (
-                <button
-                  key={f.id}
-                  type="button"
-                  onClick={() => add(f.name, f.animal ?? animal)}
-                  aria-label={fill(en.setup.quickAddName, { name: f.name })}
-                  className="border-line bg-field flex h-10 items-center gap-1.5 rounded-full border-2 pr-3.5 pl-1.5 text-sm font-extrabold"
-                >
-                  <Critter kind={f.animal ?? animal} size={28} bg="#FFF6E9" />
-                  {f.name}
-                </button>
-              ))}
-            </div>
-          )}
         </section>
 
         <StickyActionBar>
           <PrimaryAction
             href="/bill/items"
-            disabled={bill.people.length === 0}
+            onNavigate={onNext}
+            disabled={count === 0 && !normalizeName(name)}
             disabledReason={en.setup.needPeople}
           >
             {en.setup.next}
           </PrimaryAction>
         </StickyActionBar>
 
-        <CurrencySheet
-          open={currencyOpen}
-          current={bill.currency}
-          onClose={() => setCurrencyOpen(false)}
-          onPick={(code) => {
-            setCurrencyOpen(false);
-            update((b) => changeCurrency(b, code));
-            void setSetting("lastCurrency", code).catch(() => undefined);
-          }}
-        />
+        {detailsOpen && (
+          <DetailsSheet
+            details={bill}
+            onClose={() => setDetailsOpen(false)}
+            onSave={({ title, date, currency }) => {
+              if (currency !== bill.currency)
+                void setSetting("lastCurrency", currency).catch(
+                  () => undefined,
+                );
+              update((b) => ({ ...changeCurrency(b, currency), title, date }));
+              setDetailsOpen(false);
+            }}
+          />
+        )}
 
         {editingPerson && (
           <PersonSheet
             key={editingPerson.id}
-            bill={bill}
-            personId={editingPerson.id}
+            name={editingPerson.name}
+            look={lookFor(editingPerson, bill.people.indexOf(editingPerson))}
+            payTo={bill.payTo?.[editingPerson.id] ?? []}
+            removeLabel={en.common.remove}
             onClose={() => setEditing(null)}
-            onSave={(raw, kind) => {
+            onSave={(raw, newLook) => {
               const r = renamePerson(bill, editingPerson.id, raw);
               if (!r.ok) return nameError(r, raw);
-              update(() => setPersonAnimal(r.bill, editingPerson.id, kind));
-              void remember(raw, kind);
+              update(() => setPersonLook(r.bill, editingPerson.id, newLook));
+              remember(raw, newLook);
               setEditing(null);
               return null;
             }}
+            onSavePay={(methods) =>
+              savePayTo(editingPerson.id, editingPerson.name, methods)
+            }
             onRemove={() => {
-              update((b) => removePerson(b, editingPerson.id));
+              setRemoving(editingPerson.id);
               setEditing(null);
+            }}
+          />
+        )}
+
+        {removingPerson && (
+          <ConfirmSheet
+            open
+            title={fill(en.setup.removeTitle, { name: removingPerson.name })}
+            message={
+              removeCount === 0
+                ? en.setup.removeBody
+                : removeCount === 1
+                  ? en.setup.removeItemOne
+                  : fill(en.setup.removeItemOther, { n: removeCount })
+            }
+            picture={
+              <Sitter {...look(removingPerson.id)} size={72} chair={false} />
+            }
+            keepLabel={fill(en.setup.keepPerson, { name: removingPerson.name })}
+            confirmLabel={en.common.remove}
+            onClose={() => setRemoving(null)}
+            onConfirm={() => {
+              update((b) => removePerson(b, removingPerson.id));
+              setRemoving(null);
             }}
           />
         )}
       </main>
     </Screen>
-  );
-}
-
-/** Rename, change the animal of, or remove one person (FR-3, FR-3b). */
-function PersonSheet({
-  bill,
-  personId,
-  onClose,
-  onSave,
-  onRemove,
-}: {
-  bill: StoredBill;
-  personId: string;
-  onClose: () => void;
-  onSave: (name: string, animal: AnimalKind) => string | null;
-  onRemove: () => void;
-}) {
-  const index = bill.people.findIndex((p) => p.id === personId);
-  const person = bill.people[index];
-  const [name, setName] = useState(person.name);
-  const [animal, setAnimal] = useState<AnimalKind>(animalFor(person, index));
-  const [error, setError] = useState<string | null>(null);
-  const [confirming, setConfirming] = useState(false);
-  const inputId = useId();
-  const count = assignmentCount(bill, personId);
-
-  if (confirming) {
-    return (
-      <ConfirmSheet
-        open
-        title={en.setup.removePerson}
-        message={
-          count > 0
-            ? fill(en.setup.removeConfirmItems, { name: person.name, n: count })
-            : fill(en.setup.removeConfirm, { name: person.name })
-        }
-        confirmLabel={en.common.remove}
-        onConfirm={onRemove}
-        onClose={onClose}
-      />
-    );
-  }
-
-  return (
-    <Sheet
-      open
-      onClose={onClose}
-      title={fill(en.setup.editPerson, { name: person.name })}
-    >
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          setError(onSave(name, animal));
-        }}
-        className="flex flex-col gap-3"
-      >
-        <label
-          htmlFor={inputId}
-          className="text-card-sub px-2 text-[13px] font-extrabold"
-        >
-          {en.setup.personName}
-        </label>
-        <input
-          id={inputId}
-          value={name}
-          onChange={(e) => {
-            setName(e.target.value);
-            setError(null);
-          }}
-          autoComplete="off"
-          aria-invalid={error ? true : undefined}
-          className="border-line bg-field h-12 rounded-full border-2 px-[18px] text-base font-bold outline-none focus:border-current"
-        />
-        {error && (
-          <p
-            role="alert"
-            className="text-bad-fg px-2 text-[13px] font-extrabold"
-          >
-            {error}
-          </p>
-        )}
-        <AnimalPicker
-          label={fill(en.setup.animalFor, { name: person.name })}
-          value={animal}
-          onChange={setAnimal}
-        />
-        <div className="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            onClick={() => setConfirming(true)}
-            className="bg-field text-bad-fg font-display h-12 rounded-full text-[17px] font-semibold"
-          >
-            {en.setup.removePerson}
-          </button>
-          <button
-            type="submit"
-            className="bg-card-fg text-card font-display h-12 rounded-full text-[17px] font-semibold"
-          >
-            {en.common.save}
-          </button>
-        </div>
-      </form>
-    </Sheet>
   );
 }

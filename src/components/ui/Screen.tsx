@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { screenCss, type ScreenKey } from "@/lib/theme";
 
 /**
- * One full-height screen in its own color (design Version 3, NFR-5). The
+ * One full-height screen in its own color (NFR-5). The
  * screen's light and dark variables are written once per screen as a hoisted
  * <style>, and apply to the whole page while the screen is shown.
  */

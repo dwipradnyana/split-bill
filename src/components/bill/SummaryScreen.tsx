@@ -3,25 +3,37 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { StickyActionBar } from "@/components/StickyActionBar";
-import { BillToucan } from "@/components/mascot/BillToucan";
+import { paidNotSentText } from "@/components/share/publishErrors";
+import { BillNote, ScreenNote, Title, TotalLine } from "@/components/ui/Parts";
 import { PrimaryAction } from "@/components/ui/PrimaryAction";
 import { Screen } from "@/components/ui/Screen";
 import { StepHeader } from "@/components/ui/StepHeader";
+import { smallSolid } from "@/components/ui/styles";
 import { en } from "@/i18n/en";
 import { fill } from "@/i18n/fill";
-import { animalFor, computeBill, prunePaid, togglePaid } from "@/lib/bill";
+import {
+  computeBill,
+  looksOf,
+  paidCount,
+  prunePaid,
+  settledAmount,
+  togglePaid,
+} from "@/lib/bill";
 import type { Item, Transfer } from "@/lib/calc";
+import { formatAmount } from "@/lib/money";
 import { updateOnServer } from "@/lib/publish/client";
 import { applyPublished, createLinkSync } from "@/lib/publish/linkSync";
-import { paidNotSentText } from "@/components/share/publishErrors";
-import { formatAmount } from "@/lib/money";
 import { useBill } from "./BillProvider";
-import { PersonCard, SettleSection } from "./PersonCard";
+import { balanceText, paidSoFarText } from "./notes";
+import { PersonCard, rewardFor, SettleSection } from "./PersonCard";
 
-const notice =
-  "bg-warn-bg text-warn-fg flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-[20px] px-3.5 py-3 text-sm leading-[1.4] font-extrabold";
+const fix = (href: string, label: string) => (
+  <Link href={href} className={smallSolid}>
+    {label}
+  </Link>
+);
 
-/** Summary (step 4, "Here's the damage!"): per-person cards and settlement (FR-19, FR-20). */
+/** Summary (step 4): who pays whom, then everyone's share (FR-19, FR-20). */
 export function SummaryScreen() {
   const { bill, update, latest } = useBill();
   const [notSent, setNotSent] = useState<string | null>(null);
@@ -36,19 +48,24 @@ export function SummaryScreen() {
     },
   });
   const result = computeBill(bill);
-  const money = (n: number) =>
-    `${bill.currency} ${formatAmount(n, bill.currency)}`;
+  const { settlement } = result;
+  const money = (n: number) => formatAmount(n, bill.currency);
+  const withCode = (n: number) => `${bill.currency} ${money(n)}`;
   const name = (id: string) =>
     bill.people.find((p) => p.id === id)?.name ?? "?";
-  const animal = (id: string) => {
-    const i = bill.people.findIndex((p) => p.id === id);
-    return animalFor(bill.people[i] ?? {}, Math.max(i, 0));
-  };
+  const look = looksOf(bill.people);
   const itemById = new Map<string, Item>(bill.items.map((i) => [i.id, i]));
   const unassigned = result.issues.some((i) => i.type === "unassignedItems");
   const payer = result.issues.find((i) => i.type === "payerMismatch");
-  const receipt = result.issues.some((i) => i.type === "receiptMismatch");
-  const held = unassigned || Boolean(payer) || receipt;
+  const receipt = result.issues.find((i) => i.type === "receiptMismatch");
+  // Without every item and payment there is nothing to say about who owes
+  // whom; a receipt that is a bit off only makes it provisional.
+  const unknown = unassigned || Boolean(payer);
+  const held = unknown || Boolean(receipt);
+  const settled =
+    !held &&
+    settlement.length > 0 &&
+    paidCount(bill.paid, settlement) === settlement.length;
 
   /** Marks a transfer paid and, for a published bill, updates the link. */
   function onTogglePaid(t: Transfer) {
@@ -59,99 +76,91 @@ export function SummaryScreen() {
 
   return (
     <Screen color="summary">
-      <main className="flex flex-1 flex-col gap-2.5 px-4 pt-[18px]">
+      <main className="flex flex-1 flex-col gap-3 px-4 pt-4">
         <StepHeader step={4} backHref="/bill/extras" />
 
-        <div className="flex items-center justify-between">
-          <div className="pl-1">
-            <h1 className="font-display text-[34px] leading-[1.02] font-bold">
-              {en.summary.titleTop}
-              <br />
-              {en.summary.titleBottom}
-            </h1>
-            <p className="text-sub mt-1.5 text-sm font-bold">
-              {en.summary.billTotal}{" "}
-              <b className="font-display text-fg text-xl">
-                {money(result.total)}
-              </b>
-            </p>
-          </div>
-          {held ? (
-            <BillToucan
-              pose="think"
-              size={124}
-              label="Bill the toucan thinking"
-            />
-          ) : (
-            <BillToucan
-              pose="party"
-              size={124}
-              label="Bill the toucan celebrating"
-            />
-          )}
-        </div>
+        <Title
+          title={
+            held
+              ? en.summary.titleHeld
+              : settled
+                ? en.summary.titleSettled
+                : en.summary.title
+          }
+          // While something needs fixing, Bill says so in the note below.
+          pose={held ? undefined : "party"}
+        >
+          <TotalLine
+            label={en.summary.billTotal}
+            amount={withCode(result.total)}
+          />
+        </Title>
 
         {unassigned && (
-          <p role="alert" className={notice}>
+          <BillNote action={fix("/bill/items", en.summary.fixItems)}>
             {en.summary.unassigned}
-            <Link href="/bill/items" className="underline">
-              {en.summary.fixItems}
-            </Link>
-          </p>
+          </BillNote>
         )}
-        {payer && payer.type === "payerMismatch" && (
-          <p className={notice}>
-            <span role="status">
-              {fill(
-                payer.difference < 0
-                  ? en.summary.paymentsShort
-                  : en.summary.paymentsOver,
-                { diff: money(Math.abs(payer.difference)) },
-              )}
-            </span>
-            <Link href="/bill/extras" className="underline">
-              {en.summary.fixPayments}
-            </Link>
-          </p>
+        {payer?.type === "payerMismatch" && !unassigned && (
+          <BillNote action={fix("/bill/extras", en.summary.fixPayments)}>
+            {fill(
+              payer.difference < 0
+                ? en.summary.paymentsShort
+                : en.summary.paymentsOver,
+              { diff: withCode(Math.abs(payer.difference)) },
+            )}
+          </BillNote>
         )}
-        {receipt && (
-          <p className={notice}>
-            <span role="status">{en.summary.receiptOff}</span>
-            <Link href="/bill/extras" className="underline">
-              {en.summary.fixExtras}
-            </Link>
-          </p>
+        {receipt?.type === "receiptMismatch" && !unknown && (
+          <BillNote action={fix("/bill/extras", en.summary.fixExtras)}>
+            {fill(en.summary.receiptOff, {
+              diff: withCode(Math.abs(receipt.difference)),
+            })}
+          </BillNote>
         )}
 
-        <ul className="flex flex-col gap-2.5">
-          {result.people.map((p) => (
+        {!unknown && (
+          <SettleSection
+            settlement={settlement}
+            name={name}
+            look={look}
+            money={withCode}
+            held={held}
+            paid={bill.paid}
+            onTogglePaid={onTogglePaid}
+          />
+        )}
+        {notSent && <ScreenNote>{notSent}</ScreenNote>}
+
+        <h2 className="font-display text-head mt-1 pl-1 font-semibold">
+          {en.summary.everyoneShare}
+        </h2>
+        <ul className="flex flex-col gap-2">
+          {result.people.map((p, i) => (
             <li key={p.personId}>
               <PersonCard
                 person={p}
                 name={name(p.personId)}
-                animal={animal(p.personId)}
+                look={look(p.personId)}
+                reward={rewardFor(p, settlement, held ? undefined : bill.paid)}
+                note={
+                  unknown
+                    ? paidSoFarText(p, money)
+                    : balanceText(
+                        p,
+                        money,
+                        held
+                          ? 0
+                          : settledAmount(bill.paid, settlement, p.personId),
+                      )
+                }
                 itemById={itemById}
                 money={money}
+                open={i === 0}
               />
             </li>
           ))}
         </ul>
-
-        <SettleSection
-          settlement={result.settlement}
-          name={name}
-          animal={animal}
-          money={money}
-          held={held}
-          emptyText={held ? en.summary.settleHeld : en.summary.settleEmpty}
-          paid={bill.paid}
-          onTogglePaid={held ? undefined : onTogglePaid}
-        />
-        {notSent && (
-          <p role="status" className={notice}>
-            {notSent}
-          </p>
-        )}
 
         <StickyActionBar>
           {unassigned ? (

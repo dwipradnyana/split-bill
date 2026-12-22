@@ -24,7 +24,7 @@ export function buildShareText(
   lines.push("", `Total: *${money(result.total)}*`);
 
   if (result.settlement.length > 0) {
-    lines.push("", "*Settle up*");
+    lines.push("", "*Who pays whom*");
     for (const t of result.settlement) {
       lines.push(`${name(t.from)} → ${name(t.to)}: ${money(t.amount)}`);
     }

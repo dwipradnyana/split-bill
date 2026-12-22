@@ -106,6 +106,24 @@ describe("snapshot", () => {
       expect(parsed?.people[0]).not.toHaveProperty("animal");
     }
   });
+  it("publishes what an animal wears and drops anything unknown (FR-3b)", () => {
+    const b = bill();
+    b.people = [
+      { id: "a", name: "Ayu", animal: "axolotl", wear: "phones" },
+      { id: "b", name: "Budi" },
+    ];
+    const s = toSnapshot(b);
+    expect(parseSnapshot(s)?.people).toEqual(b.people);
+    for (const bad of ["crown", "sword", 3]) {
+      const dirty = {
+        ...s,
+        people: [{ ...s.people[0], wear: bad }, s.people[1]],
+      } as unknown;
+      const person = parseSnapshot(dirty)?.people[0];
+      expect(person?.animal).toBe("axolotl");
+      expect(person).not.toHaveProperty("wear");
+    }
+  });
   it("accepts its own output and drops extra fields", () => {
     const s = toSnapshot(bill());
     const dirty = { ...s, owner: "me", bank: "123" } as unknown;

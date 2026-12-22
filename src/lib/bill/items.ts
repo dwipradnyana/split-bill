@@ -87,6 +87,44 @@ export function removeItem(bill: StoredBill, itemId: string): StoredBill {
   return { ...bill, items: bill.items.filter((i) => i.id !== itemId) };
 }
 
+/** What `removeItem` took away, kept so the delete can be undone. */
+export interface RemovedItem {
+  item: Item;
+  index: number;
+  /** Marks before the delete: it can change transfers and drop them. */
+  paid: StoredBill["paid"];
+}
+
+export function removedItem(
+  bill: StoredBill,
+  itemId: string,
+): RemovedItem | null {
+  const index = bill.items.findIndex((i) => i.id === itemId);
+  if (index < 0) return null;
+  return { item: bill.items[index], index, paid: bill.paid };
+}
+
+/**
+ * Puts a deleted item back in its place, for people still on the bill. Paid
+ * marks return too; `prunePaid` drops any that no longer fit.
+ */
+export function restoreItem(
+  bill: StoredBill,
+  removed: RemovedItem,
+): StoredBill {
+  const { item, index, paid } = removed;
+  if (bill.items.some((i) => i.id === item.id)) return bill;
+  return {
+    ...bill,
+    ...(paid ? { paid } : {}),
+    items: [
+      ...bill.items.slice(0, index),
+      { ...item, assignedTo: cleanAssignment(bill, item.assignedTo) },
+      ...bill.items.slice(index),
+    ],
+  };
+}
+
 /** Adds or removes one person on an item (FR-9). Order follows the people list. */
 export function toggleAssignment(
   bill: StoredBill,

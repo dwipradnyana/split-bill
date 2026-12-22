@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import {
   createContext,
   use,
@@ -10,6 +9,8 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { MessageScreen } from "@/components/ui/MessageScreen";
+import { PrimaryAction } from "@/components/ui/PrimaryAction";
 import { en } from "@/i18n/en";
 import { ensureAnimals, prunePaid, type StoredBill } from "@/lib/bill";
 import { getBill, getSetting, putBill } from "@/lib/storage/db";
@@ -90,19 +91,13 @@ export function BillProvider({ children }: { children: ReactNode }) {
   const getLatest = useCallback(() => latest.current, []);
 
   if (state.status === "loading") {
-    return <p className="p-6 font-bold">{en.common.loading}</p>;
+    return <p className="text-body p-6 font-medium">{en.common.loading}</p>;
   }
   if (state.status === "missing") {
     return (
-      <div className="flex flex-col items-start gap-4 p-6">
-        <p className="font-bold">{en.editor.noBill}</p>
-        <Link
-          href="/"
-          className="bg-btn-bg text-btn-fg font-display rounded-full px-5 py-3 font-semibold"
-        >
-          {en.editor.goHome}
-        </Link>
-      </div>
+      <MessageScreen pose="think" title={en.editor.noBill}>
+        <PrimaryAction href="/">{en.editor.goHome}</PrimaryAction>
+      </MessageScreen>
     );
   }
   return (
@@ -112,7 +107,7 @@ export function BillProvider({ children }: { children: ReactNode }) {
       {saveError && (
         <p
           role="alert"
-          className="bg-bad-bg text-bad-fg px-4 py-2 text-sm font-extrabold"
+          className="bg-bad-bg text-bad-fg text-detail px-4 py-2 font-semibold"
         >
           {en.errors.storage}
         </p>

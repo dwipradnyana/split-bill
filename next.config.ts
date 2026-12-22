@@ -17,6 +17,10 @@ const nextConfig: NextConfig = {
   // Dev only: lets a phone on the home Wi-Fi or a Cloudflare quick tunnel
   // load the dev server (e.g. to test sharing over HTTPS).
   allowedDevOrigins: ["192.168.1.4", "*.trycloudflare.com"],
+  // The old "How do you want to start?" screen is part of Home now.
+  async redirects() {
+    return [{ source: "/new", destination: "/", permanent: false }];
+  },
   async headers() {
     const common = [
       { key: "X-Content-Type-Options", value: "nosniff" },

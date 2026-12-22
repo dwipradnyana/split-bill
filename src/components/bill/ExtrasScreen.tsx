@@ -1,220 +1,243 @@
 "use client";
 
-import { useEffect, useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useState } from "react";
 import { StickyActionBar } from "@/components/StickyActionBar";
-import { BillToucan } from "@/components/mascot/BillToucan";
 import { Critter } from "@/components/mascot/Critter";
 import { Icon } from "@/components/ui/Icon";
+import {
+  Divider,
+  Note,
+  Segments,
+  SettingRow,
+  Title,
+  TotalLine,
+} from "@/components/ui/Parts";
 import { PrimaryAction } from "@/components/ui/PrimaryAction";
 import { Screen } from "@/components/ui/Screen";
 import { Sheet } from "@/components/ui/Sheet";
 import { StepHeader } from "@/components/ui/StepHeader";
+import { addButton, card, detailText, sheetMain } from "@/components/ui/styles";
 import { en } from "@/i18n/en";
 import { fill } from "@/i18n/fill";
 import {
-  animalFor,
   computeBill,
-  parseAdjustment,
+  looksOf,
   paySingle,
   removeCharge,
   removeDiscount,
   setPayerAmount,
-  setReceiptTotal,
   startSplitPayment,
   upsertCharge,
-  nameKey,
-  setPersonPayTo,
   upsertDiscount,
-  type Friend,
-  type PaymentMethod,
+  type Look,
   type StoredBill,
 } from "@/lib/bill";
-import type { AdjustmentValue, Charge, Discount } from "@/lib/calc";
-import { newId } from "@/lib/id";
+import type { BillResult, Person } from "@/lib/calc";
 import { formatAmount, parseAmount } from "@/lib/money";
-import { listFriends } from "@/lib/storage/db";
-import { saveFriend } from "@/lib/storage/pending";
+import { ChargeSheet, DiscountSheet } from "./AdjustmentSheet";
 import { useBill } from "./BillProvider";
-import { PaymentMethodsEditor } from "./PaymentMethodsEditor";
+import {
+  chargeName,
+  discountName,
+  inputText,
+  summaryText,
+  valueText,
+} from "./extrasText";
+import { FaceToggles } from "./FaceToggles";
+import { PaySheet, payToText } from "./PaySheet";
+import { ReceiptTotalSheet } from "./ReceiptTotalSheet";
+import { useFriends } from "./useFriends";
 
-function percentText(basisPoints: number): string {
-  return `${Number((basisPoints / 100).toFixed(2))}%`;
-}
-
-function valueText(value: AdjustmentValue, currency: string): string {
-  return value.kind === "percent"
-    ? percentText(value.basisPoints)
-    : `${currency} ${formatAmount(value.amount, currency)}`;
-}
-
-/** Plain number for an input, e.g. 5000 IDR → "5000", 1250 USD → "12.50". */
-function inputText(minor: number, currency: string): string {
-  return formatAmount(minor, currency, "en-US").replace(/,/g, "");
-}
-
-type Editing =
+type Kind = "charge" | "discount";
+type Open =
   | null
-  | { kind: "charge"; id: string | null }
-  | { kind: "discount"; id: string | null };
+  | { sheet: "list"; kind: Kind }
+  | { sheet: "edit"; kind: Kind; id: string | null }
+  | { sheet: "receipt" }
+  | { sheet: "pay"; personId: string };
 
-/** Extras & who paid (step 3): FR-13 – FR-18. */
+/** Who paid, plus tax, discounts and the receipt check (step 3): FR-13 – FR-18. */
 export function ExtrasScreen() {
   const { bill, update } = useBill();
-  const [editing, setEditing] = useState<Editing>(null);
+  const { savePayTo } = useFriends();
+  const [open, setOpen] = useState<Open>(null);
   const result = computeBill(bill);
-  const money = (n: number) =>
-    `${bill.currency} ${formatAmount(n, bill.currency)}`;
-  const hasTax = bill.charges.some((c) => c.type === "tax");
-  const hasService = bill.charges.some((c) => c.type === "service");
+  const money = (n: number) => formatAmount(n, bill.currency);
+  const close = () => setOpen(null);
+  const receipt = result.issues.find((i) => i.type === "receiptMismatch");
+  const off = receipt?.type === "receiptMismatch" ? receipt.difference : 0;
+  const capped = result.issues.some(
+    (i) => i.type === "discountExceedsSubtotal",
+  );
+  const paying =
+    open?.sheet === "pay"
+      ? bill.people.find((p) => p.id === open.personId)
+      : undefined;
 
-  const section =
-    "bg-card text-card-fg shadow-chunk flex flex-col gap-2 rounded-3xl p-3.5";
-  const h2 = "font-display text-lg font-semibold";
+  /** The list when there is one, else straight to adding the first. */
+  const openKind = (kind: Kind) => {
+    const list = kind === "charge" ? bill.charges : bill.discounts;
+    setOpen(
+      list.length > 0
+        ? { sheet: "list", kind }
+        : { sheet: "edit", kind, id: null },
+    );
+  };
+  /** Back to the list after a change, unless nothing is left in it. */
+  const afterChange = (kind: Kind, next: StoredBill) => {
+    update(() => next);
+    const list = kind === "charge" ? next.charges : next.discounts;
+    setOpen(list.length > 0 ? { sheet: "list", kind } : null);
+  };
 
   return (
     <Screen color="extras">
-      <main className="flex flex-1 flex-col gap-2.5 px-4 pt-[18px]">
+      <main className="flex flex-1 flex-col gap-3 px-4 pt-4">
         <StepHeader step={3} backHref="/bill/items" />
 
-        <div className="flex items-center justify-between">
-          <div className="pl-1">
-            <h1 className="font-display text-[32px] leading-[1.02] font-bold">
-              {en.extras.titleTop}
-              <br />
-              {en.extras.titleBottom}
-            </h1>
-            <p className="text-sub mt-1 text-sm font-bold" aria-live="polite">
-              {en.extras.total}{" "}
-              <b className="font-display text-fg text-xl">
-                {money(result.total)}
-              </b>
-            </p>
-          </div>
-          <BillToucan pose="receipt" size={104} />
-        </div>
-
-        <section className={section} aria-labelledby="charges-h">
-          <h2 id="charges-h" className={h2}>
-            {en.extras.charges}
-          </h2>
-          {bill.charges.length === 0 && (
-            <p className="text-card-sub text-sm font-bold">
-              {en.extras.noCharges}
-            </p>
-          )}
-          <ul className="flex flex-col gap-2">
-            {bill.charges.map((c) => (
-              <li key={c.id}>
-                <RowButton
-                  title={
-                    c.label ||
-                    (c.type === "tax" ? en.extras.tax : en.extras.service)
-                  }
-                  detail={valueText(c.value, bill.currency)}
-                  amount={
-                    result.chargeLines.find((l) => l.id === c.id)?.amount ?? 0
-                  }
-                  money={money}
-                  onClick={() => setEditing({ kind: "charge", id: c.id })}
-                />
-              </li>
-            ))}
-          </ul>
-          <AddButton
-            label={en.extras.addCharge}
-            onClick={() => setEditing({ kind: "charge", id: null })}
+        <Title title={en.extras.title} pose="receipt">
+          <TotalLine
+            label={en.extras.total}
+            amount={`${bill.currency} ${money(result.total)}`}
           />
-          {hasTax && hasService && (
-            <label className="flex min-h-12 items-center justify-between gap-3 pt-1 text-sm font-extrabold">
-              {en.extras.taxOnSubtotal}
-              <input
-                type="checkbox"
-                role="switch"
-                checked={bill.taxOnSubtotalOnly}
-                onChange={(e) =>
-                  update((b) => ({ ...b, taxOnSubtotalOnly: e.target.checked }))
-                }
-                className="toggle"
-              />
-            </label>
-          )}
-        </section>
+        </Title>
 
-        <section className={section} aria-labelledby="discounts-h">
-          <h2 id="discounts-h" className={h2}>
-            {en.extras.discounts}
-          </h2>
-          {bill.discounts.length === 0 && (
-            <p className="text-card-sub text-sm font-bold">
-              {en.extras.noDiscounts}
-            </p>
+        <PaidSection
+          bill={bill}
+          result={result}
+          onPayTo={(personId) => setOpen({ sheet: "pay", personId })}
+        />
+
+        <section className={`${card} px-4 py-1`}>
+          <SettingRow
+            title={en.extras.charges}
+            sub={summaryText(
+              bill.charges.map((c) => ({
+                name: chargeName(c),
+                value: c.value,
+              })),
+            )}
+            value={
+              bill.charges.length > 0
+                ? money(result.service + result.tax)
+                : en.extras.add
+            }
+            onClick={() => openKind("charge")}
+          />
+          <Divider />
+          <SettingRow
+            title={en.extras.discounts}
+            sub={summaryText(
+              bill.discounts.map((d) => ({
+                name: discountName(d),
+                value: d.value,
+              })),
+            )}
+            value={
+              bill.discounts.length > 0
+                ? `−${money(result.discount)}`
+                : en.extras.add
+            }
+            onClick={() => openKind("discount")}
+          />
+          {capped && (
+            <div className="pb-2">
+              <Note>{en.extras.discountCapped}</Note>
+            </div>
           )}
-          <ul className="flex flex-col gap-2">
-            {bill.discounts.map((d) => (
-              <li key={d.id}>
-                <RowButton
-                  title={d.label || en.extras.discount}
-                  detail={valueText(d.value, bill.currency)}
-                  amount={
-                    -(
-                      result.discountLines.find((l) => l.id === d.id)?.amount ??
-                      0
+          <Divider />
+          <SettingRow
+            title={en.extras.receiptTitle}
+            sub={
+              bill.receiptTotal == null
+                ? en.extras.receiptSub
+                : off === 0
+                  ? `✓ ${en.extras.receiptMatch}`
+                  : fill(
+                      off > 0
+                        ? en.extras.receiptLower
+                        : en.extras.receiptHigher,
+                      { diff: money(Math.abs(off)) },
                     )
-                  }
-                  money={money}
-                  onClick={() => setEditing({ kind: "discount", id: d.id })}
-                />
-              </li>
-            ))}
-          </ul>
-          <AddButton
-            label={en.extras.addDiscount}
-            onClick={() => setEditing({ kind: "discount", id: null })}
+            }
+            warn={off !== 0}
+            value={
+              bill.receiptTotal == null
+                ? en.extras.add
+                : money(bill.receiptTotal)
+            }
+            onClick={() => setOpen({ sheet: "receipt" })}
           />
-          {result.issues.some((i) => i.type === "discountExceedsSubtotal") && (
-            <p role="status" className="text-bad-fg text-[13px] font-extrabold">
-              {en.extras.discountCapped}
-            </p>
-          )}
         </section>
-
-        <ReceiptSection bill={bill} result={result} section={section} h2={h2} />
-
-        <PaidSection bill={bill} result={result} section={section} h2={h2} />
 
         <StickyActionBar>
           <PrimaryAction href="/bill/summary">{en.extras.next}</PrimaryAction>
         </StickyActionBar>
 
-        {editing?.kind === "charge" && (
+        {open?.sheet === "list" && (
+          <ListSheet
+            key={open.kind}
+            kind={open.kind}
+            bill={bill}
+            result={result}
+            capped={capped}
+            onClose={close}
+            onOpen={(id) => setOpen({ sheet: "edit", kind: open.kind, id })}
+          />
+        )}
+        {open?.sheet === "edit" && open.kind === "charge" && (
           <ChargeSheet
-            key={editing.id ?? "new"}
+            key={open.id ?? "new"}
             currency={bill.currency}
-            charge={bill.charges.find((c) => c.id === editing.id)}
-            onClose={() => setEditing(null)}
-            onSave={(c) => {
-              update((b) => upsertCharge(b, c));
-              setEditing(null);
+            start={bill.charges.find((c) => c.id === open.id)}
+            startType={
+              bill.charges.some((c) => c.type === "service") ? "tax" : "service"
+            }
+            preview={(c) => {
+              const lines = computeBill(upsertCharge(bill, c)).chargeLines;
+              const line = lines.find((l) => l.id === c.id);
+              return `${bill.currency} ${money(line?.amount ?? 0)}`;
             }}
-            onDelete={(id) => {
-              update((b) => removeCharge(b, id));
-              setEditing(null);
+            onClose={close}
+            onSave={(c) => afterChange("charge", upsertCharge(bill, c))}
+            onDelete={(id) => afterChange("charge", removeCharge(bill, id))}
+          />
+        )}
+        {open?.sheet === "edit" && open.kind === "discount" && (
+          <DiscountSheet
+            key={open.id ?? "new"}
+            currency={bill.currency}
+            start={bill.discounts.find((d) => d.id === open.id)}
+            preview={(d) => {
+              const lines = computeBill(upsertDiscount(bill, d)).discountLines;
+              const line = lines.find((l) => l.id === d.id);
+              return `${bill.currency} ${money(line?.amount ?? 0)}`;
+            }}
+            onClose={close}
+            onSave={(d) => afterChange("discount", upsertDiscount(bill, d))}
+            onDelete={(id) => afterChange("discount", removeDiscount(bill, id))}
+          />
+        )}
+        {open?.sheet === "receipt" && (
+          <ReceiptTotalSheet
+            bill={bill}
+            total={result.total}
+            onClose={close}
+            onSave={(receiptTotal) => {
+              update((b) => ({ ...b, receiptTotal }));
+              close();
             }}
           />
         )}
-        {editing?.kind === "discount" && (
-          <DiscountSheet
-            key={editing.id ?? "new"}
-            currency={bill.currency}
-            discount={bill.discounts.find((d) => d.id === editing.id)}
-            onClose={() => setEditing(null)}
-            onSave={(d) => {
-              update((b) => upsertDiscount(b, d));
-              setEditing(null);
-            }}
-            onDelete={(id) => {
-              update((b) => removeDiscount(b, id));
-              setEditing(null);
+        {paying && (
+          <PaySheet
+            key={paying.id}
+            name={paying.name}
+            value={bill.payTo?.[paying.id] ?? []}
+            onClose={close}
+            onSave={(methods) => {
+              savePayTo(paying.id, paying.name, methods);
+              close();
             }}
           />
         )}
@@ -223,119 +246,92 @@ export function ExtrasScreen() {
   );
 }
 
-function RowButton({
-  title,
-  detail,
-  amount,
-  money,
-  onClick,
-}: {
-  title: string;
-  detail: string;
-  amount: number;
-  money: (n: number) => string;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="bg-field flex min-h-12 w-full items-center justify-between gap-2 rounded-2xl px-3.5 py-2 text-left"
-    >
-      <span className="min-w-0 truncate font-extrabold">
-        {title} <span className="text-card-sub font-bold">· {detail}</span>
-      </span>
-      <span className="shrink-0 font-extrabold">
-        {amount < 0 ? `−${money(-amount)}` : money(amount)}
-      </span>
-    </button>
-  );
-}
-
-function AddButton({ label, onClick }: { label: string; onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="border-line flex min-h-11 items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed text-sm font-extrabold"
-    >
-      <Icon name="plus" size={16} strokeWidth={2.6} />
-      {label}
-    </button>
-  );
-}
-
-/** Optional printed total, compared with the app's total (FR-16). */
-function ReceiptSection({
+/** Every charge or discount on the bill, and the way to add another. */
+function ListSheet({
+  kind,
   bill,
   result,
-  section,
-  h2,
+  capped,
+  onClose,
+  onOpen,
 }: {
+  kind: Kind;
   bill: StoredBill;
-  result: ReturnType<typeof computeBill>;
-  section: string;
-  h2: string;
+  result: BillResult;
+  capped: boolean;
+  onClose: () => void;
+  onOpen: (id: string | null) => void;
 }) {
   const { update } = useBill();
-  const id = useId();
-  const [text, setText] = useState(
-    bill.receiptTotal == null
-      ? ""
-      : inputText(bill.receiptTotal, bill.currency),
-  );
-  const [invalid, setInvalid] = useState(false);
-  const mismatch = result.issues.find((i) => i.type === "receiptMismatch");
-  const diff = (n: number) =>
-    `${bill.currency} ${formatAmount(Math.abs(n), bill.currency)}`;
-
+  const isCharge = kind === "charge";
+  const money = (n: number) => formatAmount(n, bill.currency);
+  const lines = isCharge ? result.chargeLines : result.discountLines;
+  const amount = (id: string) => lines.find((l) => l.id === id)?.amount ?? 0;
+  const rows = isCharge
+    ? bill.charges.map((c) => ({
+        id: c.id,
+        name: chargeName(c),
+        sub: valueText(c.value),
+        amount: money(amount(c.id)),
+      }))
+    : bill.discounts.map((d) => ({
+        id: d.id,
+        name: discountName(d),
+        sub: valueText(d.value),
+        amount: `−${money(amount(d.id))}`,
+      }));
+  const hasBoth =
+    bill.charges.some((c) => c.type === "tax") &&
+    bill.charges.some((c) => c.type === "service");
   return (
-    <section className={section} aria-labelledby={`${id}-h`}>
-      <h2 id={`${id}-h`} className={h2}>
-        {en.extras.receiptTitle}
-      </h2>
-      <p className="text-card-sub text-[13px] font-bold">
-        {en.extras.receiptHint}
-      </p>
-      <label htmlFor={id} className="text-card-sub text-[13px] font-extrabold">
-        {fill(en.extras.receiptLabel, { currency: bill.currency })}
-      </label>
-      <input
-        id={id}
-        value={text}
-        inputMode="decimal"
-        autoComplete="off"
-        aria-invalid={invalid || undefined}
-        onChange={(e) => {
-          setText(e.target.value);
-          const next = setReceiptTotal(bill, e.target.value);
-          setInvalid(next === null);
-          if (next) update((b) => setReceiptTotal(b, e.target.value) ?? b);
-        }}
-        className="border-line bg-field h-[46px] rounded-[14px] border-2 px-3.5 text-base font-extrabold outline-none focus:border-current"
-      />
-      {invalid ? (
-        <p role="alert" className="text-bad-fg text-[13px] font-extrabold">
-          {en.extras.receiptInvalid}
-        </p>
-      ) : mismatch && mismatch.type === "receiptMismatch" ? (
-        <p
-          role="status"
-          className="bg-bad-bg text-bad-fg rounded-[14px] px-3 py-2 text-[13px] font-extrabold"
-        >
-          {fill(
-            mismatch.difference > 0
-              ? en.extras.receiptMismatchMore
-              : en.extras.receiptMismatchLess,
-            { diff: diff(mismatch.difference) },
-          )}
-        </p>
-      ) : bill.receiptTotal != null ? (
-        <p role="status" className="text-ok-fg text-[13px] font-extrabold">
-          ✓ {en.extras.receiptMatch}
-        </p>
-      ) : null}
-    </section>
+    <Sheet
+      open
+      onClose={onClose}
+      title={isCharge ? en.extras.charges : en.extras.discounts}
+    >
+      <ul className="border-line divide-line flex flex-col divide-y border-y">
+        {rows.map((r) => (
+          <li key={r.id}>
+            <SettingRow
+              title={r.name}
+              sub={r.sub}
+              value={r.amount}
+              onClick={() => onOpen(r.id)}
+            />
+          </li>
+        ))}
+      </ul>
+      {!isCharge && capped && <Note>{en.extras.discountCapped}</Note>}
+      <button type="button" onClick={() => onOpen(null)} className={addButton}>
+        <Icon name="plus" size={16} strokeWidth={2.6} />
+        {isCharge ? en.extras.addCharge : en.extras.addDiscount}
+      </button>
+      {isCharge && hasBoth && (
+        <label className="flex min-h-11 items-center justify-between gap-3">
+          <span className="flex flex-col">
+            <span className="text-body font-bold">
+              {en.extras.taxOnSubtotal}
+            </span>{" "}
+            <span className={detailText}>{en.extras.taxOnSubtotalHint}</span>
+          </span>
+          <input
+            type="checkbox"
+            role="switch"
+            checked={bill.taxOnSubtotalOnly}
+            onChange={(e) => {
+              const on = e.target.checked;
+              update((b) => ({ ...b, taxOnSubtotalOnly: on }));
+            }}
+            className="toggle shrink-0"
+          />
+        </label>
+      )}
+      <div className="flex">
+        <button type="button" onClick={onClose} className={sheetMain}>
+          {en.common.done}
+        </button>
+      </div>
+    </Sheet>
   );
 }
 
@@ -343,182 +339,168 @@ function ReceiptSection({
 function PaidSection({
   bill,
   result,
-  section,
-  h2,
+  onPayTo,
 }: {
   bill: StoredBill;
-  result: ReturnType<typeof computeBill>;
-  section: string;
-  h2: string;
+  result: BillResult;
+  onPayTo: (personId: string) => void;
 }) {
   const { update } = useBill();
-  const split = bill.payment.kind === "split";
+  // What is being typed, per person; everything else shows the saved amount.
+  const [typed, setTyped] = useState<Record<string, string>>({});
+  // The screen stays in memory after leaving it; the bill may change.
+  useEffect(() => () => setTyped({}), []);
+  const { currency, payment, people } = bill;
+  const look = looksOf(people);
+  const split = payment.kind === "split";
   const single =
-    bill.payment.kind === "single"
-      ? (bill.payment.personId ?? bill.people[0]?.id)
-      : undefined;
-  const mismatch = result.issues.find((i) => i.type === "payerMismatch");
-  const seg = (on: boolean) =>
-    `h-11 flex-1 rounded-full text-sm font-extrabold ${
-      on ? "bg-card-fg text-card" : "text-card-sub"
-    }`;
-  const chip = (on: boolean) =>
-    `flex h-[42px] items-center gap-1.5 rounded-full border-2 pr-3.5 pl-1.5 text-sm font-extrabold ${
-      on
-        ? "border-card-fg bg-card-fg text-card"
-        : "border-line bg-field text-card-fg"
-    }`;
-  const payerName = bill.people.find((p) => p.id === single)?.name ?? "";
-  const paidSum =
-    bill.payment.kind === "split"
-      ? bill.payment.payers.reduce((n, p) => n + p.amount, 0)
+    payment.kind === "single"
+      ? (payment.personId ?? people[0]?.id)
+      : payment.payers[0]?.personId;
+  const paidBy = (id: string) =>
+    payment.kind === "split"
+      ? (payment.payers.find((p) => p.personId === id)?.amount ?? 0)
       : 0;
-  const amount = (n: number) =>
-    `${bill.currency} ${formatAmount(n, bill.currency)}`;
+  const issue = result.issues.find((i) => i.type === "payerMismatch");
+  const off = issue?.type === "payerMismatch" ? issue.difference : 0;
+  // The first person without an amount may have paid what is missing.
+  const restBy = off < 0 ? people.find((p) => paidBy(p.id) === 0) : undefined;
+  const receivers = people.filter((p) =>
+    split ? paidBy(p.id) > 0 : p.id === single,
+  );
+
+  function type(id: string, raw: string) {
+    setTyped((t) => ({ ...t, [id]: raw }));
+    const amount = raw.trim() ? parseAmount(raw, currency) : 0;
+    if (amount !== null) update((b) => setPayerAmount(b, id, amount));
+  }
+
+  function fillRest(person: Person) {
+    setTyped((t) => ({ ...t, [person.id]: inputText(-off, currency) }));
+    update((b) => setPayerAmount(b, person.id, -off));
+  }
 
   return (
-    <section className={section} aria-labelledby="paid-h">
-      <h2 id="paid-h" className={h2}>
-        {en.extras.paidTitle}{" "}
-        <span className="text-card-sub font-sans text-[13px] font-bold">
-          {fill(en.extras.paidIn, { currency: bill.currency })}
-        </span>
-      </h2>
-      <div
-        className="bg-field flex rounded-full p-1"
-        role="group"
-        aria-label={en.extras.paidTitle}
-      >
-        <button
-          type="button"
-          aria-pressed={!split}
-          onClick={() =>
-            update((b) => paySingle(b, single ?? b.people[0]?.id ?? ""))
-          }
-          className={seg(!split)}
-        >
-          {en.extras.paidOne}
-        </button>
-        <button
-          type="button"
-          aria-pressed={split}
-          onClick={() => update((b) => startSplitPayment(b, result.total))}
-          className={seg(split)}
-        >
-          {en.extras.paidSeveral}
-        </button>
-      </div>
+    <section aria-label={en.extras.title} className={`${card} gap-3 p-4`}>
+      <Segments
+        label={en.extras.title}
+        options={[
+          { value: "one", label: en.extras.paidOne },
+          { value: "several", label: en.extras.paidSeveral },
+        ]}
+        value={split ? "several" : "one"}
+        onChange={(v) => {
+          if ((v === "several") === split) return;
+          setTyped({});
+          update((b) =>
+            v === "several"
+              ? startSplitPayment(b, result.total)
+              : paySingle(b, single ?? b.people[0]?.id ?? ""),
+          );
+        }}
+      />
 
-      {!split ? (
+      {split ? (
         <>
-          <div className="flex flex-wrap gap-1.5">
-            {bill.people.map((p, i) => (
-              <button
-                key={p.id}
-                type="button"
-                aria-pressed={p.id === single}
-                onClick={() => update((b) => paySingle(b, p.id))}
-                className={chip(p.id === single)}
-              >
-                <Critter kind={animalFor(p, i)} size={28} bg="#FFF6E9" />
-                {p.name}
-              </button>
-            ))}
+          <ul className="flex flex-col gap-2">
+            {people.map((p) => {
+              const paid = paidBy(p.id);
+              const text =
+                typed[p.id] ?? (paid > 0 ? inputText(paid, currency) : "");
+              return (
+                <PayerRow
+                  key={p.id}
+                  name={p.name}
+                  look={look(p.id)}
+                  pays={paid > 0}
+                  text={text}
+                  invalid={
+                    text.trim() !== "" && parseAmount(text, currency) === null
+                  }
+                  onType={(raw) => type(p.id, raw)}
+                />
+              );
+            })}
+          </ul>
+          <div role="status">
+            {off === 0 ? (
+              <Note kind="ok" role={undefined}>
+                ✓ {en.extras.paidOk}
+              </Note>
+            ) : (
+              <div className="bg-warn-bg text-warn-fg rounded-inner flex flex-wrap items-center justify-between gap-2 py-2 pr-2 pl-3">
+                <span className="text-detail font-semibold">
+                  {fill(off < 0 ? en.extras.paidLess : en.extras.paidMore, {
+                    diff: `${currency} ${formatAmount(Math.abs(off), currency)}`,
+                  })}
+                </span>
+                {restBy && (
+                  <button
+                    type="button"
+                    onClick={() => fillRest(restBy)}
+                    className="border-warn-fg text-detail min-h-11 max-w-full rounded-full border-2 px-3.5 font-semibold [overflow-wrap:anywhere]"
+                  >
+                    {fill(en.extras.paidRest, { name: restBy.name })}
+                  </button>
+                )}
+              </div>
+            )}
           </div>
-          {payerName && (
-            <p className="text-card-sub text-[13px] font-bold">
-              {fill(en.extras.paidOneNote, { name: payerName })}
-            </p>
-          )}
-          {single && <PayToEditors bill={bill} personIds={[single]} />}
         </>
       ) : (
-        <ul className="flex flex-col gap-2">
-          {bill.people.map((p, i) => (
-            <li key={p.id}>
-              <PayerRow
-                bill={bill}
-                personId={p.id}
-                name={p.name}
-                index={i}
-                onChange={(amount) =>
-                  update((b) => setPayerAmount(b, p.id, amount))
-                }
-              />
-            </li>
-          ))}
-        </ul>
-      )}
-      {split && (
-        <PayToEditors
-          bill={bill}
-          personIds={
-            bill.payment.kind === "split"
-              ? bill.payment.payers
-                  .filter((p) => p.amount > 0)
-                  .map((p) => p.personId)
-              : []
-          }
+        <FaceToggles
+          people={people}
+          look={look}
+          isOn={(id) => id === single}
+          onToggle={(id) => update((b) => paySingle(b, id))}
+          labelFor={(name) => fill(en.extras.paidWhole, { name })}
+          crownOn
         />
       )}
 
-      {split &&
-        (mismatch && mismatch.type === "payerMismatch" ? (
-          <p
-            role="status"
-            className="bg-warn-bg text-warn-fg rounded-[14px] px-3 py-2.5 text-[13px] font-extrabold"
-          >
-            {fill(
-              mismatch.difference < 0
-                ? en.extras.paidMismatchLess
-                : en.extras.paidMismatchMore,
-              {
-                paid: amount(paidSum),
-                total: amount(result.total),
-                diff: amount(Math.abs(mismatch.difference)),
-              },
-            )}
-          </p>
-        ) : (
-          <p role="status" className="text-ok-fg text-[13px] font-extrabold">
-            ✓ {en.extras.paidOk}
-          </p>
-        ))}
+      {receivers.length > 0 && (
+        <div className="-mb-2 flex flex-col">
+          {receivers.map((p) => (
+            <div key={p.id}>
+              <Divider />
+              <SettingRow
+                title={fill(en.pay.details, { name: p.name })}
+                sub={payToText(bill.payTo?.[p.id])}
+                value={bill.payTo?.[p.id] ? en.extras.edit : en.extras.add}
+                onClick={() => onPayTo(p.id)}
+              />
+            </div>
+          ))}
+        </div>
+      )}
     </section>
   );
 }
 
 function PayerRow({
-  bill,
-  personId,
   name,
-  index,
-  onChange,
+  look,
+  pays,
+  text,
+  invalid,
+  onType,
 }: {
-  bill: StoredBill;
-  personId: string;
   name: string;
-  index: number;
-  onChange: (amount: number) => void;
+  look: Look;
+  pays: boolean;
+  text: string;
+  invalid: boolean;
+  onType: (raw: string) => void;
 }) {
   const id = useId();
-  const paid =
-    bill.payment.kind === "split"
-      ? (bill.payment.payers.find((p) => p.personId === personId)?.amount ?? 0)
-      : 0;
-  const [text, setText] = useState(
-    paid > 0 ? inputText(paid, bill.currency) : "",
-  );
-  const [invalid, setInvalid] = useState(false);
   return (
-    <div className="flex items-center gap-2">
-      <Critter
-        kind={animalFor(bill.people[index] ?? {}, index)}
-        size={34}
-        bg="#FFF6E9"
-      />
-      <label htmlFor={id} className="min-w-0 flex-1 truncate font-extrabold">
-        {fill(en.extras.paidAmount, { name })}
+    <li className="flex items-center gap-3">
+      <Critter {...look} reward={pays ? "crown" : undefined} size={36} />
+      <label htmlFor={id} className="text-body min-w-0 flex-1 font-bold">
+        <span aria-hidden="true" className="block truncate">
+          {name}
+        </span>
+        <span className="sr-only">{fill(en.extras.paidAmount, { name })}</span>
       </label>
       <input
         id={id}
@@ -527,330 +509,9 @@ function PayerRow({
         autoComplete="off"
         placeholder="0"
         aria-invalid={invalid || undefined}
-        onChange={(e) => {
-          const raw = e.target.value;
-          setText(raw);
-          const amount = raw.trim() ? parseAmount(raw, bill.currency) : 0;
-          setInvalid(amount === null);
-          if (amount !== null) onChange(amount);
-        }}
-        className="border-line bg-field h-11 w-[120px] rounded-[14px] border-2 px-3 text-right text-base font-extrabold outline-none focus:border-current"
+        onChange={(e) => onType(e.target.value)}
+        className="border-line bg-field placeholder:text-card-sub text-body focus:border-card-fg aria-invalid:border-bad-fg h-11 w-[132px] shrink-0 rounded-full border-2 px-4 text-right font-medium outline-none"
       />
-    </div>
-  );
-}
-
-type SheetProps<T> = {
-  currency: string;
-  onClose: () => void;
-  onSave: (value: T) => void;
-  onDelete: (id: string) => void;
-};
-
-/** Shared fields: % or fixed amount, typed value. */
-function ValueFields({
-  currency,
-  mode,
-  setMode,
-  value,
-  setValue,
-  error,
-}: {
-  currency: string;
-  mode: "percent" | "fixed";
-  setMode: (m: "percent" | "fixed") => void;
-  value: string;
-  setValue: (v: string) => void;
-  error: boolean;
-}) {
-  const id = useId();
-  const chip = (on: boolean) =>
-    `h-11 flex-1 rounded-full px-4 text-sm font-extrabold ${
-      on ? "bg-card-fg text-card" : "bg-field text-card-fg"
-    }`;
-  return (
-    <>
-      <div className="flex gap-2" role="group">
-        <button
-          type="button"
-          aria-pressed={mode === "percent"}
-          onClick={() => setMode("percent")}
-          className={chip(mode === "percent")}
-        >
-          {en.extras.percent}
-        </button>
-        <button
-          type="button"
-          aria-pressed={mode === "fixed"}
-          onClick={() => setMode("fixed")}
-          className={chip(mode === "fixed")}
-        >
-          {en.extras.fixed}
-        </button>
-      </div>
-      <label
-        htmlFor={id}
-        className="text-card-sub px-2 text-[13px] font-extrabold"
-      >
-        {mode === "percent"
-          ? en.extras.valuePercent
-          : fill(en.extras.valueFixed, { currency })}
-      </label>
-      <input
-        id={id}
-        value={value}
-        inputMode="decimal"
-        autoComplete="off"
-        autoFocus
-        aria-invalid={error || undefined}
-        onChange={(e) => setValue(e.target.value)}
-        className="border-line bg-field h-12 rounded-full border-2 px-[18px] text-base font-bold outline-none focus:border-current"
-      />
-      {error && (
-        <p role="alert" className="text-bad-fg px-2 text-[13px] font-extrabold">
-          {en.extras.errValue}
-        </p>
-      )}
-    </>
-  );
-}
-
-function initialValue(
-  v: AdjustmentValue | undefined,
-  currency: string,
-): { mode: "percent" | "fixed"; text: string } {
-  if (!v) return { mode: "percent", text: "" };
-  return v.kind === "percent"
-    ? { mode: "percent", text: String(v.basisPoints / 100) }
-    : { mode: "fixed", text: inputText(v.amount, currency) };
-}
-
-function Actions({ onDelete }: { onDelete?: () => void }) {
-  return (
-    <div className={`grid gap-2 ${onDelete ? "grid-cols-2" : ""}`}>
-      {onDelete && (
-        <button
-          type="button"
-          onClick={onDelete}
-          className="bg-field text-bad-fg font-display h-12 rounded-full text-[17px] font-semibold"
-        >
-          {en.extras.delete}
-        </button>
-      )}
-      <button
-        type="submit"
-        className="bg-card-fg text-card font-display h-12 rounded-full text-[17px] font-semibold"
-      >
-        {en.common.save}
-      </button>
-    </div>
-  );
-}
-
-function ChargeSheet({
-  currency,
-  charge,
-  onClose,
-  onSave,
-  onDelete,
-}: SheetProps<Charge> & { charge?: Charge }) {
-  const init = initialValue(charge?.value, currency);
-  const [type, setType] = useState<Charge["type"]>(charge?.type ?? "service");
-  const [label, setLabel] = useState(charge?.label ?? "");
-  const [mode, setMode] = useState(init.mode);
-  const [text, setText] = useState(init.text);
-  const [error, setError] = useState(false);
-  const labelId = useId();
-
-  function submit(e: FormEvent) {
-    e.preventDefault();
-    const value = parseAdjustment({ mode, value: text }, currency);
-    if (!value) return setError(true);
-    onSave({ id: charge?.id ?? newId(), type, label, value });
-  }
-  const chip = (on: boolean) =>
-    `h-11 flex-1 rounded-full px-4 text-sm font-extrabold ${
-      on ? "bg-card-fg text-card" : "bg-field text-card-fg"
-    }`;
-
-  return (
-    <Sheet
-      open
-      onClose={onClose}
-      title={charge ? en.extras.editCharge : en.extras.addCharge}
-    >
-      <form onSubmit={submit} className="flex flex-col gap-3">
-        <div className="flex gap-2" role="group" aria-label={en.extras.type}>
-          {(["service", "tax"] as const).map((t) => (
-            <button
-              key={t}
-              type="button"
-              aria-pressed={type === t}
-              onClick={() => setType(t)}
-              className={chip(type === t)}
-            >
-              {t === "tax" ? en.extras.tax : en.extras.service}
-            </button>
-          ))}
-        </div>
-        <label
-          htmlFor={labelId}
-          className="text-card-sub px-2 text-[13px] font-extrabold"
-        >
-          {en.extras.label}
-        </label>
-        <input
-          id={labelId}
-          value={label}
-          placeholder={en.extras.labelHint}
-          autoComplete="off"
-          onChange={(e) => setLabel(e.target.value)}
-          className="border-line bg-field h-12 rounded-full border-2 px-[18px] text-base font-bold outline-none focus:border-current"
-        />
-        <ValueFields
-          currency={currency}
-          mode={mode}
-          setMode={(m) => {
-            setMode(m);
-            setError(false);
-          }}
-          value={text}
-          setValue={(v) => {
-            setText(v);
-            setError(false);
-          }}
-          error={error}
-        />
-        <Actions onDelete={charge ? () => onDelete(charge.id) : undefined} />
-      </form>
-    </Sheet>
-  );
-}
-
-function DiscountSheet({
-  currency,
-  discount,
-  onClose,
-  onSave,
-  onDelete,
-}: SheetProps<Discount> & { discount?: Discount }) {
-  const init = initialValue(discount?.value, currency);
-  const [label, setLabel] = useState(discount?.label ?? "");
-  const [mode, setMode] = useState(init.mode);
-  const [text, setText] = useState(init.text);
-  const [equal, setEqual] = useState(discount?.split === "equal");
-  const [error, setError] = useState(false);
-  const labelId = useId();
-
-  function submit(e: FormEvent) {
-    e.preventDefault();
-    const value = parseAdjustment({ mode, value: text }, currency);
-    if (!value) return setError(true);
-    onSave({
-      id: discount?.id ?? newId(),
-      label,
-      value,
-      split: equal ? "equal" : "proportional",
-    });
-  }
-
-  return (
-    <Sheet
-      open
-      onClose={onClose}
-      title={discount ? en.extras.editDiscount : en.extras.addDiscount}
-    >
-      <form onSubmit={submit} className="flex flex-col gap-3">
-        <label
-          htmlFor={labelId}
-          className="text-card-sub px-2 text-[13px] font-extrabold"
-        >
-          {en.extras.label}
-        </label>
-        <input
-          id={labelId}
-          value={label}
-          placeholder={en.extras.labelHint}
-          autoComplete="off"
-          onChange={(e) => setLabel(e.target.value)}
-          className="border-line bg-field h-12 rounded-full border-2 px-[18px] text-base font-bold outline-none focus:border-current"
-        />
-        <ValueFields
-          currency={currency}
-          mode={mode}
-          setMode={(m) => {
-            setMode(m);
-            setError(false);
-          }}
-          value={text}
-          setValue={(v) => {
-            setText(v);
-            setError(false);
-          }}
-          error={error}
-        />
-        {mode === "fixed" && (
-          <label className="flex min-h-11 items-center gap-3 text-sm font-extrabold">
-            <input
-              type="checkbox"
-              checked={equal}
-              onChange={(e) => setEqual(e.target.checked)}
-              className="size-6 accent-[var(--card-fg)]"
-            />
-            {en.extras.splitEqual}
-          </label>
-        )}
-        <Actions
-          onDelete={discount ? () => onDelete(discount.id) : undefined}
-        />
-      </form>
-    </Sheet>
-  );
-}
-
-/**
- * Payment details for the people who paid (payment-info design). A change is
- * saved on the bill and on the saved friend, so the next bill has it too.
- */
-function PayToEditors({
-  bill,
-  personIds,
-}: {
-  bill: StoredBill;
-  personIds: string[];
-}) {
-  const { update } = useBill();
-  const [friends, setFriends] = useState<Friend[]>([]);
-  useEffect(() => {
-    listFriends().then(setFriends, () => setFriends([]));
-  }, []);
-
-  function change(personId: string, name: string, methods: PaymentMethod[]) {
-    update((b) => setPersonPayTo(b, personId, methods));
-    const friend = friends.find((f) => nameKey(f.name) === nameKey(name));
-    if (!friend) return;
-    const saved: Friend = { ...friend, payTo: methods };
-    if (methods.length === 0) delete saved.payTo;
-    setFriends((fs) => fs.map((f) => (f.id === saved.id ? saved : f)));
-    void saveFriend(saved).catch(() => undefined);
-  }
-
-  if (personIds.length === 0) return null;
-  return (
-    <div className="flex flex-col gap-3">
-      {personIds.map((id) => {
-        const person = bill.people.find((p) => p.id === id);
-        if (!person) return null;
-        return (
-          <PaymentMethodsEditor
-            key={id}
-            label={fill(en.pay.details, { name: person.name })}
-            value={bill.payTo?.[id] ?? []}
-            onChange={(m) => change(id, person.name, m)}
-          />
-        );
-      })}
-      <p className="text-card-sub text-[13px] font-bold">{en.pay.note}</p>
-    </div>
+    </li>
   );
 }

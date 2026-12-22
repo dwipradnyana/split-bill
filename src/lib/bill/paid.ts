@@ -50,6 +50,18 @@ export function prunePaid(bill: StoredBill): StoredBill {
   return kept.length === bill.paid.length ? bill : withPaid(bill, kept);
 }
 
+/** How much of a person's transfers, in or out, is marked paid. */
+export function settledAmount(
+  paid: readonly PaidMark[] | undefined,
+  settlement: readonly Transfer[],
+  personId: string,
+): number {
+  return settlement
+    .filter((t) => t.from === personId || t.to === personId)
+    .filter((t) => isPaid(paid, t))
+    .reduce((sum, t) => sum + t.amount, 0);
+}
+
 /** How many transfers in the settlement are marked paid. */
 export function paidCount(
   paid: readonly PaidMark[] | undefined,

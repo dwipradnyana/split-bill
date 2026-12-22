@@ -2,10 +2,19 @@
 
 import { useMemo, useState } from "react";
 import { useBill } from "@/components/bill/BillProvider";
+import { BillToucan } from "@/components/mascot/BillToucan";
+import { Note } from "@/components/ui/Parts";
 import { ConfirmSheet } from "@/components/ui/Sheet";
+import {
+  card,
+  detailText,
+  smallButton,
+  smallDanger,
+  smallSolid,
+} from "@/components/ui/styles";
 import { en } from "@/i18n/en";
 import { fill } from "@/i18n/fill";
-import { formatBillDate, toIsoDate } from "@/lib/bill";
+import { formatDay } from "@/lib/bill";
 import {
   contentHash,
   expiresSoon,
@@ -15,31 +24,25 @@ import {
   type PublishError,
 } from "@/lib/publish/client";
 import { toSnapshot } from "@/lib/publish/snapshot";
-import { publishErrorText as errorText } from "./publishErrors";
-
-function formatDay(ms: number): string {
-  const d = new Date(ms);
-  return formatBillDate(
-    toIsoDate(new Date(d.getFullYear(), d.getMonth(), d.getDate())),
-  );
-}
+import { publishErrorText } from "./publishErrors";
 
 /**
- * Create, update, extend and remove the read-only view link (FR-26 – FR-31a).
+ * Create, update, extend and remove the read-only bill link (FR-26 – FR-31a).
  * The owner token stays on this device inside the saved bill (FR-38).
  */
 export function PublishPanel({
   link,
   onCopyLink,
+  onDone,
 }: {
   link: string | null;
   onCopyLink: () => void;
+  /** Says what worked; problems stay in the panel until the next try. */
+  onDone: (message: string) => void;
 }) {
   const { bill, update } = useBill();
   const [busy, setBusy] = useState<"create" | "update" | "remove" | null>(null);
-  const [message, setMessage] = useState<{ text: string; bad: boolean } | null>(
-    null,
-  );
+  const [error, setError] = useState<PublishError | null>(null);
   const [confirming, setConfirming] = useState(false);
   // Read once on load: the expiry warning is in days, not seconds.
   const [now] = useState(() => Date.now());
@@ -48,145 +51,117 @@ export function PublishPanel({
   const changed = info ? contentHash(snapshot) !== info.contentHash : false;
   const soon = info ? expiresSoon(info, now) : false;
 
-  const fail = (error: PublishError) =>
-    setMessage({ text: errorText[error], bad: true });
-
   async function create() {
     setBusy("create");
-    setMessage(null);
+    setError(null);
     const r = await publishOnServer(snapshot);
     setBusy(null);
-    if (!r.ok) return fail(r.error);
+    if (!r.ok) return setError(r.error);
     update((b) => ({ ...b, published: r.value }));
   }
 
+  /** Sends the latest bill; that also keeps the link for 90 more days. */
   async function refresh() {
     if (!info) return;
     setBusy("update");
-    setMessage(null);
+    setError(null);
     const r = await updateOnServer(info, snapshot);
     setBusy(null);
-    if (!r.ok) return fail(r.error);
+    if (!r.ok) return setError(r.error);
     update((b) => ({ ...b, published: r.value }));
-    setMessage({ text: en.publish.updated, bad: false });
+    onDone(changed ? en.publish.updated : en.publish.extended);
   }
 
   async function remove() {
     if (!info) return;
     setConfirming(false);
     setBusy("remove");
-    setMessage(null);
+    setError(null);
     const r = await unpublishOnServer(info);
     setBusy(null);
     // Already gone on the server counts as removed.
-    if (!r.ok && r.error !== "gone") return fail(r.error);
+    if (!r.ok && r.error !== "gone") return setError(r.error);
     update((b) => ({ ...b, published: undefined }));
-    setMessage({ text: en.publish.unpublished, bad: false });
+    onDone(en.publish.unpublished);
   }
 
-  const btn =
-    "font-display flex h-[52px] w-full items-center justify-center rounded-full text-[17px] font-semibold disabled:opacity-60";
-  const small =
-    "h-11 rounded-full border-2 text-[13px] font-extrabold disabled:opacity-60";
+  const h2 = "font-display text-head font-semibold";
 
   return (
-    <section
-      aria-labelledby="publish-h"
-      className="bg-card text-card-fg shadow-chunk flex flex-col gap-2.5 rounded-[26px] p-4"
-    >
+    <section aria-labelledby="publish-h" className={`${card} gap-3 p-4`}>
       {!info || !link ? (
         <>
-          <h2
-            id="publish-h"
-            className="font-display flex flex-wrap items-baseline gap-2 text-xl font-semibold"
-          >
-            <span className="sr-only">{en.publish.title}: </span>
-            {en.publish.wantTitle}
-            <span className="text-card-sub font-sans text-[13px] font-extrabold">
-              {en.publish.optional}
-            </span>
-          </h2>
-          <p className="text-card-sub text-[13px] leading-[1.45] font-bold">
-            {en.publish.intro}
-          </p>
+          <div className="flex flex-col gap-1">
+            <h2 id="publish-h" className={h2}>
+              <span className="sr-only">{en.publish.title}: </span>
+              {en.publish.wantTitle}
+            </h2>
+            <p className={detailText}>{en.publish.intro}</p>
+          </div>
           <button
             type="button"
             onClick={create}
             disabled={busy !== null}
-            className={`${btn} border-card-fg border-2`}
+            className={smallButton}
           >
             {busy === "create" ? en.publish.creating : en.publish.create}
           </button>
         </>
       ) : (
         <>
-          {changed && (
-            <p
-              role="status"
-              className="bg-warn-bg text-warn-fg rounded-[14px] px-3 py-2.5 text-[13px] font-extrabold"
-            >
-              {en.publish.changed}
-            </p>
-          )}
-          <h2 id="publish-h" className="font-display text-xl font-semibold">
-            {en.publish.title}
-          </h2>
-          <div className="bg-field flex h-[52px] items-center gap-2 rounded-full pr-1.5 pl-4">
-            <span className="min-w-0 flex-1 truncate text-[15px] font-extrabold">
-              {link}
-            </span>
-            <button
-              type="button"
-              onClick={onCopyLink}
-              className="bg-card-fg text-card font-display h-10 shrink-0 rounded-full px-3.5 text-[15px] font-semibold"
-            >
-              {en.publish.copyLink}
-            </button>
-          </div>
-          <p className="text-card-sub text-[13px] font-bold">
-            {changed
-              ? fill(en.publish.metaChanged, {
-                  updated: formatDay(info.updatedAt),
-                  date: formatDay(info.expiresAt),
-                })
-              : fill(en.publish.metaLive, { date: formatDay(info.expiresAt) })}
-          </p>
-          {soon && (
-            <p
-              role="status"
-              className="bg-warn-bg text-warn-fg rounded-[14px] px-3 py-2.5 text-[13px] font-extrabold"
-            >
-              {fill(en.publish.expiresSoon, {
+          <div className="flex flex-col">
+            <h2 id="publish-h" className={h2}>
+              {en.publish.title}
+            </h2>
+            <p className={detailText}>
+              {fill(changed ? en.publish.metaChanged : en.publish.metaLive, {
+                updated: formatDay(info.updatedAt),
                 date: formatDay(info.expiresAt),
               })}
             </p>
+          </div>
+          {changed ? (
+            <Note>{en.publish.changed}</Note>
+          ) : (
+            soon && (
+              <Note>
+                {fill(en.publish.expiresSoon, {
+                  date: formatDay(info.expiresAt),
+                })}
+              </Note>
+            )
           )}
-          <div className="grid grid-cols-3 gap-1.5">
+          <div className="bg-field flex h-[52px] items-center gap-2 rounded-full pr-1 pl-4">
+            <span className="text-detail min-w-0 flex-1 truncate font-semibold">
+              {link.replace(/^https?:\/\//, "")}
+            </span>
             <button
               type="button"
-              onClick={refresh}
-              disabled={busy !== null || !changed}
-              className={`${small} ${
-                changed
-                  ? "border-card-fg bg-card-fg text-card"
-                  : "border-line text-card-fg"
-              }`}
+              aria-label={en.publish.copyLink}
+              onClick={onCopyLink}
+              className={`${smallSolid} shrink-0`}
             >
-              {busy === "update" ? en.publish.updating : en.publish.update}
+              {en.publish.copy}
             </button>
+          </div>
+          <div className="flex flex-wrap justify-between gap-2">
             <button
               type="button"
               onClick={refresh}
               disabled={busy !== null}
-              className={`${small} border-line text-card-fg`}
+              className={changed ? smallSolid : smallButton}
             >
-              {en.publish.extend}
+              {busy === "update"
+                ? en.publish.updating
+                : changed
+                  ? en.publish.update
+                  : en.publish.extend}
             </button>
             <button
               type="button"
               onClick={() => setConfirming(true)}
               disabled={busy !== null}
-              className={`${small} border-line text-bad-fg`}
+              className={smallDanger}
             >
               {en.publish.unpublish}
             </button>
@@ -194,21 +169,24 @@ export function PublishPanel({
         </>
       )}
 
-      <p
-        role={message?.bad ? "alert" : "status"}
-        className={`text-[13px] font-extrabold empty:hidden ${message?.bad ? "text-bad-fg" : "text-card-sub"}`}
-      >
-        {message?.text}
-      </p>
+      {error && (
+        <Note kind="bad" role="alert">
+          {publishErrorText[error]}
+        </Note>
+      )}
 
-      <ConfirmSheet
-        open={confirming}
-        title={en.publish.unpublish}
-        message={en.publish.unpublishConfirm}
-        confirmLabel={en.publish.unpublish}
-        onConfirm={remove}
-        onClose={() => setConfirming(false)}
-      />
+      {confirming && (
+        <ConfirmSheet
+          open
+          title={en.publish.unpublishTitle}
+          message={en.publish.unpublishConfirm}
+          picture={<BillToucan pose="sleep" size={72} className="shrink-0" />}
+          keepLabel={en.publish.keep}
+          confirmLabel={en.publish.unpublishYes}
+          onConfirm={remove}
+          onClose={() => setConfirming(false)}
+        />
+      )}
     </section>
   );
 }

@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { computeBill } from "./compute";
 import { createBill, duplicateBill, type StoredBill } from "./model";
-import { isPaid, paidCount, prunePaid, togglePaid } from "./paid";
+import {
+  isPaid,
+  paidCount,
+  prunePaid,
+  settledAmount,
+  togglePaid,
+} from "./paid";
 
 /** Ayu paid 60.000; Budi owes 20.000, Citra owes 30.000. */
 function bill(): StoredBill {
@@ -94,5 +100,16 @@ describe("paid marks (payment-info design)", () => {
     const copy = duplicateBill(b, "y", 2);
     expect(copy.paid).toBeUndefined();
     expect(copy.payTo).toEqual(b.payTo);
+  });
+});
+
+describe("settledAmount", () => {
+  it("adds up marked transfers for the payer and the receiver", () => {
+    const b = togglePaid(bill(), { from: "b", to: "a", amount: 20000 });
+    const all = transfers(b);
+    expect(settledAmount(b.paid, all, "b")).toBe(20000);
+    expect(settledAmount(b.paid, all, "a")).toBe(20000);
+    expect(settledAmount(b.paid, all, "c")).toBe(0);
+    expect(settledAmount(undefined, all, "b")).toBe(0);
   });
 });

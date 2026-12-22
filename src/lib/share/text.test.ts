@@ -49,7 +49,7 @@ describe("buildShareText", () => {
         "",
         "Total: *IDR 50,000*",
         "",
-        "*Settle up*",
+        "*Who pays whom*",
         "Budi → Ayu: IDR 10,000",
       ].join("\n"),
     );

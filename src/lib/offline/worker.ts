@@ -16,7 +16,6 @@
 /** Every screen of the app that works without a server. */
 export const APP_PAGES: readonly string[] = [
   "/",
-  "/new",
   "/friends",
   "/bill/setup",
   "/bill/items",

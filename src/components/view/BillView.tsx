@@ -1,16 +1,23 @@
-import { PersonCard, SettleSection } from "@/components/bill/PersonCard";
-import { BillToucan } from "@/components/mascot/BillToucan";
+import { payersText, payText } from "@/components/bill/notes";
+import { PersonCard, rewardFor } from "@/components/bill/PersonCard";
+import { AmountRow, ScreenNote, Title } from "@/components/ui/Parts";
 import { Screen } from "@/components/ui/Screen";
+import { HeaderPill } from "@/components/ui/StepHeader";
+import { card } from "@/components/ui/styles";
 import { en } from "@/i18n/en";
-import { fill, people } from "@/i18n/fill";
-import { animalFor, displayTitle, formatBillDate, toIsoDate } from "@/lib/bill";
+import { fill } from "@/i18n/fill";
+import {
+  displayTitle,
+  formatBillDate,
+  isPaid,
+  looksOf,
+  toIsoDate,
+} from "@/lib/bill";
 import { calculateBill, type Item } from "@/lib/calc";
 import { formatAmount } from "@/lib/money";
 import { snapshotToBill } from "@/lib/publish/snapshot";
 import type { Snapshot } from "@/lib/publish/types";
-import { amountText } from "@/lib/share/copy";
-import { CopyButton } from "./CopyButton";
-import { PayToSection } from "./PayToSection";
+import { PayBlock } from "./PayBlock";
 
 const LOCALE = "en-US";
 
@@ -23,8 +30,9 @@ function formatDay(ms: number): string {
 }
 
 /**
- * Read-only bill page content (FR-27, FR-28): same figures as the image, with
- * each person's section expandable. No editing controls, no scripts needed.
+ * Read-only bill page content (FR-27, FR-28): same figures as the image. A
+ * friend taps their own name to see what they had, how much to pay and where.
+ * No editing controls, no scripts needed.
  */
 export function BillView({
   slug,
@@ -39,121 +47,127 @@ export function BillView({
 }) {
   const bill = snapshotToBill(snapshot, slug);
   const result = calculateBill(bill);
-  const money = (n: number) =>
-    `${bill.currency} ${formatAmount(n, bill.currency, LOCALE)}`;
-  const index = (id: string) => bill.people.findIndex((p) => p.id === id);
-  const name = (id: string) => bill.people[index(id)]?.name ?? "?";
-  const animal = (id: string) =>
-    animalFor(bill.people[index(id)] ?? {}, Math.max(index(id), 0));
+  const { settlement } = result;
+  const money = (n: number) => formatAmount(n, bill.currency, LOCALE);
+  const withCode = (n: number) => `${bill.currency} ${money(n)}`;
+  const name = (id: string) =>
+    bill.people.find((p) => p.id === id)?.name ?? "?";
+  const look = looksOf(bill.people);
   const itemById = new Map<string, Item>(bill.items.map((i) => [i.id, i]));
   // Same rule as the owner's Summary: not final while payments or the
-  // receipt total don't match.
+  // receipt total don't match, so nobody is told to pay yet.
+  const paymentsOff = result.issues.some((i) => i.type === "payerMismatch");
   const receiptOff = result.issues.some((i) => i.type === "receiptMismatch");
-  const held =
-    receiptOff || result.issues.some((i) => i.type === "payerMismatch");
-  const total = (label: string, value: number, strong = false) =>
-    value === 0 && !strong ? null : (
-      <div
-        className={`flex justify-between gap-3 ${strong ? "font-extrabold" : ""}`}
-      >
-        <span>{label}</span>
-        <span>{money(value)}</span>
-      </div>
-    );
+  const held = paymentsOff || receiptOff;
+  const methods = (id: string) =>
+    snapshot.payTo?.find((e) => e.personId === id)?.methods ?? [];
 
   return (
     <Screen color="view">
-      <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-3 px-4 pt-[18px] pb-6">
-        <div className="flex items-center justify-between">
-          <span className="bg-glass inline-flex h-8 items-center rounded-full px-3.5 text-[13px] font-extrabold">
-            {en.view.viewOnly}
-          </span>
-          <span className="font-display text-lg font-bold">
+      <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-3 px-4 pt-4">
+        <header className="flex items-center justify-between">
+          <span className="font-display text-head font-semibold">
             {en.home.wordmark}
           </span>
-        </div>
-
-        <header className="flex items-center justify-between gap-1">
-          <div className="min-w-0 pl-1">
-            <p className="text-sub text-[13px] font-bold">
-              {fill(en.view.meta, {
-                date: formatBillDate(bill.date),
-                n: people(bill.people.length),
-              })}
-            </p>
-            <h1 className="font-display mt-0.5 mb-1 text-[30px] leading-[1.05] font-bold [overflow-wrap:anywhere]">
-              {displayTitle(bill)}
-            </h1>
-            <p className="font-display text-[26px] font-bold">
-              {money(result.total)}
-            </p>
-          </div>
-          <BillToucan pose="wave" size={120} />
+          <HeaderPill>{en.view.viewOnly}</HeaderPill>
         </header>
 
-        {receiptOff && (
-          <p className="bg-warn-bg text-warn-fg rounded-[20px] px-3.5 py-3 text-sm leading-[1.4] font-extrabold">
-            {en.view.receiptOff}
+        <Title title={displayTitle(bill)} pose={held ? "think" : "wave"}>
+          <p className="font-display text-amount font-semibold">
+            {withCode(result.total)}
           </p>
+          <p className="text-detail font-medium [overflow-wrap:anywhere]">
+            {fill(en.view.meta, {
+              date: formatBillDate(bill.date),
+              who: payersText(bill.payers, name, bill.people.length, held),
+            })}
+          </p>
+        </Title>
+
+        {held && (
+          <ScreenNote>
+            {paymentsOff ? en.view.notFinal : en.view.receiptOff}
+          </ScreenNote>
         )}
 
-        <p className="mx-1 text-sm font-extrabold">{en.view.findYourName}</p>
-
-        <ul className="flex flex-col gap-3">
-          {result.people.map((p) => (
-            <li key={p.personId}>
-              <PersonCard
-                person={p}
-                name={name(p.personId)}
-                animal={animal(p.personId)}
-                itemById={itemById}
-                money={money}
-                expandable
-              />
-            </li>
-          ))}
+        <h2 className="font-display text-head mt-1 pl-1 font-semibold">
+          {en.view.findYourName}
+        </h2>
+        <ul className="flex flex-col gap-2">
+          {result.people.map((p) => {
+            const toPay = held
+              ? []
+              : settlement.filter(
+                  (t) => t.from === p.personId && !isPaid(snapshot.paid, t),
+                );
+            return (
+              <li key={p.personId}>
+                <PersonCard
+                  person={p}
+                  name={name(p.personId)}
+                  look={look(p.personId)}
+                  reward={rewardFor(
+                    p,
+                    settlement,
+                    held ? undefined : snapshot.paid,
+                  )}
+                  note={
+                    held
+                      ? en.summary.soFar
+                      : payText(p, {
+                          settlement,
+                          paid: snapshot.paid,
+                          name,
+                          money,
+                          voice: "you",
+                        })
+                  }
+                  itemById={itemById}
+                  money={money}
+                >
+                  {toPay.map((t) => (
+                    <PayBlock
+                      key={t.to}
+                      transfer={t}
+                      currency={bill.currency}
+                      money={withCode}
+                      name={name}
+                      methods={methods(t.to)}
+                    />
+                  ))}
+                </PersonCard>
+              </li>
+            );
+          })}
         </ul>
 
-        <SettleSection
-          settlement={result.settlement}
-          name={name}
-          animal={animal}
-          money={money}
-          held={held}
-          emptyText={held ? en.view.notFinal : en.summary.settleEmpty}
-          paid={snapshot.paid}
-          rowAction={(t, _paid, i) => (
-            <CopyButton
-              text={amountText(t.amount, bill.currency)}
-              label={fill(en.view.copyAmount, {
-                from: name(t.from),
-                to: name(t.to),
-              })}
-              targetId={`settle-amount-${i}`}
+        <section
+          aria-label={en.card.billTotals}
+          className={`${card} gap-1 px-4 py-3`}
+        >
+          <AmountRow label={en.card.subtotal} amount={money(result.subtotal)} />
+          {result.discount > 0 && (
+            <AmountRow
+              label={en.card.discount}
+              amount={`−${money(result.discount)}`}
             />
           )}
-        >
-          <div className="border-line mt-1.5 flex flex-col gap-1 border-t-2 border-dashed pt-2 text-sm font-bold">
-            {total(en.card.subtotal, result.subtotal)}
-            {result.discount > 0 && (
-              <div className="flex justify-between gap-3">
-                <span>{en.card.discount}</span>
-                <span>−{money(result.discount)}</span>
-              </div>
-            )}
-            {total(en.card.service, result.service)}
-            {total(en.card.tax, result.tax)}
-            {total(en.view.grandTotal, result.total, true)}
-          </div>
-        </SettleSection>
+          {result.service > 0 && (
+            <AmountRow label={en.card.service} amount={money(result.service)} />
+          )}
+          {result.tax > 0 && (
+            <AmountRow label={en.card.tax} amount={money(result.tax)} />
+          )}
+          <AmountRow
+            label={en.card.total}
+            amount={withCode(result.total)}
+            strong
+          />
+        </section>
 
-        {snapshot.payTo && (
-          <PayToSection payTo={snapshot.payTo} name={name} animal={animal} />
-        )}
-
-        <footer className="text-sub mt-auto flex flex-col items-center gap-1 pt-2 text-center text-xs font-bold">
+        <footer className="text-cap mt-auto flex flex-col items-center pt-1 pb-4 text-center font-medium">
           <p>
-            {fill(en.view.footerDates, {
+            {fill(en.view.footer, {
               updated: formatDay(updatedAt),
               until: formatDay(expiresAt),
             })}

@@ -3,16 +3,12 @@
 import { useMemo, useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { Sheet } from "@/components/ui/Sheet";
+import { detailText, labelText } from "@/components/ui/styles";
 import { en } from "@/i18n/en";
 import { fill } from "@/i18n/fill";
 import { CURRENCY_CODES } from "@/lib/money";
 
 const names = new Intl.DisplayNames(["en"], { type: "currency" });
-
-/** "IDR · Indonesian Rupiah". */
-export function currencyLabel(code: string): string {
-  return `${code} · ${names.of(code) ?? code}`;
-}
 
 /** Searchable ISO 4217 list (FR-2). */
 export function CurrencySheet({
@@ -36,18 +32,28 @@ export function CurrencySheet({
   const matches = all.filter(
     (c) => c.code.toLowerCase().includes(q) || c.name.toLowerCase().includes(q),
   );
+  const row = (c: { code: string; name: string }) => {
+    const on = c.code === current;
+    return (
+      <li key={c.code}>
+        <button
+          type="button"
+          onClick={() => onPick(c.code)}
+          aria-current={on ? "true" : undefined}
+          className={`text-body rounded-inner flex min-h-12 w-full items-center gap-3 px-3 text-left ${on ? "bg-field" : ""}`}
+        >
+          <span className="w-12 font-bold">{c.code}</span>{" "}
+          <span className="flex-1 font-medium">{c.name}</span>
+          {on && <Icon name="check" size={20} strokeWidth={3} />}
+        </button>
+      </li>
+    );
+  };
 
   return (
-    <Sheet
-      open={open}
-      onClose={() => {
-        setQuery("");
-        onClose();
-      }}
-      title={en.currency.title}
-    >
-      <label className="border-line bg-field flex h-12 items-center gap-2 rounded-full border-2 px-4">
-        <Icon name="search" size={20} className="text-card-sub" />
+    <Sheet open={open} onClose={onClose} title={en.currency.title}>
+      <label className="border-line bg-field focus-within:border-card-fg flex h-12 items-center gap-2 rounded-full border-2 px-4">
+        <Icon name="search" size={20} className="text-card-sub shrink-0" />
         <span className="sr-only">{en.currency.search}</span>
         <input
           type="search"
@@ -55,33 +61,33 @@ export function CurrencySheet({
           onChange={(e) => setQuery(e.target.value)}
           placeholder={en.currency.search}
           autoComplete="off"
-          className="min-w-0 flex-1 bg-transparent text-base font-bold outline-none"
+          className="text-body placeholder:text-card-sub min-w-0 flex-1 bg-transparent font-medium outline-none"
         />
       </label>
-      <ul className="-mx-1 max-h-[50dvh] overflow-y-auto px-1">
-        {matches.map((c) => (
-          <li key={c.code}>
-            <button
-              type="button"
-              onClick={() => {
-                setQuery("");
-                onPick(c.code);
-              }}
-              aria-current={c.code === current ? "true" : undefined}
-              className={`flex min-h-12 w-full items-center gap-3 rounded-2xl px-3 text-left ${c.code === current ? "bg-card-fg text-card" : ""}`}
-            >
-              <span className="w-11 font-extrabold">{c.code}</span>
-              <span className="flex-1">{c.name}</span>
-              {c.code === current && <Icon name="check" size={20} />}
-            </button>
-          </li>
-        ))}
-        {matches.length === 0 && (
-          <li className="text-card-sub px-3 py-4 font-bold">
-            {fill(en.currency.noMatch, { q: query })}
-          </li>
+      <div className="flex h-[50dvh] flex-col gap-4 overflow-y-auto">
+        {!q && (
+          <div className="flex flex-col gap-1">
+            <span className={labelText}>{en.currency.current}</span>
+            <ul>
+              {row({ code: current, name: names.of(current) ?? current })}
+            </ul>
+          </div>
         )}
-      </ul>
+        {matches.length === 0 ? (
+          <p className={detailText}>
+            {fill(en.currency.noMatch, { q: query.trim() })}
+          </p>
+        ) : (
+          <div className="flex flex-col gap-1">
+            {!q && <span className={labelText}>{en.currency.all}</span>}
+            <ul>
+              {(q ? matches : matches.filter((c) => c.code !== current)).map(
+                row,
+              )}
+            </ul>
+          </div>
+        )}
+      </div>
     </Sheet>
   );
 }
