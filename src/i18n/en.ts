@@ -129,6 +129,7 @@ export const en = {
       "Your photo is made smaller on this phone, then sent to our server and to Google's Gemini AI, which reads the items and prices.",
       "We don't store the photo or what was read from it. Google may use photos to improve its products, so skip receipts you'd rather keep private.",
       "You check everything before it's used, and you can always type the bill in instead.",
+      "We count visits, new bills, scans and links to see if Split Bill is useful. No names, amounts or cookies.",
     ],
     privacyOk: "Got it",
     reviewTitle: "Check what I read",

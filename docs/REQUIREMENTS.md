@@ -217,8 +217,9 @@ The owner takes a photo of the receipt, and an AI model reads it into the bill's
 
 - NFR-10: The server stores only what's needed to show a published bill: names, items, amounts, the receipt total if the owner typed one (so the link can say the split isn't final yet), the transfers marked paid, and payment details for people who receive money when the owner added them (FR-23, FR-52 – FR-56). Receipt photos are never stored.
 - NFR-11: Link IDs are random and long enough that they can't be guessed. The view page is excluded from search engines (`noindex`), and bill links are not sent as a referrer.
-- NFR-12: Publishing, updating and scanning are rate-limited per caller (publish 10 per hour, update/unpublish 60 per hour, scan 10 per hour), and scanning also has an app-wide daily cap so the Gemini free tier is never exceeded. No cookies, no tracking.
+- NFR-12: Publishing, updating and scanning are rate-limited per caller (publish 10 per hour, update/unpublish 60 per hour, scan 10 per hour), and scanning also has an app-wide daily cap so the Gemini free tier is never exceeded. No cookies, and nobody is followed or identified (NFR-12c).
 - NFR-12a: Input limits: 50 people, 300 items, 20 charges or discounts, 100 characters per text field, 100 000 bytes per publish request; scan uploads are images only, at most 4 MB.
+- NFR-12c: Anonymous usage counts, on the live site only. **Visits:** Vercel Web Analytics (no cookies; page address without query), never loaded or sent on a published bill (`/b/…`). **Daily totals:** bills started, receipts read and links created, as one number per day in Redis (`usage:YYYY-MM`), deleted after about 13 months. No names, amounts, bill contents, link addresses or IP addresses are stored with them. The scan privacy sheet says so.
 - NFR-12b: API keys and store credentials stay on the server. If the store or the AI service fails, the API answers `503` with a clear error, and the app says "not working right now".
 
 ### 6.5 Language & accessibility
@@ -314,6 +315,7 @@ With a scan, the owner photographs this receipt, the review sheet shows the four
 | 32  | The v1.3 redesign has no green screens and one plain card style for everyone; person colors stay behind the faces. Replaces the jungle palette of 26.                                                           |
 | 33  | No separate Start screen: Home offers scanning and typing directly. The old `/new` address goes to Home. Replaces 28 and the first part of 30.                                                                  |
 | 34  | The crown (paid the bill) and party hat (paid back) are worked out from the bill, never saved or published on their own.                                                                                        |
+| 35  | Usage is counted anonymously (NFR-12c) so the owner can see whether the app is used. The view page stays without tracking (FR-28).                                                                              |
 
 ## 11. Release Plan
 
