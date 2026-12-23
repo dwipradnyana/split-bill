@@ -1,0 +1,275 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Split Bill user flow",
+    "locale": "en",
+    "output": "user-flow.html",
+    "quality_profile": "showcase",
+    "visual_preset": "playbook",
+    "feedback_links": false,
+    "legend": {
+      "entries": {
+        "frontend": {
+          "label": "App screen"
+        },
+        "external": {
+          "label": "Person"
+        },
+        "cloud": {
+          "label": "Google AI"
+        },
+        "security": {
+          "label": "Problem"
+        },
+        "messagebus": {
+          "label": "Shared by chat"
+        }
+      }
+    }
+  },
+  "lanes": [
+    {
+      "id": "ex",
+      "label": "If the scan fails",
+      "variant": "exception"
+    },
+    {
+      "id": "start",
+      "label": "Start a bill"
+    },
+    {
+      "id": "split",
+      "label": "Split it"
+    },
+    {
+      "id": "send",
+      "label": "Send it"
+    }
+  ],
+  "mainPath": ["setup", "items", "extras", "summary", "share", "page"],
+  "nodes": [
+    {
+      "id": "home",
+      "lane": "start",
+      "type": "frontend",
+      "label": "Home",
+      "sublabel": "Scan or type",
+      "icon": "mobile",
+      "col": 0,
+      "width": 140
+    },
+    {
+      "id": "gemini",
+      "lane": "start",
+      "type": "cloud",
+      "label": "Gemini",
+      "sublabel": "Reads the receipt",
+      "brand": "google-gemini",
+      "icon": "ai",
+      "col": 1,
+      "width": 140
+    },
+    {
+      "id": "review",
+      "lane": "start",
+      "type": "frontend",
+      "label": "Check the scan",
+      "sublabel": "Fix any mistakes",
+      "icon": "edit",
+      "col": 2,
+      "width": 140
+    },
+    {
+      "id": "failed",
+      "lane": "ex",
+      "type": "security",
+      "label": "Scan failed",
+      "sublabel": "Retry or type it in",
+      "col": 1,
+      "width": 140
+    },
+    {
+      "id": "setup",
+      "lane": "split",
+      "type": "frontend",
+      "label": "Setup",
+      "sublabel": "Who was there",
+      "icon": "person",
+      "col": 1,
+      "width": 140
+    },
+    {
+      "id": "items",
+      "lane": "split",
+      "type": "frontend",
+      "label": "Items",
+      "sublabel": "Who had what",
+      "icon": "doc",
+      "col": 2,
+      "width": 140
+    },
+    {
+      "id": "extras",
+      "lane": "split",
+      "type": "frontend",
+      "label": "Extras",
+      "sublabel": "Tax, service, payer",
+      "icon": "briefcase",
+      "col": 3,
+      "width": 140
+    },
+    {
+      "id": "summary",
+      "lane": "split",
+      "type": "frontend",
+      "label": "Summary",
+      "sublabel": "Who owes whom",
+      "icon": "chart",
+      "col": 4,
+      "width": 140
+    },
+    {
+      "id": "share",
+      "lane": "send",
+      "type": "frontend",
+      "label": "Share",
+      "sublabel": "Pick how to send",
+      "icon": "upload",
+      "col": 4,
+      "width": 140
+    },
+    {
+      "id": "page",
+      "lane": "send",
+      "type": "external",
+      "label": "Friend",
+      "sublabel": "Sees the bill page",
+      "icon": "eye",
+      "col": 5,
+      "width": 140
+    },
+    {
+      "id": "chat",
+      "lane": "send",
+      "type": "messagebus",
+      "label": "Group chat",
+      "sublabel": "Image or text",
+      "icon": "mail",
+      "col": 3,
+      "width": 140
+    }
+  ],
+  "edges": [
+    {
+      "id": "scan",
+      "from": "home",
+      "to": "gemini",
+      "label": "Scan",
+      "width": 2.6
+    },
+    {
+      "id": "found",
+      "from": "gemini",
+      "to": "review",
+      "label": "Items",
+      "width": 2.6
+    },
+    {
+      "id": "ok",
+      "from": "review",
+      "to": "setup",
+      "label": "Looks right",
+      "width": 2.6,
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "type",
+      "from": "home",
+      "to": "setup",
+      "label": "Type it in",
+      "role": "branch",
+      "fromSide": "bottom",
+      "toSide": "left"
+    },
+    {
+      "id": "bad",
+      "from": "gemini",
+      "to": "failed",
+      "label": "Not readable",
+      "role": "error",
+      "variant": "security"
+    },
+    {
+      "id": "fallback",
+      "from": "failed",
+      "to": "home",
+      "label": "Start again",
+      "role": "branch",
+      "variant": "dashed",
+      "fromSide": "left",
+      "toSide": "top"
+    },
+    {
+      "id": "s1",
+      "from": "setup",
+      "to": "items",
+      "label": "People",
+      "width": 2.6
+    },
+    {
+      "id": "s2",
+      "from": "items",
+      "to": "extras",
+      "label": "Shares",
+      "width": 2.6
+    },
+    {
+      "id": "s3",
+      "from": "extras",
+      "to": "summary",
+      "label": "Costs",
+      "width": 2.6
+    },
+    {
+      "id": "s4",
+      "from": "summary",
+      "to": "share",
+      "label": "Ready to send",
+      "width": 2.6
+    },
+    {
+      "id": "link",
+      "from": "share",
+      "to": "page",
+      "label": "Link",
+      "width": 2.6
+    },
+    {
+      "id": "image",
+      "from": "share",
+      "to": "chat",
+      "label": "Copy",
+      "role": "branch"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "No account needed",
+      "items": [
+        "The maker and their friends never sign in.",
+        "The bill saves on the phone at every step."
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "Two ways to share",
+      "items": [
+        "A link opens a live page and can show bank details.",
+        "The image never includes bank details."
+      ]
+    }
+  ]
+}
