@@ -121,10 +121,6 @@ test("a link that never existed shows the unavailable page", async ({
 
 /** Builds Ayu + Budi sharing Nasi 40.000 (Ayu paid), with Ayu's BCA account, and publishes it. */
 async function publishWithPayTo(page: Page): Promise<string> {
-  // Each test is its own caller, so the publish limit (10/hour) isn't shared.
-  await page
-    .context()
-    .setExtraHTTPHeaders({ "x-forwarded-for": `e2e-${crypto.randomUUID()}` });
   await newBill(page);
   await setTitle(page, "Lunch");
   await addPeople(page, "Ayu", "Budi");

@@ -61,6 +61,8 @@ test("public bill page loads fast on a slow phone", async ({
   request,
 }) => {
   const res = await request.post("/api/bills", {
+    // Its own caller, so other tests can't use up its publish limit (10/hour).
+    headers: { "x-forwarded-for": `e2e-${crypto.randomUUID()}` },
     data: {
       title: "Dinner",
       date: "2026-11-22",
