@@ -28,6 +28,7 @@ Done (2026-11-25): live at https://split-bill-blue.vercel.app.
 Still to do:
 
 - [ ] **Real-phone pass:** iPhone Safari and Android Chrome, including sharing the image to WhatsApp, opening a link inside WhatsApp's in-app browser (and its Copy buttons), a very long bill's image, and "Add to Home Screen".
+- [ ] **Usage counts:** turn on Web Analytics for the project in Vercel (Analytics tab), then redeploy. Visits show there. Daily totals of bills, scans and links are in the Upstash data browser under `usage:YYYY-MM`.
 - [ ] **Custom domain** (optional): add it in Vercel, then update `NEXT_PUBLIC_SITE_URL`.
 - [ ] **Error monitoring** (optional): Vercel's built-in logs cover server errors. For client errors, add a tool such as Sentry if you want alerts. It is not included.
 
@@ -42,7 +43,7 @@ Still to do:
 - **No store, no silent loss:** a production build without Upstash answers 503 instead of keeping bills in memory.
 - **Store failures:** if Redis throws (outage, wrong credentials), the API answers `503 {"error":"storage_error"}` and logs only the error message, so the app says "not working right now" instead of failing silently. The view page shows "no longer available" in that case.
 - **Cross-site scripting:** user text is rendered by React as text. The only raw HTML is the static theme script.
-- **Privacy:** no cookies, no tracking, `noindex` on bill pages, bill links not sent as a referrer. Nothing from a bill is logged by the app.
+- **Privacy:** no cookies; anonymous usage counts only (NFR-12c), and none on bill pages; `noindex` on bill pages, bill links not sent as a referrer. Nothing from a bill is logged by the app.
 - **Cache:** API responses are `no-store`; bill pages are rendered per request.
 
 **Known gaps, accepted for the MVP**

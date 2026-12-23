@@ -11,7 +11,11 @@ const swVersion =
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
-  env: { SW_VERSION: swVersion },
+  env: {
+    SW_VERSION: swVersion,
+    // Visits are counted on the live site only, not in previews or tests.
+    COUNT_VISITS: process.env.VERCEL_ENV === "production" ? "1" : "",
+  },
   partialPrefetching: true,
   outputFileTracingRoot: root,
   // Dev only: lets a phone on the home Wi-Fi or a Cloudflare quick tunnel

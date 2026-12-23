@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Fredoka, Nunito } from "next/font/google";
 import { RegisterWorker } from "@/components/pwa/RegisterWorker";
+import { VisitCounter } from "@/components/usage/VisitCounter";
 import { en } from "@/i18n/en";
 import { HUES } from "@/lib/theme";
 import "./globals.css";
@@ -50,6 +51,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           {children}
         </div>
         <RegisterWorker />
+        <VisitCounter />
       </body>
     </html>
   );

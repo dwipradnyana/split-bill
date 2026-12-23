@@ -1,6 +1,8 @@
+import { after } from "next/server";
 import { getLimiter } from "@/lib/publish/ratelimit";
 import { handleScan } from "@/lib/scan/api";
 import { createGeminiReader } from "@/lib/scan/gemini";
+import { countUsage } from "@/lib/usage/counter";
 
 /** Gemini usually answers in a few seconds; the reader gives up after 25 s. */
 export const maxDuration = 30;
@@ -15,7 +17,7 @@ const DEFAULT_DAILY_LIMIT = 200;
 export async function POST(request: Request) {
   const apiKey = process.env.GEMINI_API_KEY;
   const daily = Number(process.env.SCAN_DAILY_LIMIT) || DEFAULT_DAILY_LIMIT;
-  return handleScan(request, {
+  const res = await handleScan(request, {
     reader: apiKey
       ? createGeminiReader({
           apiKey,
@@ -25,4 +27,6 @@ export async function POST(request: Request) {
     perCaller: getLimiter("scan", 10, 3600),
     daily: getLimiter("scan-day", daily, 86400),
   });
+  if (res.ok) after(() => countUsage("scans"));
+  return res;
 }

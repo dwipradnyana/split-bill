@@ -9,6 +9,7 @@ import type { ScanDraft } from "@/lib/scan/draft";
 import { prepareImage } from "@/lib/scan/image";
 import { billFromDraft } from "@/lib/scan/review";
 import { getSetting, putBill, setSetting } from "@/lib/storage/db";
+import { reportBillStarted } from "@/lib/usage/client";
 
 export type ScanPhase =
   | { kind: "idle" }
@@ -56,6 +57,7 @@ export function useNewBill() {
     try {
       await putBill(bill);
       await setSetting("currentBillId", bill.id);
+      reportBillStarted();
       router.push("/bill/setup");
     } catch {
       saving.current = false;
