@@ -72,6 +72,11 @@ export const preview = (page: Page) =>
 
 /** Creates the bill link on the Share screen and returns its address. */
 export async function createLink(page: Page): Promise<string> {
+  // Every link comes from its own caller, so tests and their retries don't use up
+  // the shared publish limit (10/hour).
+  await page
+    .context()
+    .setExtraHTTPHeaders({ "x-forwarded-for": `e2e-${crypto.randomUUID()}` });
   // The preview is drawn in the browser, so once it shows the page is
   // hydrated and its buttons respond (WebKit can lag under load).
   await expect(preview(page)).toBeVisible({ timeout: 15_000 });

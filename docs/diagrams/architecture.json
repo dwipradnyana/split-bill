@@ -1,0 +1,229 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Split Bill architecture",
+    "locale": "en",
+    "output": "architecture.html",
+    "quality_profile": "showcase",
+    "visual_preset": "playbook",
+    "feedback_links": false,
+    "legend": {
+      "entries": {
+        "frontend": {
+          "label": "Screens"
+        },
+        "messagebus": {
+          "label": "Our server code"
+        },
+        "database": {
+          "label": "Storage"
+        },
+        "external": {
+          "label": "People and services"
+        },
+        "cloud": {
+          "label": "Google AI"
+        }
+      }
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "app",
+      "type": "frontend",
+      "label": "Split Bill app",
+      "sublabel": "Works offline",
+      "brand": "next-js",
+      "explanation": "The bill maker's phone runs every screen and all split math (src/lib/calc)."
+    },
+    {
+      "id": "phone",
+      "type": "database",
+      "label": "On-phone storage",
+      "sublabel": "Bills, friends, settings",
+      "icon": "mobile",
+      "explanation": "IndexedDB in the browser. Bills stay here unless the maker creates a link."
+    },
+    {
+      "id": "scan",
+      "type": "messagebus",
+      "label": "Scan API",
+      "sublabel": "/api/scan",
+      "icon": "doc",
+      "explanation": "At most 10 scans per caller per hour, plus a daily cap for the whole app."
+    },
+    {
+      "id": "bills",
+      "type": "messagebus",
+      "label": "Bills API",
+      "sublabel": "/api/bills",
+      "icon": "server",
+      "explanation": "Publishes, updates and unpublishes a bill link."
+    },
+    {
+      "id": "count",
+      "type": "messagebus",
+      "label": "Bill counter",
+      "sublabel": "/api/bill-started",
+      "icon": "chart",
+      "explanation": "Receives an empty request and adds one to today's total. Live site only."
+    },
+    {
+      "id": "view",
+      "type": "frontend",
+      "label": "Bill page",
+      "sublabel": "/b/... secret link",
+      "icon": "eye",
+      "explanation": "Read-only page for friends. Never loads analytics."
+    },
+    {
+      "id": "gemini",
+      "type": "cloud",
+      "label": "Google Gemini",
+      "sublabel": "Reads the receipt",
+      "brand": "google-gemini",
+      "icon": "none"
+    },
+    {
+      "id": "redis",
+      "type": "database",
+      "label": "Upstash Redis",
+      "sublabel": "Links, limits, totals",
+      "brand": "redis",
+      "explanation": "Published bills for 90 days, rate limits, and anonymous daily totals."
+    },
+    {
+      "id": "visits",
+      "type": "external",
+      "label": "Web Analytics",
+      "sublabel": "Anonymous visits",
+      "brand": "vercel",
+      "explanation": "Vercel Web Analytics gets page addresses without the query, never a bill link."
+    },
+    {
+      "id": "friend",
+      "type": "external",
+      "label": "Friend",
+      "sublabel": "Opens the link",
+      "icon": "person"
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Bill maker's phone",
+      "wraps": ["app", "phone"]
+    },
+    {
+      "kind": "region",
+      "label": "Vercel",
+      "wraps": ["scan", "bills", "count", "view"]
+    }
+  ],
+  "connections": [
+    {
+      "id": "save",
+      "from": "app",
+      "to": "phone",
+      "label": "Save bill",
+      "width": 2.6
+    },
+    {
+      "id": "photo",
+      "from": "app",
+      "to": "scan",
+      "label": "Receipt photo"
+    },
+    {
+      "id": "read",
+      "from": "scan",
+      "to": "gemini",
+      "label": "Read photo"
+    },
+    {
+      "id": "publish",
+      "from": "app",
+      "to": "bills",
+      "label": "Create link",
+      "width": 2.6
+    },
+    {
+      "id": "store",
+      "from": "bills",
+      "to": "redis",
+      "label": "Save 90 days",
+      "width": 2.6
+    },
+    {
+      "id": "limit",
+      "from": "scan",
+      "to": "redis",
+      "label": "Check limit"
+    },
+    {
+      "id": "started",
+      "from": "app",
+      "to": "count",
+      "label": "Bill started",
+      "variant": "dashed"
+    },
+    {
+      "id": "total",
+      "from": "count",
+      "to": "redis",
+      "label": "Add one",
+      "variant": "dashed"
+    },
+    {
+      "id": "visit",
+      "from": "app",
+      "to": "visits",
+      "label": "Page visit",
+      "variant": "dashed"
+    },
+    {
+      "id": "open",
+      "from": "friend",
+      "to": "view",
+      "label": "Open link",
+      "width": 2.6
+    },
+    {
+      "id": "load",
+      "from": "view",
+      "to": "redis",
+      "label": "Load bill",
+      "width": 2.6
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Private by default",
+      "items": [
+        "A bill stays on the phone until its maker creates a link.",
+        "Receipt photos go to Gemini only when someone scans."
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "Shared links",
+      "items": [
+        "A link expires 90 days after it was last published.",
+        "Bill pages never load analytics."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Anonymous counts",
+      "items": [
+        "One number per day for bills, scans and links.",
+        "No names, amounts or IP addresses in the counts."
+      ]
+    }
+  ]
+}

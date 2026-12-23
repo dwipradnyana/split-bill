@@ -1,23 +1,42 @@
 # Split Bill
 
-A mobile-first web app for splitting a bill: one person enters the items (or scans the receipt), assigns them to friends, and shares a bill image plus a read-only link in WhatsApp. No sign-up, no payments in the app.
+**Scan the receipt, tap who had what, and send everyone their share.** A mobile-first web app for splitting a bill with friends. No sign-up, and no payments in the app.
 
-**Live:** https://split-bill-blue.vercel.app
+**Try it:** https://split-bill-blue.vercel.app
+
+|                                              Start a bill                                              |                                               Who had what                                                |                                                    Who pays whom                                                    |                                                  What friends see                                                   |
+| :----------------------------------------------------------------------------------------------------: | :-------------------------------------------------------------------------------------------------------: | :-----------------------------------------------------------------------------------------------------------------: | :-----------------------------------------------------------------------------------------------------------------: |
+| <img src="docs/screenshots/home.png" width="200" alt="Home screen with Scan receipt and Type it in" /> | <img src="docs/screenshots/items.png" width="200" alt="Items screen: tap the people who had each item" /> | <img src="docs/screenshots/summary.png" width="200" alt="Summary screen: who pays whom, and each person's share" /> | <img src="docs/screenshots/bill-page.png" width="200" alt="Read-only bill page: tap your name to see your share" /> |
+
+## How it works
+
+![User flow: scan or type a bill, then Setup, Items, Extras, Summary and Share](docs/diagrams/user-flow.svg)
+
+One person makes the bill. Friends only open a link or look at the image, so they need neither the app nor an account.
 
 ## Features
 
-- **Bill editor:** people, items, discounts, service and tax, who paid (one person or several), and a receipt-total check. Saved on the phone (IndexedDB), so nothing needs an account.
-- **Receipt scan:** a photo is read by Google Gemini, reviewed, then turned into a pre-filled bill.
-- **Summary:** what each person owes and who pays whom, in at most one transfer fewer than the number of people.
-- **Sharing:** a bill image (up to 2×, never with payment details) and WhatsApp text.
-- **View link:** a read-only page for the group, valid for 90 days after the last update. The owner can update or unpublish it.
-- **Payment details and paid status (v1.2):** bank accounts or e-wallets per friend, shown only on the view link and only for people who receive money, with Copy buttons. The owner marks transfers paid on the Summary, and the link follows.
-- **Offline:** after one online visit, the installed app and the whole editor work without a connection.
-- **Design "Bill & friends":** Bill the toucan, 16 animals with something to wear, one colour per screen, light and dark.
+- **Receipt scan:** Google Gemini reads a photo of the receipt. You check the result before it becomes a bill.
+- **Bill editor:** people, items, discounts, service and tax, who paid (one person or several), and a check against the receipt total.
+- **Exact split:** every share adds up to the bill total, and settling up always takes fewer transfers than there are people.
+- **Sharing:** a bill image and WhatsApp text, both without bank details.
+- **Bill link:** a read-only page for the group, valid for 90 days after the last update. The maker can update it or turn it off.
+- **Payment details:** bank accounts or e-wallets with Copy buttons, shown only on the bill link. The maker marks who has paid.
+- **Offline:** after one online visit, the whole editor works without a connection.
+- **Bill & friends:** Bill the toucan and 16 animals with something to wear, in light and dark.
+
+## Architecture
+
+![Architecture: the app on the bill maker's phone, its server code on Vercel, and the services it uses](docs/diagrams/architecture.svg)
+
+Bills stay on the maker's phone. One reaches the server only when its maker creates a link.
+
+For interactive versions of both diagrams, see [Architecture and flow](docs/ARCHITECTURE.md).
 
 ## Docs
 
-- [Requirements](docs/REQUIREMENTS.md): product requirements, including the v1.1 receipt scan and the v1.2 payment details (§5.13)
+- [Architecture and flow](docs/ARCHITECTURE.md): the two diagrams above, with interactive versions
+- [Requirements](docs/REQUIREMENTS.md): what the app does and why
 - [Development phases](docs/DEVELOPMENT_PHASES.md): the build plan, phase by phase, and decisions
 - [Launch checklist and security review](docs/LAUNCH.md)
 - [Design specs and plans](docs/superpowers/): one spec and plan per feature
@@ -30,6 +49,7 @@ A mobile-first web app for splitting a bill: one person enters the items (or sca
 - [x] **Phase 6 (v1.1):** design V3, receipt scan, offline support
 - [x] **Phase 7 (v1.2):** payment details, paid status, sharper image, assign on add
 - [x] **v1.3:** redesign: new colours and sizes, more animals, starting from Home, UX fixes
+- [x] **Anonymous usage counts:** visits and daily totals, never on bill pages
 - [ ] **Still open:**
   - a real-phone check: iPhone Safari, Android Chrome, Copy in WhatsApp's in-app browser, very long share images
   - an optional custom domain
@@ -37,7 +57,7 @@ A mobile-first web app for splitting a bill: one person enters the items (or sca
 
 ## Stack
 
-Next.js 16 (App Router) · React 19 · TypeScript (strict) · Tailwind CSS 4 · Vitest · Playwright · IndexedDB (bills on the phone) · Upstash Redis (published bills, rate limits) · Google Gemini (receipt scan) · Vercel
+Next.js 16 (App Router) · React 19 · TypeScript (strict) · Tailwind CSS 4 · Vitest · Playwright · IndexedDB (bills on the phone) · Upstash Redis (published bills, rate limits, daily totals) · Google Gemini (receipt scan) · Vercel (hosting, Web Analytics)
 
 ## Getting started
 
@@ -49,7 +69,7 @@ cp .env.example .env.local   # Upstash keys: only needed to store links for real
 npm run dev                  # http://localhost:3000
 ```
 
-## Publishing (view links)
+## Publishing (bill links)
 
 Published bills are stored in Upstash Redis with a 90-day TTL. Set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` (see `.env.example`).
 
@@ -61,9 +81,16 @@ Scanning sends the photo to `POST /api/scan`, which asks Google Gemini to read i
 
 Without a key, scanning answers "Scanning isn't working right now" and typing the bill in still works. The browser tests fake `/api/scan`, so they need no key.
 
+## Usage counts
+
+The live site counts how much it is used, not who uses it. Previews, local runs and tests count nothing.
+
+- **Visits:** Vercel Web Analytics, turned on in the project's Analytics tab. It is never loaded on a bill page (`/b/...`).
+- **Daily totals:** bills started, receipts read and links created, as one number per day in Upstash under `usage:YYYY-MM`. No names, amounts or IP addresses are stored with them.
+
 ## Offline
 
-After one online visit, a service worker (production builds only) lets the app open and the whole editor work with no connection: bills live in IndexedDB on the phone. Sharing a view link and scanning a receipt need a connection and say so. A new deploy is picked up the next time the app is opened online. The browser tests block service workers except in `e2e/offline.spec.ts`, so `page.route` fakes keep working.
+After one online visit, a service worker (production builds only) lets the app open and the whole editor work with no connection: bills live in IndexedDB on the phone. Creating a bill link and scanning a receipt need a connection and say so. A new deploy is picked up the next time the app is opened online. The browser tests block service workers except in `e2e/offline.spec.ts`, so `page.route` fakes keep working.
 
 ## Scripts
 
@@ -85,21 +112,23 @@ First time running e2e: `npx playwright install chromium webkit`.
 src/
   app/              routes (App Router)
     bill/           editor steps: setup, items, extras, summary, share
-    b/[slug]/       public read-only bill page (view link)
+    b/[slug]/       public read-only bill page (bill link)
     api/bills/      publish, update, unpublish endpoints
     api/scan/       receipt scan endpoint
+    api/bill-started/  adds one to the daily total
     sw.js/          service worker script
   components/       screens and shared UI
-                    (bill/, home/, start/, friends/, scan/, share/, view/, mascot/, pwa/, ui/)
+                    (bill/, home/, friends/, scan/, share/, view/, mascot/, pwa/, usage/, ui/)
   i18n/en.ts        all UI text
   lib/calc/         split engine: calculateBill, allocation, settlement
   lib/money/        currencies, parse/format amounts (integer minor units)
   lib/bill/         saved-bill model, people, friends, payment details, paid marks
   lib/storage/      IndexedDB on the device
-  lib/publish/      view links: snapshot checks, tokens, Upstash/in-memory store, API handlers, link sync
+  lib/publish/      bill links: snapshot checks, tokens, Upstash/in-memory store, API handlers, link sync
   lib/scan/         receipt scan: Gemini reader, reply checks, review logic, photo shrinking
   lib/share/        share image size, share text, copy helpers
   lib/offline/      service worker source
+  lib/usage/        anonymous visit filter and daily totals
 e2e/                Playwright tests
-docs/               requirements, plan, launch checklist, design specs
+docs/               requirements, plan, launch checklist, diagrams, screenshots, design specs
 ```

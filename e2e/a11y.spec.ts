@@ -33,6 +33,8 @@ async function scan(page: Page, where: string) {
 
 for (const scheme of ["light", "dark"] as const) {
   test(`accessibility, ${scheme} mode`, async ({ page, context }) => {
+    // About 35 scans in one journey: WebKit on CI needs more than a minute.
+    test.setTimeout(150_000);
     found.length = 0;
     // Animations would make contrast checks read half-faded colors.
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
