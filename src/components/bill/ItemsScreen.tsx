@@ -92,31 +92,32 @@ export function ItemsScreen() {
         <StepHeader step={2} backHref="/bill/setup" />
 
         {isEmpty ? (
-          <>
-            <SaysTitle
-              title={en.items.title}
-              says={en.items.saysEmpty}
-              pose="wave"
-            />
-            <Empty title={en.items.emptyTitle} body={en.items.emptyBody} />
-          </>
+          <SaysTitle
+            title={en.items.title}
+            says={en.items.saysEmpty}
+            pose="hungry"
+          />
         ) : (
-          <>
-            <Title title={en.items.title}>
-              <p
-                className="flex flex-wrap items-baseline gap-x-2"
-                aria-live="polite"
-              >
-                <span className="font-display text-amount font-semibold">
-                  {bill.currency} {money(itemsSubtotal(bill))}
-                </span>{" "}
-                <span className="text-detail font-medium">
-                  {bill.items.length === 1
-                    ? en.items.itemOne
-                    : fill(en.items.itemOther, { n: bill.items.length })}
-                </span>
-              </p>
-            </Title>
+          <Title title={en.items.title} pose={open.length ? "think" : "happy"}>
+            <p
+              className="flex flex-wrap items-baseline gap-x-2"
+              aria-live="polite"
+            >
+              <span className="font-display text-amount font-semibold">
+                {bill.currency} {money(itemsSubtotal(bill))}
+              </span>{" "}
+              <span className="text-detail font-medium">
+                {bill.items.length === 1
+                  ? en.items.itemOne
+                  : fill(en.items.itemOther, { n: bill.items.length })}
+              </span>
+            </p>
+          </Title>
+        )}
+        <div className="workspace">
+          {isEmpty ? (
+            <Empty title={en.items.emptyTitle} body={en.items.emptyBody} />
+          ) : (
             <ul ref={listRef} className="flex flex-col gap-2">
               {items.map((item) => (
                 <li key={item.id} data-item={item.id}>
@@ -134,84 +135,84 @@ export function ItemsScreen() {
                 </li>
               ))}
             </ul>
-          </>
-        )}
+          )}
 
-        <StickyActionBar>
-          <div role="status">
-            {deleted && (
-              <Toast
-                action={en.items.undo}
-                onAction={() => {
-                  update((b) => restoreItem(b, deleted));
-                  setDeleted(null);
-                }}
-              >
-                {fill(en.items.deleted, { name: deleted.item.name })}
-              </Toast>
-            )}
-          </div>
-          {isEmpty ? (
-            <PrimaryAction icon="plus" onClick={() => setEditing("new")}>
-              {en.items.add}
-            </PrimaryAction>
-          ) : (
-            <div className="flex gap-2">
-              <PrimaryAction
-                second
-                icon="plus"
-                className="shrink-0"
-                onClick={() => setEditing("new")}
-              >
-                {en.items.add}
-              </PrimaryAction>
-              {open.length > 0 ? (
-                <PrimaryAction
-                  second
-                  className="min-w-0 flex-1"
-                  onClick={showNext}
+          <StickyActionBar>
+            <div role="status">
+              {deleted && (
+                <Toast
+                  action={en.items.undo}
+                  onAction={() => {
+                    update((b) => restoreItem(b, deleted));
+                    setDeleted(null);
+                  }}
                 >
-                  {fill(en.items.waiting, { n: open.length })}
-                </PrimaryAction>
-              ) : (
-                <PrimaryAction href="/bill/extras" className="min-w-0 flex-1">
-                  {en.items.next}
-                </PrimaryAction>
+                  {fill(en.items.deleted, { name: deleted.item.name })}
+                </Toast>
               )}
             </div>
-          )}
-        </StickyActionBar>
+            {isEmpty ? (
+              <PrimaryAction icon="plus" onClick={() => setEditing("new")}>
+                {en.items.add}
+              </PrimaryAction>
+            ) : (
+              <div className="flex gap-2">
+                <PrimaryAction
+                  second
+                  icon="plus"
+                  className="shrink-0"
+                  onClick={() => setEditing("new")}
+                >
+                  {en.items.add}
+                </PrimaryAction>
+                {open.length > 0 ? (
+                  <PrimaryAction
+                    second
+                    className="min-w-0 flex-1"
+                    onClick={showNext}
+                  >
+                    {fill(en.items.waiting, { n: open.length })}
+                  </PrimaryAction>
+                ) : (
+                  <PrimaryAction href="/bill/extras" className="min-w-0 flex-1">
+                    {en.items.next}
+                  </PrimaryAction>
+                )}
+              </div>
+            )}
+          </StickyActionBar>
 
-        {editing && (
-          <ItemSheet
-            key={editing}
-            currency={bill.currency}
-            people={bill.people}
-            look={look}
-            start={
-              editingItem && {
-                name: editingItem.name,
-                price: inputText(editingItem.unitPrice, bill.currency),
-                quantity: String(editingItem.quantity),
-                assignedTo: editingItem.assignedTo,
+          {editing && (
+            <ItemSheet
+              key={editing}
+              currency={bill.currency}
+              people={bill.people}
+              look={look}
+              start={
+                editingItem && {
+                  name: editingItem.name,
+                  price: inputText(editingItem.unitPrice, bill.currency),
+                  quantity: String(editingItem.quantity),
+                  assignedTo: editingItem.assignedTo,
+                }
               }
-            }
-            onClose={() => setEditing(null)}
-            onSave={(fields, another) => {
-              save(fields);
-              if (!another) setEditing(null);
-            }}
-            onDelete={
-              editingItem
-                ? () => {
-                    setDeleted(removedItem(bill, editingItem.id));
-                    update((b) => removeItem(b, editingItem.id));
-                    setEditing(null);
-                  }
-                : undefined
-            }
-          />
-        )}
+              onClose={() => setEditing(null)}
+              onSave={(fields, another) => {
+                save(fields);
+                if (!another) setEditing(null);
+              }}
+              onDelete={
+                editingItem
+                  ? () => {
+                      setDeleted(removedItem(bill, editingItem.id));
+                      update((b) => removeItem(b, editingItem.id));
+                      setEditing(null);
+                    }
+                  : undefined
+              }
+            />
+          )}
+        </div>
       </main>
     </Screen>
   );

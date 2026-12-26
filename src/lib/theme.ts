@@ -1,12 +1,4 @@
-/**
- * Screen colors, design "Blue to berry" (NFR-5). There is no theme picker:
- * the color moves gently from blue to berry as a bill gets closer to done.
- * Every screen has the same depth and strength, so cards and buttons look
- * the same everywhere. Each color has one job: orange is the main action,
- * cream is a card, light blue is paid, yellow needs you, red removes.
- * All text pairs meet WCAG 2.1 AA (NFR-14, see theme.test.ts).
- */
-
+/** Shared ocean palette for the editor, public bill and offline screens. */
 interface Hue {
   /** Light mode: the screen. */
   light: string;
@@ -22,7 +14,7 @@ interface Hue {
 
 export const HUES = {
   ocean: {
-    light: "#016697",
+    light: "#006994",
     dark: {
       bg: "#112939",
       card: "#1E3A4D",
@@ -90,19 +82,19 @@ export const SCREEN_HUES = {
   view: "ocean",
   scan: "ocean",
   fallback: "ocean",
-  setup: "cobalt",
-  friends: "cobalt",
-  items: "indigo",
-  extras: "violet",
-  summary: "plum",
-  share: "berry",
+  setup: "ocean",
+  friends: "ocean",
+  items: "ocean",
+  extras: "ocean",
+  summary: "ocean",
+  share: "ocean",
 } as const satisfies Record<string, HueName>;
 
 export type ScreenKey = keyof typeof SCREEN_HUES;
 
 export const INK = "#1C1530";
 export const CREAM = "#FFF8EC";
-export const LINE = "#E8DDC9";
+export const LINE = "#DCE4E9";
 export const ORANGE = "#FFB938";
 const WHITE = "#FFFFFF";
 
@@ -169,7 +161,7 @@ export function themeColors(hue: HueName, dark: boolean): ThemeColors {
     fg: WHITE,
     sub: WHITE,
     glass: "rgba(255, 255, 255, 0.14)",
-    card: CREAM,
+    card: "#FFFDF8",
     cardFg: INK,
     cardSub: "#5A5170",
     line: LINE,
@@ -178,8 +170,8 @@ export function themeColors(hue: HueName, dark: boolean): ThemeColors {
     btnFg: INK,
     warnBg: "#FFEBC2",
     warnFg: "#7A4A00",
-    okBg: "#DDE8FC",
-    okFg: "#1D4380",
+    okBg: "#DEF3E4",
+    okFg: "#14644C",
     badBg: "#FFE1DD",
     badFg: "#9A1F14",
   };

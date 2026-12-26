@@ -31,19 +31,21 @@ export function MessageScreen({
     <Screen color={color}>
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-3 px-4 pt-4">
         {header}
-        <div
-          role={alert ? "alert" : undefined}
-          className="flex flex-1 flex-col items-center justify-center gap-3 px-4 text-center"
-        >
-          <BillToucan pose={pose} size={148} />
-          <h1 className="font-display text-title font-semibold">{title}</h1>
-          {body && (
-            <p className="text-body max-w-[300px] font-medium">{body}</p>
-          )}
-          {tag && <HeaderPill>{tag}</HeaderPill>}
-        </div>
-        <div className="flex flex-col gap-2 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-          {children}
+        <div className="workspace">
+          <div
+            role={alert ? "alert" : undefined}
+            className="flex flex-1 flex-col items-center justify-center gap-3 px-4 text-center"
+          >
+            <BillToucan pose={pose} size={148} />
+            <h1 className="font-display text-title font-semibold">{title}</h1>
+            {body && (
+              <p className="text-body max-w-[300px] font-medium">{body}</p>
+            )}
+            {tag && <HeaderPill>{tag}</HeaderPill>}
+          </div>
+          <div className="flex flex-col gap-2 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+            {children}
+          </div>
         </div>
       </main>
     </Screen>

@@ -111,7 +111,7 @@ export function PersonSheet({
             <Divider />
           </div>
           {note && <p className={detailText}>{note}</p>}
-          <div className="flex gap-2">
+          <div className="bg-card sticky bottom-0 flex gap-2 py-2">
             <button type="button" onClick={onRemove} className={sheetDanger}>
               {removeLabel}
             </button>

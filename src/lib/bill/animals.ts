@@ -28,22 +28,22 @@ export const ANIMALS: readonly {
   name: string;
   tint: string;
 }[] = [
-  { kind: "fox", name: "Fox", tint: "#FFB07C" },
-  { kind: "bear", name: "Bear", tint: "#E8C48F" },
-  { kind: "cat", name: "Cat", tint: "#D3C4FF" },
-  { kind: "frog", name: "Frog", tint: "#BFE3F7" },
+  { kind: "fox", name: "Fox", tint: "#BFE8FF" },
+  { kind: "bear", name: "Bear", tint: "#C0F2E4" },
+  { kind: "cat", name: "Cat", tint: "#FFF0B5" },
+  { kind: "frog", name: "Frog", tint: "#D7E9FF" },
   { kind: "panda", name: "Panda", tint: "#E6E3EE" },
-  { kind: "bunny", name: "Bunny", tint: "#FFC9E0" },
-  { kind: "owl", name: "Owl", tint: "#7DB9F7" },
-  { kind: "koala", name: "Koala", tint: "#AEBBCB" },
-  { kind: "tiger", name: "Tiger", tint: "#FFD466" },
-  { kind: "penguin", name: "Penguin", tint: "#9FB2F5" },
-  { kind: "pig", name: "Pig", tint: "#FFA3B4" },
-  { kind: "chick", name: "Chick", tint: "#FFF08F" },
-  { kind: "monkey", name: "Monkey", tint: "#D9A583" },
-  { kind: "elephant", name: "Elephant", tint: "#93DDEE" },
-  { kind: "capybara", name: "Capybara", tint: "#E9D6B8" },
-  { kind: "axolotl", name: "Axolotl", tint: "#F3AEEB" },
+  { kind: "bunny", name: "Bunny", tint: "#78ABD3" },
+  { kind: "owl", name: "Owl", tint: "#FFE1B6" },
+  { kind: "koala", name: "Koala", tint: "#FFEDC4" },
+  { kind: "tiger", name: "Tiger", tint: "#BBD9FF" },
+  { kind: "penguin", name: "Penguin", tint: "#A7E4DC" },
+  { kind: "pig", name: "Pig", tint: "#83DAD1" },
+  { kind: "chick", name: "Chick", tint: "#98B4ED" },
+  { kind: "monkey", name: "Monkey", tint: "#D6E9FF" },
+  { kind: "elephant", name: "Elephant", tint: "#FFE4C7" },
+  { kind: "capybara", name: "Capybara", tint: "#DFEFC5" },
+  { kind: "axolotl", name: "Axolotl", tint: "#B6EEE3" },
 ];
 
 /** Something to wear, picked by the owner. */

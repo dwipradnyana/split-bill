@@ -45,7 +45,7 @@ function Worn({ item, kind }: { item: WearKind | Reward; kind: AnimalKind }) {
   switch (item) {
     case "crown":
       return (
-        <g>
+        <g data-crown="">
           <path
             d={`M33 ${t + 6} L30 ${t - 14} L41 ${t - 5} L50 ${t - 18} L59 ${t - 5} L70 ${t - 14} L67 ${t + 6} Z`}
             fill="#FFCB3D"

@@ -78,21 +78,25 @@ export function ScanScreen({
     <Screen color="scan">
       <main className="flex flex-1 flex-col gap-3 px-4 pt-4">
         <ScanHeader onClose={onClose} />
-        <ReceiptSketch />
-        <div className="mt-6 flex items-center justify-center gap-3">
-          <BillToucan pose="receipt" size={84} className="shrink-0" />
-          <div role="status" className="flex flex-col gap-1">
-            <h1 className="font-display text-amount font-semibold">
-              {state.kind === "preparing" ? en.scan.preparing : en.scan.reading}
-            </h1>
-            <p className="text-detail font-medium">{en.scan.readingHint}</p>
+        <div className="workspace scan-progress">
+          <ReceiptSketch />
+          <div className="mt-6 flex items-center justify-center gap-3">
+            <BillToucan pose="receipt" size={84} className="shrink-0" />
+            <div role="status" className="flex flex-col gap-1">
+              <h1 className="font-display text-amount font-semibold">
+                {state.kind === "preparing"
+                  ? en.scan.preparing
+                  : en.scan.reading}
+              </h1>
+              <p className="text-detail font-medium">{en.scan.readingHint}</p>
+            </div>
           </div>
+          <StickyActionBar>
+            <PrimaryAction second onClick={onClose}>
+              {en.scan.cancel}
+            </PrimaryAction>
+          </StickyActionBar>
         </div>
-        <StickyActionBar>
-          <PrimaryAction second onClick={onClose}>
-            {en.scan.cancel}
-          </PrimaryAction>
-        </StickyActionBar>
       </main>
     </Screen>
   );

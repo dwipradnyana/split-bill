@@ -1,27 +1,27 @@
 @import "tailwindcss";
 
 /*
- * Design "Blue to berry" tokens. Each screen writes its own values for these
+ * Playful Fintech tokens. Each screen writes its own values for these
  * (components/ui/Screen.tsx, lib/theme.ts); the ones below are Home's ocean,
  * used by pages without a Screen. Dark mode follows the system. Every text
  * pair meets WCAG 2.1 AA (NFR-14, see src/lib/theme.test.ts).
  */
 :root {
-  --bg: #016697;
+  --bg: #006994;
   --fg: #ffffff;
   --sub: #ffffff;
   --glass: rgba(255, 255, 255, 0.14);
-  --card: #fff8ec;
+  --card: #fffdf8;
   --card-fg: #1c1530;
   --card-sub: #5a5170;
-  --line: #e8ddc9;
+  --line: #dce4e9;
   --field: #ffffff;
   --btn-bg: #ffb938;
   --btn-fg: #1c1530;
   --warn-bg: #ffebc2;
   --warn-fg: #7a4a00;
-  --ok-bg: #dde8fc;
-  --ok-fg: #1d4380;
+  --ok-bg: #def3e4;
+  --ok-fg: #14644c;
   --bad-bg: #ffe1dd;
   --bad-fg: #9a1f14;
   --ink: #1c1530;
@@ -76,24 +76,24 @@
   --color-cream: var(--cream);
   --font-sans: var(--font-nunito);
   --font-display: var(--font-fredoka);
-  --text-hero: 34px;
-  --text-hero--line-height: 38px;
-  --text-title: 28px;
-  --text-title--line-height: 32px;
-  --text-amount: 22px;
+  --text-hero: clamp(1.6875rem, 7.5vw, 2.125rem);
+  --text-hero--line-height: 1.14;
+  --text-title: clamp(1.375rem, 6vw, 1.75rem);
+  --text-title--line-height: 1.18;
+  --text-amount: clamp(1.1875rem, 5vw, 1.375rem);
   --text-amount--line-height: 28px;
-  --text-head: 18px;
+  --text-head: clamp(1rem, 4.35vw, 1.125rem);
   --text-head--line-height: 24px;
-  --text-body: 16px;
+  --text-body: clamp(0.9375rem, 3.85vw, 1rem);
   --text-body--line-height: 22px;
-  --text-detail: 14px;
+  --text-detail: clamp(0.8125rem, 3.35vw, 0.875rem);
   --text-detail--line-height: 20px;
   --text-cap: 12px;
   --text-cap--line-height: 16px;
   --radius-inner: 12px;
   --radius-card: 20px;
-  --shadow-card: 0 3px 0 rgba(28, 21, 48, 0.16);
-  --shadow-chunk: 0 5px 0 rgba(28, 21, 48, 0.18);
+  --shadow-card: 0 0 0 1px var(--line);
+  --shadow-chunk: 0 3px 10px rgb(114 75 0 / 10%);
 }
 
 body {
@@ -180,6 +180,92 @@ dialog[open]::backdrop {
   animation: fade-in 0.25s ease;
 }
 
+.launch {
+  display: none;
+}
+
+@keyframes launch-fade {
+  0%,
+  68% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+@keyframes launch-bill {
+  from {
+    transform: translateY(8px) scale(0.9) rotate(-5deg);
+  }
+  65% {
+    transform: translateY(-3px) scale(1.03);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .launch {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    background: var(--bg);
+    color: var(--fg);
+    visibility: hidden;
+    animation: launch-fade 850ms ease-out forwards;
+  }
+  body:has([data-screen="home"]):not(:focus-within) .launch {
+    visibility: visible;
+  }
+  .launch svg {
+    animation: launch-bill 480ms ease-out;
+  }
+}
+
+@keyframes bill-hello {
+  25% {
+    rotate: -7deg;
+  }
+  52% {
+    rotate: 3deg;
+  }
+  76% {
+    rotate: -4deg;
+  }
+}
+
+@keyframes selection-pop {
+  0% {
+    scale: 0.92;
+  }
+  55% {
+    scale: 1.07;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-screen="home"] .bill-wing {
+    /* Pivot at the shoulder in Bill’s 200 × 200 SVG. */
+    transform-box: view-box;
+    transform-origin: 58px 118px;
+    animation: bill-hello 720ms 850ms ease-in-out;
+  }
+
+  button[aria-pressed="true"] [data-animal],
+  [data-screen="summary"] button[aria-pressed="true"] > svg {
+    animation: selection-pop 230ms ease-out;
+  }
+
+  .payment-progress {
+    transition: width 340ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -231,5 +317,222 @@ dialog[open]::backdrop {
   }
   to {
     top: 86%;
+  }
+}
+
+/* Keep navigation and the bill total on the ocean header. */
+[data-screen] main {
+  gap: 1rem;
+}
+.workspace {
+  --bg: var(--card);
+  --fg: var(--card-fg);
+  --glass: #e2f2fa;
+  --sub: var(--card-sub);
+  --action: #005f83;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 1rem;
+  background: var(--bg);
+  color: var(--fg);
+  margin: 0 -1rem;
+  padding: 1.35rem 1rem max(1rem, env(safe-area-inset-bottom));
+  border-radius: 28px 28px 0 0;
+}
+.workspace:has(> .sticky) {
+  padding-bottom: 0;
+}
+.workspace .shadow-card {
+  box-shadow: 0 0 0 1px var(--line);
+}
+.workspace .secondary {
+  background: var(--glass);
+  color: var(--action);
+  border-color: transparent;
+  font-weight: 800;
+}
+input,
+textarea,
+select {
+  font-size: max(1rem, 16px);
+}
+.workspace .text-amount {
+  font-family: var(--font-nunito);
+  font-weight: 900;
+}
+[data-screen="summary"] main > div:first-of-type h1 {
+  font: 750 1rem/1.35 var(--font-nunito);
+}
+[data-screen="summary"] .text-amount {
+  font-size: clamp(1.5rem, 7vw, 2rem);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+[data-screen="summary"] .workspace section[aria-labelledby="settle-h"] {
+  box-shadow: none;
+  padding: 0 4px;
+}
+[data-screen="view"] .workspace details,
+[data-screen="summary"] .workspace details {
+  box-shadow: none;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+}
+.workspace details summary {
+  padding-inline: 4px;
+}
+.workspace .sticky {
+  background-image: none;
+  margin-inline: -1rem;
+  padding-inline: 1rem;
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+@media (prefers-color-scheme: dark) {
+  .workspace {
+    --glass: #28516b;
+    --action: #d2efff;
+  }
+}
+
+/* Leave space for the action bar on short phones and when the keyboard opens. */
+html:has(.workspace > .sticky) {
+  scroll-padding-bottom: 7rem;
+}
+dialog[open] {
+  scroll-padding-bottom: 4.5rem;
+}
+@media (max-height: 700px) {
+  [data-screen] main {
+    gap: 0.625rem;
+    padding-top: 0.625rem;
+  }
+  .workspace {
+    gap: 0.75rem;
+    padding-top: 0.875rem;
+  }
+  .workspace .sticky {
+    padding-block: 0.5rem max(0.625rem, env(safe-area-inset-bottom));
+  }
+  .scan-progress > div:not(.sticky) {
+    margin-top: 0;
+  }
+  .scan-progress > [aria-hidden] > div:first-child {
+    display: none;
+  }
+}
+@media (max-height: 520px) {
+  .scan-progress > [aria-hidden] {
+    display: none;
+  }
+}
+
+/* A single burst above the progress bar, only on the final payment. */
+.settled-sparkles {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .settled-sparkles {
+    display: block;
+    position: absolute;
+    inset: 0 35%;
+    pointer-events: none;
+  }
+  .settled-sparkles i {
+    position: absolute;
+    width: 5px;
+    height: 8px;
+    border-radius: 2px;
+    background: var(--btn-bg);
+    animation: celebrate 640ms ease-out both;
+  }
+  .settled-sparkles i:nth-child(3n) {
+    background: #80eed2;
+    border-radius: 50%;
+  }
+  .settled-sparkles i:nth-child(3n + 1) {
+    background: #fff;
+  }
+}
+@keyframes celebrate {
+  0% {
+    opacity: 0;
+    transform: translateY(0);
+  }
+  20% {
+    opacity: 1;
+  }
+  65% {
+    transform: translateY(-36px) rotate(160deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-22px) rotate(240deg);
+  }
+}
+
+/* New arrivals, payer changes and the shared finish. */
+[data-payers] button[aria-pressed="true"] {
+  position: relative;
+  z-index: 1;
+}
+@keyframes welcome-friend {
+  0% {
+    transform: translateY(5px) scale(0.9);
+  }
+  55% {
+    transform: translateY(-5px) scale(1.04);
+  }
+}
+@keyframes hungry-peek {
+  from {
+    transform: translateY(24px) rotate(-10deg);
+  }
+  65% {
+    transform: translateY(-3px) rotate(4deg);
+  }
+}
+@keyframes print-receipt {
+  from {
+    clip-path: inset(0 0 100% 0);
+    transform: translateY(-12px);
+  }
+  to {
+    clip-path: inset(0);
+    transform: none;
+  }
+}
+@keyframes party-hop {
+  25% {
+    transform: translateY(-6px) rotate(-7deg);
+  }
+  50% {
+    transform: translateY(0) rotate(0);
+  }
+  75% {
+    transform: translateY(-4px) rotate(6deg);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-arriving] [data-animal] {
+    animation: welcome-friend 360ms ease-out;
+  }
+  [data-pose="hungry"] {
+    animation: hungry-peek 500ms ease-out;
+  }
+  [data-pose="happy"] {
+    animation: welcome-friend 320ms ease-out;
+  }
+  .receipt-reveal {
+    animation: print-receipt 460ms ease-out;
+  }
+  [data-party] .party-line svg {
+    transform-origin: center bottom;
+    animation: party-hop 570ms ease-in-out;
+  }
+  [data-party] .party-line svg:nth-child(even) {
+    animation-delay: 100ms;
   }
 }

@@ -77,7 +77,7 @@ describe("animals (FR-3b)", () => {
     expect(isAnimal("owl")).toBe(true);
     expect(isAnimal("dragon")).toBe(false);
     expect(isAnimal(3)).toBe(false);
-    expect(animalTint("fox")).toBe("#FFB07C");
+    expect(animalTint("fox")).toBe("#BFE8FF");
     expect(new Set(ANIMALS.map((a) => a.tint)).size).toBe(16);
   });
 

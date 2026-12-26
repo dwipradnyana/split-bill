@@ -129,7 +129,7 @@ export function ShareScreen() {
     reward: rewardFor(p, result.settlement, bill.paid),
   }));
   const tile =
-    "bg-field text-detail rounded-inner flex h-[52px] items-center gap-3 px-4 font-semibold disabled:opacity-60";
+    "bg-field text-detail rounded-inner flex min-h-12 items-center gap-2 px-3 font-semibold disabled:opacity-60";
 
   return (
     <Screen color="share">
@@ -140,142 +140,149 @@ export function ShareScreen() {
           backLabel={en.share.back}
         />
         <Title title={en.share.title} />
-
-        {blocked ? (
-          <BillNote
-            action={
-              <Link href="/bill/items" className={smallSolid}>
-                {en.share.fixItems}
-              </Link>
-            }
-          >
-            {en.share.blocked}
-          </BillNote>
-        ) : (
-          <>
-            {/* Off-screen copy that gets turned into the PNG. */}
-            <div
-              aria-hidden="true"
-              style={{ position: "fixed", left: -99999, top: 0 }}
+        <div className="workspace">
+          {blocked ? (
+            <BillNote
+              action={
+                <Link href="/bill/items" className={smallSolid}>
+                  {en.share.fixItems}
+                </Link>
+              }
             >
-              <div ref={cardRef}>
-                <BillCard
-                  bill={bill}
-                  result={result}
-                  footer={link ?? undefined}
-                />
+              {en.share.blocked}
+            </BillNote>
+          ) : (
+            <>
+              {/* Off-screen copy that gets turned into the PNG. */}
+              <div
+                aria-hidden="true"
+                style={{ position: "fixed", left: -99999, top: 0 }}
+              >
+                <div ref={cardRef}>
+                  <BillCard
+                    bill={bill}
+                    result={result}
+                    footer={link ?? undefined}
+                  />
+                </div>
               </div>
-            </div>
 
-            <section className={`${card} flex-row gap-3 p-3`}>
-              <div className="border-line rounded-inner h-[236px] w-[124px] shrink-0 overflow-hidden border-2 bg-[#FFF8EC] text-[#1C1530]">
-                {image.status === "working" && (
-                  <p role="status" className="text-detail p-3 font-medium">
-                    {en.share.generating}
-                  </p>
-                )}
-                {image.status === "error" && (
-                  <div className="flex flex-col gap-3 p-2">
-                    <p role="alert" className="text-detail font-semibold">
-                      {en.share.failed}
+              <section className={`${card} flex-row gap-3 p-3`}>
+                <div className="border-line rounded-inner h-[236px] w-[124px] shrink-0 overflow-hidden border-2 bg-[#FFF8EC] text-[#1C1530]">
+                  {image.status === "working" && (
+                    <p role="status" className="text-detail p-3 font-medium">
+                      {en.share.generating}
                     </p>
+                  )}
+                  {image.status === "error" && (
+                    <div className="flex flex-col gap-3 p-2">
+                      <p role="alert" className="text-detail font-semibold">
+                        {en.share.failed}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setAttempt((n) => n + 1)}
+                        className="text-detail h-11 rounded-full bg-[#1C1530] font-semibold text-white"
+                      >
+                        {en.share.retry}
+                      </button>
+                    </div>
+                  )}
+                  {image.status === "ready" && (
                     <button
                       type="button"
-                      onClick={() => setAttempt((n) => n + 1)}
-                      className="text-detail h-11 rounded-full bg-[#1C1530] font-semibold text-white"
+                      aria-label={en.share.openImage}
+                      onClick={() => setZoomed(true)}
+                      className="block size-full"
                     >
-                      {en.share.retry}
+                      {/* eslint-disable-next-line @next/next/no-img-element -- blob URL */}
+                      <img
+                        src={image.url}
+                        alt={en.share.previewAlt}
+                        className="receipt-reveal size-full object-cover object-top"
+                      />
                     </button>
-                  </div>
-                )}
-                {image.status === "ready" && (
-                  <button
-                    type="button"
-                    aria-label={en.share.openImage}
-                    onClick={() => setZoomed(true)}
-                    className="block size-full"
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element -- blob URL */}
-                    <img
-                      src={image.url}
-                      alt={en.share.previewAlt}
-                      className="size-full object-cover object-top"
-                    />
-                  </button>
-                )}
-              </div>
-              <div className="flex min-w-0 flex-1 flex-col gap-2">
-                <div className="flex flex-col py-1">
-                  <h2 className="text-body font-bold">{en.share.imageTitle}</h2>
-                  <p className={detailText}>{en.share.imageHint}</p>
+                  )}
                 </div>
-                {image.status === "ready" ? (
-                  <a href={image.url} download={fileName} className={tile}>
-                    <Icon name="download" size={20} />
-                    {en.share.save}
-                  </a>
-                ) : (
-                  <button type="button" disabled className={tile}>
-                    <Icon name="download" size={20} />
-                    {en.share.save}
+                <div className="flex min-w-0 flex-1 flex-col gap-2">
+                  <div className="flex flex-col py-1">
+                    <h2 className="text-body font-bold">
+                      {en.share.imageTitle}
+                    </h2>
+                    <p className={detailText}>{en.share.imageHint}</p>
+                  </div>
+                  {image.status === "ready" ? (
+                    <a
+                      href={image.url}
+                      download={fileName}
+                      className={`${tile} secondary`}
+                    >
+                      <Icon name="download" size={20} />
+                      {en.share.save}
+                    </a>
+                  ) : (
+                    <button type="button" disabled className={tile}>
+                      <Icon name="download" size={20} />
+                      {en.share.save}
+                    </button>
+                  )}
+                  <button type="button" onClick={copyText} className={tile}>
+                    <Icon name="copy" size={20} />
+                    {en.share.copyText}
                   </button>
-                )}
-                <button type="button" onClick={copyText} className={tile}>
-                  <Icon name="copy" size={20} />
-                  {en.share.copyText}
-                </button>
-                <a
-                  href={whatsappUrl(text)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={tile}
-                >
-                  <Icon name="chat" size={20} />
-                  {en.share.whatsappText}
-                </a>
+                  <a
+                    href={whatsappUrl(text)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={tile}
+                  >
+                    <Icon name="chat" size={20} />
+                    {en.share.whatsappText}
+                  </a>
+                </div>
+              </section>
+
+              <PublishPanel
+                link={link}
+                onCopyLink={copyLink}
+                onDone={setNotice}
+              />
+
+              <p className="text-detail text-center font-medium">
+                {link ? en.share.paymentOnLink : en.share.noPayment}
+              </p>
+
+              {/* Everyone stands on the main button, so no space is left empty. */}
+              <div className="-mb-7 flex flex-1 items-end justify-center">
+                <Gang looks={gang} />
               </div>
-            </section>
-
-            <PublishPanel
-              link={link}
-              onCopyLink={copyLink}
-              onDone={setNotice}
-            />
-
-            <p className="text-detail text-center font-medium">
-              {link ? en.share.paymentOnLink : en.share.noPayment}
-            </p>
-
-            {/* Everyone stands on the main button, so no space is left empty. */}
-            <div className="-mb-7 flex flex-1 items-end justify-center">
-              <Gang looks={gang} />
-            </div>
-          </>
-        )}
-
-        <StickyActionBar>
-          <div role="status">{notice && <Toast>{notice}</Toast>}</div>
-          {!blocked && canShareFiles ? (
-            <PrimaryAction onClick={share}>{en.share.share}</PrimaryAction>
-          ) : (
-            <PrimaryAction href="/">{en.share.done}</PrimaryAction>
+            </>
           )}
-        </StickyActionBar>
 
-        {zoomed && image.status === "ready" && (
-          <Sheet
-            open
-            onClose={() => setZoomed(false)}
-            title={en.share.imageTitle}
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element -- blob URL */}
-            <img
-              src={image.url}
-              alt={en.share.fullAlt}
-              className="border-line rounded-inner block w-full border-2"
-            />
-          </Sheet>
-        )}
+          <StickyActionBar>
+            <div role="status">{notice && <Toast>{notice}</Toast>}</div>
+            {!blocked && canShareFiles ? (
+              <PrimaryAction onClick={share}>{en.share.share}</PrimaryAction>
+            ) : (
+              <PrimaryAction href="/">{en.share.done}</PrimaryAction>
+            )}
+          </StickyActionBar>
+
+          {zoomed && image.status === "ready" && (
+            <Sheet
+              open
+              onClose={() => setZoomed(false)}
+              title={en.share.imageTitle}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element -- blob URL */}
+              <img
+                src={image.url}
+                alt={en.share.fullAlt}
+                className="border-line rounded-inner block w-full border-2"
+              />
+            </Sheet>
+          )}
+        </div>
       </main>
     </Screen>
   );

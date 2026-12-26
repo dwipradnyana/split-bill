@@ -8,8 +8,8 @@ const focus =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current";
 
 /** The screen's main action (orange) and the quiet one beside it. */
-export const mainButton = `font-display bg-btn-bg text-btn-fg shadow-chunk text-head flex h-[52px] items-center justify-center gap-2 rounded-full px-5 font-semibold whitespace-nowrap disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg`;
-export const secondButton = `font-display bg-glass text-fg text-head flex h-[52px] items-center justify-center gap-2 rounded-full px-5 font-semibold whitespace-nowrap ${focus}`;
+export const mainButton = `font-display bg-btn-bg text-btn-fg shadow-chunk text-head flex h-14 items-center justify-center gap-2 rounded-full px-5 font-semibold whitespace-nowrap disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg`;
+export const secondButton = `secondary font-display bg-glass text-fg text-head flex h-14 items-center justify-center gap-2 rounded-full px-5 font-semibold whitespace-nowrap ${focus}`;
 
 /** Round icon buttons: on the screen, and inside a card or sheet. */
 export const glassIcon = `bg-glass text-fg grid size-11 shrink-0 place-items-center rounded-full ${focus}`;
@@ -17,7 +17,7 @@ export const fieldIcon = `bg-field grid size-11 shrink-0 place-items-center roun
 
 /** 44 px buttons inside cards. */
 const small = `text-detail flex h-11 items-center justify-center gap-1.5 rounded-full border-2 px-4 font-semibold whitespace-nowrap disabled:opacity-60 ${focus}`;
-export const smallButton = `${small} border-card-sub text-card-fg`;
+export const smallButton = `${small} secondary border-card-sub text-card-fg`;
 export const smallSolid = `${small} border-card-fg bg-card-fg text-card`;
 export const smallDanger = `${small} border-line text-bad-fg`;
 /** "Add one more" inside a card or sheet. */

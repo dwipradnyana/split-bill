@@ -92,161 +92,164 @@ export function ReviewSheet({
           says={en.scan.reviewSays}
           pose="receipt"
         />
+        <div className="workspace">
+          <section className={`${card} px-4 py-1`}>
+            <SettingRow
+              prefix={en.scan.details}
+              title={place.trim() || en.scan.noPlace}
+              sub={fill(
+                draft.currencyFromReceipt
+                  ? en.scan.metaFromReceipt
+                  : en.scan.metaGuess,
+                {
+                  date: date ? formatBillDate(date) : en.scan.today,
+                  currency: cur,
+                },
+              )}
+              value={en.scan.edit}
+              onClick={() => setDetailsOpen(true)}
+            />
+          </section>
 
-        <section className={`${card} px-4 py-1`}>
-          <SettingRow
-            prefix={en.scan.details}
-            title={place.trim() || en.scan.noPlace}
-            sub={fill(
-              draft.currencyFromReceipt
-                ? en.scan.metaFromReceipt
-                : en.scan.metaGuess,
-              {
-                date: date ? formatBillDate(date) : en.scan.today,
-                currency: cur,
-              },
-            )}
-            value={en.scan.edit}
-            onClick={() => setDetailsOpen(true)}
-          />
-        </section>
+          {draft.currencyFromReceipt && cur !== lastCurrency && (
+            <ScreenNote>
+              {fill(en.scan.currencyNote, { receipt: cur, last: lastCurrency })}
+            </ScreenNote>
+          )}
 
-        {draft.currencyFromReceipt && cur !== lastCurrency && (
-          <ScreenNote>
-            {fill(en.scan.currencyNote, { receipt: cur, last: lastCurrency })}
-          </ScreenNote>
-        )}
+          <section className={`${card} gap-1 px-4 py-3`}>
+            <div className="flex items-baseline justify-between">
+              <h2 className="font-display text-head font-semibold">
+                {rows.length === 1
+                  ? en.scan.countOne
+                  : fill(en.scan.countOther, { n: rows.length })}
+              </h2>
+              <span className={detailText}>{en.scan.tapToEdit}</span>
+            </div>
+            <ul className="flex flex-col gap-1">
+              {rows.map((r, i) => (
+                <li key={r.key}>
+                  <Row
+                    row={r}
+                    n={i + 1}
+                    bad={bad.has(r.key)}
+                    currency={cur}
+                    onEdit={() => setEditing(r.key)}
+                    onQuantity={(quantity) => patch(r.key, { quantity })}
+                  />
+                </li>
+              ))}
+            </ul>
+            <button
+              type="button"
+              onClick={() => setEditing("new")}
+              className={`${addButton} mt-2`}
+            >
+              <Icon name="plus" size={16} strokeWidth={2.6} />
+              {en.scan.addRow}
+            </button>
+          </section>
 
-        <section className={`${card} gap-1 px-4 py-3`}>
-          <div className="flex items-baseline justify-between">
-            <h2 className="font-display text-head font-semibold">
-              {rows.length === 1
-                ? en.scan.countOne
-                : fill(en.scan.countOther, { n: rows.length })}
-            </h2>
-            <span className={detailText}>{en.scan.tapToEdit}</span>
-          </div>
-          <ul className="flex flex-col gap-1">
-            {rows.map((r, i) => (
-              <li key={r.key}>
-                <Row
-                  row={r}
-                  n={i + 1}
-                  bad={bad.has(r.key)}
-                  currency={cur}
-                  onEdit={() => setEditing(r.key)}
-                  onQuantity={(quantity) => patch(r.key, { quantity })}
-                />
-              </li>
-            ))}
-          </ul>
-          <button
-            type="button"
-            onClick={() => setEditing("new")}
-            className={`${addButton} mt-2`}
-          >
-            <Icon name="plus" size={16} strokeWidth={2.6} />
-            {en.scan.addRow}
-          </button>
-        </section>
-
-        <section className={`${card} gap-1 px-4 py-3`}>
-          <AmountRow
-            label={en.scan.items}
-            amount={check ? money(check.itemsTotal) : "–"}
-          />
-          {extra(en.scan.service, draft.service)}
-          {extra(en.scan.tax, draft.tax)}
-          {discount > 0 && (
+          <section className={`${card} gap-1 px-4 py-3`}>
             <AmountRow
-              label={en.scan.discount}
-              amount={`−${money(discount)}`}
+              label={en.scan.items}
+              amount={check ? money(check.itemsTotal) : "–"}
+            />
+            {extra(en.scan.service, draft.service)}
+            {extra(en.scan.tax, draft.tax)}
+            {discount > 0 && (
+              <AmountRow
+                label={en.scan.discount}
+                amount={`−${money(discount)}`}
+              />
+            )}
+            <AmountRow
+              label={en.scan.printedTotal}
+              amount={
+                draft.total === null ? "–" : `${cur} ${money(draft.total)}`
+              }
+              strong
+            />
+            {check && (
+              <div className="flex flex-col pt-2">
+                {check.difference === null ? (
+                  <p role="status" className={detailText}>
+                    {en.scan.noTotal}
+                  </p>
+                ) : check.difference === 0 ? (
+                  <Note kind="ok">✓ {en.extras.receiptMatch}</Note>
+                ) : (
+                  <Note>
+                    {fill(
+                      check.difference > 0
+                        ? en.extras.receiptMismatchMore
+                        : en.extras.receiptMismatchLess,
+                      { diff: `${cur} ${money(Math.abs(check.difference))}` },
+                    )}
+                  </Note>
+                )}
+              </div>
+            )}
+          </section>
+
+          <StickyActionBar>
+            {!checked && (
+              <p role="status" className="text-detail text-center font-medium">
+                {parsed.ok ? en.scan.needRow : en.scan.fixRows}
+              </p>
+            )}
+            <div className="flex gap-2">
+              <PrimaryAction second className="shrink-0" onClick={onDiscard}>
+                {en.scan.discard}
+              </PrimaryAction>
+              <PrimaryAction
+                className="min-w-0 flex-1"
+                disabled={!checked}
+                onClick={() => checked && onContinue(checked)}
+              >
+                {en.scan.continue}
+              </PrimaryAction>
+            </div>
+          </StickyActionBar>
+
+          {detailsOpen && (
+            <ReceiptDetails
+              place={place}
+              date={date}
+              onClose={() => setDetailsOpen(false)}
+              onSave={(newPlace, newDate) => {
+                setPlace(newPlace);
+                setDate(newDate);
+                setDetailsOpen(false);
+              }}
             />
           )}
-          <AmountRow
-            label={en.scan.printedTotal}
-            amount={draft.total === null ? "–" : `${cur} ${money(draft.total)}`}
-            strong
-          />
-          {check && (
-            <div className="flex flex-col pt-2">
-              {check.difference === null ? (
-                <p role="status" className={detailText}>
-                  {en.scan.noTotal}
-                </p>
-              ) : check.difference === 0 ? (
-                <Note kind="ok">✓ {en.extras.receiptMatch}</Note>
-              ) : (
-                <Note>
-                  {fill(
-                    check.difference > 0
-                      ? en.extras.receiptMismatchMore
-                      : en.extras.receiptMismatchLess,
-                    { diff: `${cur} ${money(Math.abs(check.difference))}` },
-                  )}
-                </Note>
-              )}
-            </div>
+          {editing && (
+            <ItemSheet
+              key={editing}
+              currency={cur}
+              people={[]}
+              look={looksOf([])}
+              start={editingRow && { ...editingRow, assignedTo: [] }}
+              onClose={() => setEditing(null)}
+              onSave={(f, another) => {
+                const fields = {
+                  name: f.name,
+                  price: inputText(f.unitPrice, cur),
+                  quantity: String(f.quantity),
+                  unsure: undefined,
+                };
+                if (editingRow) patch(editingRow.key, fields);
+                else setRows((rs) => [...rs, { key: newId(), ...fields }]);
+                if (!another) setEditing(null);
+              }}
+              onDelete={() => {
+                setRows((rs) => rs.filter((r) => r.key !== editing));
+                setEditing(null);
+              }}
+            />
           )}
-        </section>
-
-        <StickyActionBar>
-          {!checked && (
-            <p role="status" className="text-detail text-center font-medium">
-              {parsed.ok ? en.scan.needRow : en.scan.fixRows}
-            </p>
-          )}
-          <div className="flex gap-2">
-            <PrimaryAction second className="shrink-0" onClick={onDiscard}>
-              {en.scan.discard}
-            </PrimaryAction>
-            <PrimaryAction
-              className="min-w-0 flex-1"
-              disabled={!checked}
-              onClick={() => checked && onContinue(checked)}
-            >
-              {en.scan.continue}
-            </PrimaryAction>
-          </div>
-        </StickyActionBar>
-
-        {detailsOpen && (
-          <ReceiptDetails
-            place={place}
-            date={date}
-            onClose={() => setDetailsOpen(false)}
-            onSave={(newPlace, newDate) => {
-              setPlace(newPlace);
-              setDate(newDate);
-              setDetailsOpen(false);
-            }}
-          />
-        )}
-        {editing && (
-          <ItemSheet
-            key={editing}
-            currency={cur}
-            people={[]}
-            look={looksOf([])}
-            start={editingRow && { ...editingRow, assignedTo: [] }}
-            onClose={() => setEditing(null)}
-            onSave={(f, another) => {
-              const fields = {
-                name: f.name,
-                price: inputText(f.unitPrice, cur),
-                quantity: String(f.quantity),
-                unsure: undefined,
-              };
-              if (editingRow) patch(editingRow.key, fields);
-              else setRows((rs) => [...rs, { key: newId(), ...fields }]);
-              if (!another) setEditing(null);
-            }}
-            onDelete={() => {
-              setRows((rs) => rs.filter((r) => r.key !== editing));
-              setEditing(null);
-            }}
-          />
-        )}
+        </div>
       </main>
     </Screen>
   );

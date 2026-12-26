@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/Parts";
 import { PrimaryAction } from "@/components/ui/PrimaryAction";
 import { Screen } from "@/components/ui/Screen";
+import { PayerDraw } from "./PayerDraw";
 import { Sheet } from "@/components/ui/Sheet";
 import { StepHeader } from "@/components/ui/StepHeader";
 import { addButton, card, detailText, sheetMain } from "@/components/ui/styles";
@@ -101,146 +102,153 @@ export function ExtrasScreen() {
             amount={`${bill.currency} ${money(result.total)}`}
           />
         </Title>
-
-        <PaidSection
-          bill={bill}
-          result={result}
-          onPayTo={(personId) => setOpen({ sheet: "pay", personId })}
-        />
-
-        <section className={`${card} px-4 py-1`}>
-          <SettingRow
-            title={en.extras.charges}
-            sub={summaryText(
-              bill.charges.map((c) => ({
-                name: chargeName(c),
-                value: c.value,
-              })),
-            )}
-            value={
-              bill.charges.length > 0
-                ? money(result.service + result.tax)
-                : en.extras.add
-            }
-            onClick={() => openKind("charge")}
-          />
-          <Divider />
-          <SettingRow
-            title={en.extras.discounts}
-            sub={summaryText(
-              bill.discounts.map((d) => ({
-                name: discountName(d),
-                value: d.value,
-              })),
-            )}
-            value={
-              bill.discounts.length > 0
-                ? `−${money(result.discount)}`
-                : en.extras.add
-            }
-            onClick={() => openKind("discount")}
-          />
-          {capped && (
-            <div className="pb-2">
-              <Note>{en.extras.discountCapped}</Note>
-            </div>
-          )}
-          <Divider />
-          <SettingRow
-            title={en.extras.receiptTitle}
-            sub={
-              bill.receiptTotal == null
-                ? en.extras.receiptSub
-                : off === 0
-                  ? `✓ ${en.extras.receiptMatch}`
-                  : fill(
-                      off > 0
-                        ? en.extras.receiptLower
-                        : en.extras.receiptHigher,
-                      { diff: money(Math.abs(off)) },
-                    )
-            }
-            warn={off !== 0}
-            value={
-              bill.receiptTotal == null
-                ? en.extras.add
-                : money(bill.receiptTotal)
-            }
-            onClick={() => setOpen({ sheet: "receipt" })}
-          />
-        </section>
-
-        <StickyActionBar>
-          <PrimaryAction href="/bill/summary">{en.extras.next}</PrimaryAction>
-        </StickyActionBar>
-
-        {open?.sheet === "list" && (
-          <ListSheet
-            key={open.kind}
-            kind={open.kind}
+        <div className="workspace">
+          <PaidSection
             bill={bill}
             result={result}
-            capped={capped}
-            onClose={close}
-            onOpen={(id) => setOpen({ sheet: "edit", kind: open.kind, id })}
+            onPayTo={(personId) => setOpen({ sheet: "pay", personId })}
           />
-        )}
-        {open?.sheet === "edit" && open.kind === "charge" && (
-          <ChargeSheet
-            key={open.id ?? "new"}
-            currency={bill.currency}
-            start={bill.charges.find((c) => c.id === open.id)}
-            startType={
-              bill.charges.some((c) => c.type === "service") ? "tax" : "service"
-            }
-            preview={(c) => {
-              const lines = computeBill(upsertCharge(bill, c)).chargeLines;
-              const line = lines.find((l) => l.id === c.id);
-              return `${bill.currency} ${money(line?.amount ?? 0)}`;
-            }}
-            onClose={close}
-            onSave={(c) => afterChange("charge", upsertCharge(bill, c))}
-            onDelete={(id) => afterChange("charge", removeCharge(bill, id))}
-          />
-        )}
-        {open?.sheet === "edit" && open.kind === "discount" && (
-          <DiscountSheet
-            key={open.id ?? "new"}
-            currency={bill.currency}
-            start={bill.discounts.find((d) => d.id === open.id)}
-            preview={(d) => {
-              const lines = computeBill(upsertDiscount(bill, d)).discountLines;
-              const line = lines.find((l) => l.id === d.id);
-              return `${bill.currency} ${money(line?.amount ?? 0)}`;
-            }}
-            onClose={close}
-            onSave={(d) => afterChange("discount", upsertDiscount(bill, d))}
-            onDelete={(id) => afterChange("discount", removeDiscount(bill, id))}
-          />
-        )}
-        {open?.sheet === "receipt" && (
-          <ReceiptTotalSheet
-            bill={bill}
-            total={result.total}
-            onClose={close}
-            onSave={(receiptTotal) => {
-              update((b) => ({ ...b, receiptTotal }));
-              close();
-            }}
-          />
-        )}
-        {paying && (
-          <PaySheet
-            key={paying.id}
-            name={paying.name}
-            value={bill.payTo?.[paying.id] ?? []}
-            onClose={close}
-            onSave={(methods) => {
-              savePayTo(paying.id, paying.name, methods);
-              close();
-            }}
-          />
-        )}
+
+          <section className={`${card} px-4 py-1`}>
+            <SettingRow
+              title={en.extras.charges}
+              sub={summaryText(
+                bill.charges.map((c) => ({
+                  name: chargeName(c),
+                  value: c.value,
+                })),
+              )}
+              value={
+                bill.charges.length > 0
+                  ? money(result.service + result.tax)
+                  : en.extras.add
+              }
+              onClick={() => openKind("charge")}
+            />
+            <Divider />
+            <SettingRow
+              title={en.extras.discounts}
+              sub={summaryText(
+                bill.discounts.map((d) => ({
+                  name: discountName(d),
+                  value: d.value,
+                })),
+              )}
+              value={
+                bill.discounts.length > 0
+                  ? `−${money(result.discount)}`
+                  : en.extras.add
+              }
+              onClick={() => openKind("discount")}
+            />
+            {capped && (
+              <div className="pb-2">
+                <Note>{en.extras.discountCapped}</Note>
+              </div>
+            )}
+            <Divider />
+            <SettingRow
+              title={en.extras.receiptTitle}
+              sub={
+                bill.receiptTotal == null
+                  ? en.extras.receiptSub
+                  : off === 0
+                    ? `✓ ${en.extras.receiptMatch}`
+                    : fill(
+                        off > 0
+                          ? en.extras.receiptLower
+                          : en.extras.receiptHigher,
+                        { diff: money(Math.abs(off)) },
+                      )
+              }
+              warn={off !== 0}
+              value={
+                bill.receiptTotal == null
+                  ? en.extras.add
+                  : money(bill.receiptTotal)
+              }
+              onClick={() => setOpen({ sheet: "receipt" })}
+            />
+          </section>
+
+          <StickyActionBar>
+            <PrimaryAction href="/bill/summary">{en.extras.next}</PrimaryAction>
+          </StickyActionBar>
+
+          {open?.sheet === "list" && (
+            <ListSheet
+              key={open.kind}
+              kind={open.kind}
+              bill={bill}
+              result={result}
+              capped={capped}
+              onClose={close}
+              onOpen={(id) => setOpen({ sheet: "edit", kind: open.kind, id })}
+            />
+          )}
+          {open?.sheet === "edit" && open.kind === "charge" && (
+            <ChargeSheet
+              key={open.id ?? "new"}
+              currency={bill.currency}
+              start={bill.charges.find((c) => c.id === open.id)}
+              startType={
+                bill.charges.some((c) => c.type === "service")
+                  ? "tax"
+                  : "service"
+              }
+              preview={(c) => {
+                const lines = computeBill(upsertCharge(bill, c)).chargeLines;
+                const line = lines.find((l) => l.id === c.id);
+                return `${bill.currency} ${money(line?.amount ?? 0)}`;
+              }}
+              onClose={close}
+              onSave={(c) => afterChange("charge", upsertCharge(bill, c))}
+              onDelete={(id) => afterChange("charge", removeCharge(bill, id))}
+            />
+          )}
+          {open?.sheet === "edit" && open.kind === "discount" && (
+            <DiscountSheet
+              key={open.id ?? "new"}
+              currency={bill.currency}
+              start={bill.discounts.find((d) => d.id === open.id)}
+              preview={(d) => {
+                const lines = computeBill(
+                  upsertDiscount(bill, d),
+                ).discountLines;
+                const line = lines.find((l) => l.id === d.id);
+                return `${bill.currency} ${money(line?.amount ?? 0)}`;
+              }}
+              onClose={close}
+              onSave={(d) => afterChange("discount", upsertDiscount(bill, d))}
+              onDelete={(id) =>
+                afterChange("discount", removeDiscount(bill, id))
+              }
+            />
+          )}
+          {open?.sheet === "receipt" && (
+            <ReceiptTotalSheet
+              bill={bill}
+              total={result.total}
+              onClose={close}
+              onSave={(receiptTotal) => {
+                update((b) => ({ ...b, receiptTotal }));
+                close();
+              }}
+            />
+          )}
+          {paying && (
+            <PaySheet
+              key={paying.id}
+              name={paying.name}
+              value={bill.payTo?.[paying.id] ?? []}
+              onClose={close}
+              onSave={(methods) => {
+                savePayTo(paying.id, paying.name, methods);
+                close();
+              }}
+            />
+          )}
+        </div>
       </main>
     </Screen>
   );
@@ -375,6 +383,10 @@ function PaidSection({
     if (amount !== null) update((b) => setPayerAmount(b, id, amount));
   }
 
+  function choose(id: string) {
+    update((b) => paySingle(b, id));
+  }
+
   function fillRest(person: Person) {
     setTyped((t) => ({ ...t, [person.id]: inputText(-off, currency) }));
     update((b) => setPayerAmount(b, person.id, -off));
@@ -448,14 +460,18 @@ function PaidSection({
           </div>
         </>
       ) : (
-        <FaceToggles
-          people={people}
-          look={look}
-          isOn={(id) => id === single}
-          onToggle={(id) => update((b) => paySingle(b, id))}
-          labelFor={(name) => fill(en.extras.paidWhole, { name })}
-          crownOn
-        />
+        <>
+          {" "}
+          <FaceToggles
+            people={people}
+            look={look}
+            isOn={(id) => id === single}
+            onToggle={choose}
+            labelFor={(name) => fill(en.extras.paidWhole, { name })}
+            crownOn
+          />
+          <PayerDraw people={people} look={look} onPick={choose} />
+        </>
       )}
 
       {receivers.length > 0 && (
