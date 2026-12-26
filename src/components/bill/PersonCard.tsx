@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Critter, Gang } from "@/components/mascot/Critter";
+import { Critter, Sitter } from "@/components/mascot/Critter";
 import { Icon } from "@/components/ui/Icon";
 import { AmountRow } from "@/components/ui/Parts";
 import { card, detailText, smallButton } from "@/components/ui/styles";
@@ -31,6 +31,7 @@ export function rewardFor(
 
 /** Who pays whom, with a Paid button per transfer (FR-20, FR-54). */
 export function SettleSection({
+  guestIds,
   settlement,
   name,
   look,
@@ -39,6 +40,7 @@ export function SettleSection({
   paid,
   onTogglePaid,
 }: {
+  guestIds: string[];
   settlement: Transfer[];
   name: (id: string) => string;
   look: (id: string) => Look;
@@ -58,17 +60,23 @@ export function SettleSection({
     : receivers.length === 1
       ? fill(en.summary.settleDone, { name: name(receivers[0]) })
       : en.summary.settleDoneMany;
-  const people = [...new Set(settlement.flatMap((t) => [t.to, t.from]))];
+
   return (
     <div className="flex flex-col">
       {allDone && (
-        <div className="pt-3">
-          <Gang
-            looks={people.map((id) => ({
-              ...look(id),
-              reward: receivers.includes(id) ? "crown" : "party",
-            }))}
-          />
+        <div
+          aria-hidden="true"
+          className="party-line flex flex-wrap justify-center gap-1 pt-3"
+        >
+          {guestIds.map((id) => (
+            <Sitter
+              key={id}
+              {...look(id)}
+              reward={receivers.includes(id) ? "crown" : "party"}
+              size={guestIds.length > 4 ? 36 : 66}
+              chair={false}
+            />
+          ))}
         </div>
       )}
       <section aria-labelledby="settle-h" className={`${card} px-4 py-3`}>
@@ -98,7 +106,10 @@ export function SettleSection({
             {settlement.map((t, i) => {
               const on = !held && isPaid(paid, t);
               return (
-                <li key={i} className="flex min-h-14 items-center gap-2 py-1">
+                <li
+                  key={i}
+                  className="border-line flex min-h-[74px] items-center gap-3 border-b py-2 last:border-0"
+                >
                   <Critter
                     {...look(t.from)}
                     reward={on ? "party" : undefined}
@@ -107,7 +118,7 @@ export function SettleSection({
                   <span
                     className={`flex min-w-0 flex-1 flex-col ${on ? "text-card-sub" : ""}`}
                   >
-                    <span className="text-detail font-medium [overflow-wrap:anywhere]">
+                    <span className="text-body font-bold [overflow-wrap:anywhere]">
                       {fill(en.summary.settleLine, {
                         from: name(t.from),
                         to: name(t.to),
@@ -115,7 +126,7 @@ export function SettleSection({
                     </span>
                     <span
                       id={`settle-amount-${i}`}
-                      className={`font-display text-body self-start font-semibold ${on ? "line-through" : ""}`}
+                      className={`text-body self-start font-black [overflow-wrap:anywhere] ${on ? "line-through" : ""}`}
                     >
                       {money(t.amount)}
                     </span>

@@ -211,9 +211,7 @@ test("several items can be added without closing the sheet", async ({
   await expect(page.getByRole("article")).toHaveCount(2);
 });
 
-test("every screen keeps its own color, also after going back", async ({
-  page,
-}) => {
+test("the ocean header stays consistent after going back", async ({ page }) => {
   const color = () =>
     page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   await newBill(page);
@@ -225,7 +223,8 @@ test("every screen keeps its own color, also after going back", async ({
   await page.goto("/bill/summary");
   await expect(page.getByRole("link", { name: "Next: share" })).toBeVisible();
   const summary = await color();
-  expect(summary).not.toBe(payments);
+  expect(summary).toBe("rgb(0, 105, 148)");
+  expect(summary).toBe(payments);
 
   await page.getByRole("link", { name: "Back", exact: true }).click();
   await expect(page).toHaveURL(/\/bill\/extras$/);

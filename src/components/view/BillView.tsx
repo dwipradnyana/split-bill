@@ -83,97 +83,104 @@ export function BillView({
             })}
           </p>
         </Title>
-
-        {held && (
-          <ScreenNote>
-            {paymentsOff ? en.view.notFinal : en.view.receiptOff}
-          </ScreenNote>
-        )}
-
-        <h2 className="font-display text-head mt-1 pl-1 font-semibold">
-          {en.view.findYourName}
-        </h2>
-        <ul className="flex flex-col gap-2">
-          {result.people.map((p) => {
-            const toPay = held
-              ? []
-              : settlement.filter(
-                  (t) => t.from === p.personId && !isPaid(snapshot.paid, t),
-                );
-            return (
-              <li key={p.personId}>
-                <PersonCard
-                  person={p}
-                  name={name(p.personId)}
-                  look={look(p.personId)}
-                  reward={rewardFor(
-                    p,
-                    settlement,
-                    held ? undefined : snapshot.paid,
-                  )}
-                  note={
-                    held
-                      ? en.summary.soFar
-                      : payText(p, {
-                          settlement,
-                          paid: snapshot.paid,
-                          name,
-                          money,
-                          voice: "you",
-                        })
-                  }
-                  itemById={itemById}
-                  money={money}
-                >
-                  {toPay.map((t) => (
-                    <PayBlock
-                      key={t.to}
-                      transfer={t}
-                      currency={bill.currency}
-                      money={withCode}
-                      name={name}
-                      methods={methods(t.to)}
-                    />
-                  ))}
-                </PersonCard>
-              </li>
-            );
-          })}
-        </ul>
-
-        <section
-          aria-label={en.card.billTotals}
-          className={`${card} gap-1 px-4 py-3`}
-        >
-          <AmountRow label={en.card.subtotal} amount={money(result.subtotal)} />
-          {result.discount > 0 && (
-            <AmountRow
-              label={en.card.discount}
-              amount={`−${money(result.discount)}`}
-            />
+        <div className="workspace">
+          {held && (
+            <ScreenNote>
+              {paymentsOff ? en.view.notFinal : en.view.receiptOff}
+            </ScreenNote>
           )}
-          {result.service > 0 && (
-            <AmountRow label={en.card.service} amount={money(result.service)} />
-          )}
-          {result.tax > 0 && (
-            <AmountRow label={en.card.tax} amount={money(result.tax)} />
-          )}
-          <AmountRow
-            label={en.card.total}
-            amount={withCode(result.total)}
-            strong
-          />
-        </section>
 
-        <footer className="text-cap mt-auto flex flex-col items-center pt-1 pb-4 text-center font-medium">
-          <p>
-            {fill(en.view.footer, {
-              updated: formatDay(updatedAt),
-              until: formatDay(expiresAt),
+          <h2 className="font-display text-head mt-1 pl-1 font-semibold">
+            {en.view.findYourName}
+          </h2>
+          <ul className="flex flex-col gap-2">
+            {result.people.map((p) => {
+              const toPay = held
+                ? []
+                : settlement.filter(
+                    (t) => t.from === p.personId && !isPaid(snapshot.paid, t),
+                  );
+              return (
+                <li key={p.personId}>
+                  <PersonCard
+                    person={p}
+                    name={name(p.personId)}
+                    look={look(p.personId)}
+                    reward={rewardFor(
+                      p,
+                      settlement,
+                      held ? undefined : snapshot.paid,
+                    )}
+                    note={
+                      held
+                        ? en.summary.soFar
+                        : payText(p, {
+                            settlement,
+                            paid: snapshot.paid,
+                            name,
+                            money,
+                            voice: "you",
+                          })
+                    }
+                    itemById={itemById}
+                    money={money}
+                  >
+                    {toPay.map((t) => (
+                      <PayBlock
+                        key={t.to}
+                        transfer={t}
+                        currency={bill.currency}
+                        money={withCode}
+                        name={name}
+                        methods={methods(t.to)}
+                      />
+                    ))}
+                  </PersonCard>
+                </li>
+              );
             })}
-          </p>
-          <p>{en.view.noMoney}</p>
-        </footer>
+          </ul>
+
+          <section
+            aria-label={en.card.billTotals}
+            className={`${card} gap-1 px-4 py-3`}
+          >
+            <AmountRow
+              label={en.card.subtotal}
+              amount={money(result.subtotal)}
+            />
+            {result.discount > 0 && (
+              <AmountRow
+                label={en.card.discount}
+                amount={`−${money(result.discount)}`}
+              />
+            )}
+            {result.service > 0 && (
+              <AmountRow
+                label={en.card.service}
+                amount={money(result.service)}
+              />
+            )}
+            {result.tax > 0 && (
+              <AmountRow label={en.card.tax} amount={money(result.tax)} />
+            )}
+            <AmountRow
+              label={en.card.total}
+              amount={withCode(result.total)}
+              strong
+            />
+          </section>
+
+          <footer className="text-cap mt-auto flex flex-col items-center pt-1 pb-4 text-center font-medium">
+            <p>
+              {fill(en.view.footer, {
+                updated: formatDay(updatedAt),
+                until: formatDay(expiresAt),
+              })}
+            </p>
+            <p>{en.view.noMoney}</p>
+          </footer>
+        </div>
       </main>
     </Screen>
   );

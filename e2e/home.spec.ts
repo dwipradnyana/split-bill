@@ -240,9 +240,8 @@ test("each person gets an animal, and the owner can change it (FR-3b)", async ({
       .locator("[data-animal]");
   await expect(face("Ayu")).toHaveAttribute("data-animal", "fox");
   await expect(face("Budi")).toHaveAttribute("data-animal", "bear");
-  await expect(page.getByRole("button", { name: /^Edit Ayu/ })).toContainText(
-    "Paid the bill",
-  );
+  await expect(page.getByText("Paid the bill")).toHaveCount(0);
+  await expect(face("Ayu")).not.toHaveAttribute("data-worn", /crown/);
 
   // Every face is a full 44 px target that does not overlap its neighbour,
   // even on the narrowest supported phone (NFR-1, NFR-2).

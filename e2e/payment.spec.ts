@@ -17,6 +17,32 @@ async function billToPayments(page: Page) {
   await toPayments(page);
 }
 
+test("only Who paid shows the default payer and remembers a different choice", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await billToPayments(page);
+  const payer = (name: string) =>
+    page.getByRole("button", { name: name + " paid the whole bill" });
+  await expect(payer("Ayu")).toHaveAttribute("aria-pressed", "true");
+  await expect(payer("Ayu").locator("[data-animal]")).toHaveAttribute(
+    "data-worn",
+    /crown/,
+  );
+  await payer("Budi").click();
+  await expect(payer("Budi")).toHaveAttribute("aria-pressed", "true");
+  await page.goto("/bill/setup");
+  await expect(page.getByRole("button", { name: /^Edit Budi/ })).toBeVisible();
+  await expect(page.getByText("Paid the bill")).toHaveCount(0);
+  await expect(
+    page.locator('[data-screen="setup"] [data-worn~="crown"]'),
+  ).toHaveCount(0);
+  await toItems(page);
+  await toPayments(page);
+  await expect(payer("Budi")).toHaveAttribute("aria-pressed", "true");
+  await expect(payer("Ayu")).toHaveAttribute("aria-pressed", "false");
+});
+
 async function openFriend(page: Page, name: string) {
   await page.goto("/friends");
   await page.getByRole("button", { name: new RegExp(`Edit ${name}`) }).click();

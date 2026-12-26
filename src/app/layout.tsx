@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Fredoka, Nunito } from "next/font/google";
+import { BillToucan } from "@/components/mascot/BillToucan";
 import { RegisterWorker } from "@/components/pwa/RegisterWorker";
 import { VisitCounter } from "@/components/usage/VisitCounter";
 import { en } from "@/i18n/en";
@@ -49,6 +50,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {/* Mobile-first single column; centered on desktop (NFR-1). */}
         <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col">
           {children}
+        </div>
+        {/* The root stays mounted between routes, so returning home won't replay it. */}
+        <div className="launch" aria-hidden="true">
+          <BillToucan pose="party" size={132} />
+          <span className="font-display text-4xl font-semibold">
+            {en.home.wordmark}
+          </span>
         </div>
         <RegisterWorker />
         <VisitCounter />

@@ -93,7 +93,7 @@ describe("css output", () => {
     const css = screenCss("items");
     expect(css).toContain(':root:has([data-screen="items"]:not(');
     expect(css).toContain("@media (prefers-color-scheme: dark)");
-    expect(css).toContain("--bg:#4D52AF");
-    expect(css).toContain("--bg:#21243B");
+    expect(css).toContain("--bg:#006994");
+    expect(css).toContain("--bg:#112939");
   });
 });

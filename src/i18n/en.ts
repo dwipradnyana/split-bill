@@ -4,6 +4,20 @@
  * Placeholders like {name} are filled with `fill()` from ./fill.
  */
 export const en = {
+  draw: {
+    start: "Pick a random payer",
+    title: "Bill’s pick",
+    note: "Only choose this person if they paid the bill. Everyone still owes their own share.",
+    again: "Draw again",
+    apply: "Set as payer",
+  },
+  awards: {
+    title: "Table awards",
+    sharing: "Sharing Hero",
+    sharingHint: "Shared the most dishes",
+    sampler: "Menu Explorer",
+    samplerHint: "Tried the most different items",
+  },
   app: {
     name: "Split Bill",
     tagline: "Split the bill, share it in a chat.",
@@ -178,8 +192,6 @@ export const en = {
     saysOne: "One seat taken. Who else?",
     saysSome: "Table for {n}. Tap anyone to edit.",
     saysFull: "Full house! Table for {n}.",
-    emptyChair: "Empty",
-    paidTheBill: "Paid the bill",
     fromReceipt: {
       line: "Filled in from your receipt: {list}.",
       title: "title",
@@ -431,6 +443,8 @@ export const en = {
     share: "Next: share",
     needReady: "Pick who had each item",
     title: "Here's the damage!",
+    received: "{amount} received",
+    remaining: "{amount} left",
     titleHeld: "Almost there",
     titleSettled: "All settled!",
     billTotal: "Total",
@@ -452,6 +466,7 @@ export const en = {
     paysTo: "Pays {list}",
     payTo: "Pay {list}",
     paidTo: "Paid {list} ✓",
+    shareHint: "Tap a name to see or hide the breakdown.",
     everyoneShare: "Everyone's share",
     settleTitle: "Who pays whom",
     settleDone: "Everyone paid {name} back",

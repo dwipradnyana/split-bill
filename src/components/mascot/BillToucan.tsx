@@ -4,11 +4,21 @@
  * calm (logo) and sleep (expired, resting).
  */
 
-export type Pose = "wave" | "think" | "receipt" | "party" | "calm" | "sleep";
+export type Pose =
+  | "happy"
+  | "hungry"
+  | "wave"
+  | "think"
+  | "receipt"
+  | "party"
+  | "calm"
+  | "sleep";
 
 const WINGS: Record<Pose, { cx: number; cy: number; t: string }> = {
-  wave: { cx: 40, cy: 88, t: "rotate(-28 40 88)" },
-  party: { cx: 40, cy: 84, t: "rotate(-38 40 84)" },
+  hungry: { cx: 79, cy: 144, t: "rotate(-65 79 144)" },
+  happy: { cx: 54, cy: 126, t: "rotate(20 54 126)" },
+  wave: { cx: 48, cy: 96, t: "rotate(-24 48 96)" },
+  party: { cx: 46, cy: 92, t: "rotate(-34 46 92)" },
   think: { cx: 96, cy: 128, t: "rotate(-62 96 128)" },
   receipt: { cx: 58, cy: 128, t: "rotate(22 58 128)" },
   calm: { cx: 52, cy: 134, t: "rotate(10 52 134)" },
@@ -40,6 +50,7 @@ export function BillToucan({
 
   return (
     <svg
+      data-pose={pose}
       viewBox="0 0 200 200"
       width={size}
       height={size}
@@ -131,16 +142,31 @@ export function BillToucan({
           />
         </g>
       )}
-      <ellipse
-        cx={wing.cx}
-        cy={wing.cy}
-        rx="14"
-        ry="31"
-        fill="#3A2F5C"
-        transform={wing.t}
-      />
+      {pose === "hungry" && (
+        <g
+          transform="rotate(-14 52 130)"
+          stroke={INK}
+          strokeWidth="3"
+          strokeLinejoin="round"
+        >
+          <path
+            fill="#FFFDF8"
+            d="M47 141V102Q38 99 38 89V65H44V86H49V65H55V86H60V65H66V89Q66 99 57 102V141Z"
+          />
+        </g>
+      )}
+      <g className={pose === "wave" ? "bill-wing" : undefined}>
+        <ellipse
+          cx={wing.cx}
+          cy={wing.cy}
+          rx="14"
+          ry="31"
+          fill="#3A2F5C"
+          transform={wing.t}
+        />
+      </g>
       <circle cx="104" cy="90" r="16" fill="#12B5CB" />
-      {pose === "party" ? (
+      {pose === "party" || pose === "happy" ? (
         <path
           data-part="eyes-happy"
           d="M95 93 Q104 81 113 93"

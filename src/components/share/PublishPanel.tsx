@@ -102,7 +102,7 @@ export function PublishPanel({
             type="button"
             onClick={create}
             disabled={busy !== null}
-            className={smallButton}
+            className={smallSolid}
           >
             {busy === "create" ? en.publish.creating : en.publish.create}
           </button>

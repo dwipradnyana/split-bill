@@ -2,7 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { BillToucan } from "./BillToucan";
-import { ANIMALS, WEARS } from "@/lib/bill/animals";
+import { ANIMALS, animalTint, WEARS } from "@/lib/bill/animals";
 import { Critter, Sitter } from "./Critter";
 import { CritterStack } from "./CritterStack";
 
@@ -58,7 +58,7 @@ describe("Bill the toucan", () => {
 describe("Critter", () => {
   it("sits on the animal's tint", () => {
     const out = html(createElement(Critter, { kind: "owl", size: 40 }));
-    expect(out).toContain("#7DB9F7");
+    expect(out).toContain(animalTint("owl"));
     expect(out).toContain('data-animal="owl"');
   });
 
